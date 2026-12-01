@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.3.3 — 2026-12-01
+
+Quests are on screen before Start.
+
+- The panel used to show "No quests" until Start, so the checkbox had nothing
+  to act on and the 4.3.2 save path was not reachable. Mounting the panel now
+  reads the account's quests and renders the cards immediately, without sending
+  a request.
+- The smoke asserts the pre-Start list is populated before it unchecks a quest.
+
 ## 4.3.2 — 2026-12-01
 
 A choice made before Start is not thrown away.

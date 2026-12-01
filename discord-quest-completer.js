@@ -1,5 +1,5 @@
 /*
- * Discord Quest Completer 4.3.2
+ * Discord Quest Completer 4.3.3
  * Paste into the Discord app's DevTools console (Ctrl+Shift+I), press Enter, then Start.
  * https://github.com/ezurinho/discord-quest-completer
  *
@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.2';
+  const VERSION = '4.3.3';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -19,19 +19,16 @@
   // answers with "not accepting progress".
   const VIDEO_SLACK_S = 3;
   // Pasted twice? The old panel goes, not a second one: two copies would double
-  // every progress request.
+  // every progress request and its timers (two video loops, two queues).
   const previous = document.getElementById('dqc-panel');
   if (previous) previous.remove();
-  // The old instance kept its own timers: two panels meant two video loops and two
-  // request queues against one account, which is how a 429 gets made.
   if (typeof window.__dqcStop === 'function') {
     try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ }
   }
 
   const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), chosen: false };
-  // Saved ids are scoped to the account: a second account must not inherit a
-  // claim or an opt-out that belonged to the first one. The cap keeps a long
-  // lived browser from growing this without bound; old quest ids fall off.
+  // Saved ids are scoped to the account, capped so old quest ids fall off.
+  // A second account must not inherit a claim or an opt-out.
   const SAVED_LIMIT = 200;
   function loadIds(key) {
     if (!key) return new Set();
@@ -69,9 +66,8 @@
   let limits = 0;
   let enrollClosed = false;
 
-  // The cooldown belongs to the account, not to this paste: reloading the page during a
-  // 34-minute limit and pressing Start used to restart the count from zero and earn
-  // another one.
+  // The cooldown belongs to the account, not to this paste: a reload must not
+  // restart a 34-minute limit from zero and earn another one.
   try {
     const saved = Number(localStorage.getItem('dqc-pause') || 0);
     if (saved > Date.now()) pauseUntil = saved;
@@ -84,8 +80,7 @@
     try { localStorage.setItem('dqc-pause', String(pauseUntil)); } catch (err) { /* private mode */ }
   }
 
-  // Discord answers 429 in seconds; a proxy or an older route can answer in milliseconds,
-  // and multiplying that by 1000 parked the whole run for hours.
+  // Discord answers 429 in seconds; an older route can answer in milliseconds.
   function retryAfterMs(err) {
     const body = (err && err.body) || {};
     const raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter);
@@ -431,6 +426,11 @@
       else { state.selected.delete(box.dataset.id); state.optedOut.add(box.dataset.id); }
       saveIds(accountKey('dqc-opted-out'), state.optedOut);
     });
+    // The quests can be configured before Start: render this account's list now.
+    try {
+      const mods = modules();
+      if (mods.questStore) { state.mods = mods; syncAccount(); state.quests = allQuests(mods); render(); }
+    } catch (err) { /* the list stays empty until Start */ }
     drag(panel, panel.querySelector('[data-drag]'));
     return panel;
   }

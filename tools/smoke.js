@@ -275,6 +275,7 @@ if (!start || !start.handlers.click || !start.handlers.click.length) failures.pu
 // Configure the list before Start: the account is already known, so this veto
 // must be saved and honoured by the first selection, not discarded on Start.
 const earlyList = panel && panel.querySelector('[data-list]');
+if (earlyList && !earlyList.children.length) failures.push('quests were not listed before Start');
 const earlyChange = earlyList && earlyList.handlers.change && earlyList.handlers.change[0];
 if (!earlyChange) failures.push('the quest list has no change handler before Start');
 if (earlyChange) earlyChange({ target: { classList: { contains: (name) => name === 'dqc-pick' }, dataset: { id: 'q-game2' }, checked: false } });
