@@ -1,5 +1,5 @@
 /*
- * Discord Quest Completer 4.2.2
+ * Discord Quest Completer 4.3.0
  * Paste into the Discord app's DevTools console (Ctrl+Shift+I), press Enter, then Start.
  * https://github.com/ezurinho/discord-quest-completer
  *
@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.2.2';
+  const VERSION = '4.3.0';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -28,7 +28,26 @@
     try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ }
   }
 
-  const state = { key: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), chosen: false };
+  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), chosen: false };
+  // Saved ids are scoped to the account: a second account must not inherit a
+  // claim or an opt-out that belonged to the first one. The cap keeps a long
+  // lived browser from growing this without bound; old quest ids fall off.
+  const SAVED_LIMIT = 200;
+  function loadIds(key) {
+    try {
+      const raw = JSON.parse(localStorage.getItem(key) || '[]');
+      if (!Array.isArray(raw)) return new Set();
+      return new Set(raw.slice(-SAVED_LIMIT).map(String));
+    } catch (err) {
+      return new Set();
+    }
+  }
+  function saveIds(key, ids) {
+    try { localStorage.setItem(key, JSON.stringify(Array.from(ids).slice(-SAVED_LIMIT))); } catch (err) { /* private mode */ }
+  }
+  function accountKey(base) {
+    return state.account ? base + ':' + state.account : base;
+  }
   // A quest that answers 404 will answer 404 on every retry: remember it instead of
   // burning the queue. A 429 pauses every video, not just the one that hit it.
   const blocked = new Set();
@@ -395,6 +414,7 @@
       if (!box || !box.classList || !box.classList.contains('dqc-pick')) return;
       if (box.checked) { state.selected.add(box.dataset.id); state.optedOut.delete(box.dataset.id); }
       else { state.selected.delete(box.dataset.id); state.optedOut.add(box.dataset.id); }
+      saveIds(accountKey('dqc-opted-out'), state.optedOut);
     });
     drag(panel, panel.querySelector('[data-drag]'));
     return panel;
@@ -678,6 +698,26 @@
   const claimFailed = new Set();
   const claimBusy = new Set();
 
+  function hydrateSaved() {
+    state.optedOut = loadIds(accountKey('dqc-opted-out'));
+    claimed.clear();
+    loadIds(accountKey('dqc-claimed')).forEach((id) => claimed.add(id));
+    claimFailed.clear();
+    loadIds(accountKey('dqc-claim-failed')).forEach((id) => claimFailed.add(id));
+  }
+
+  function rememberClaimed(id) {
+    claimed.add(id);
+    claimFailed.delete(id);
+    saveIds(accountKey('dqc-claimed'), claimed);
+    saveIds(accountKey('dqc-claim-failed'), claimFailed);
+  }
+
+  function rememberClaimFailed(id) {
+    claimFailed.add(id);
+    saveIds(accountKey('dqc-claim-failed'), claimFailed);
+  }
+
   // Answers the only question worth asking when a panel looks idle: what does the
   // client actually hold for these quests?
   function diagnose() {
@@ -715,8 +755,7 @@
     const name = taskOf(quest) ? taskOf(quest).name : quest.id;
     try {
       await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest));
-      claimed.add(quest.id);
-      claimFailed.delete(quest.id);
+      rememberClaimed(quest.id);
       log('claimed ' + name, 'ok');
     } catch (err) {
       // One retry: a claim that lost a race with the completion heartbeat is worth another
@@ -730,11 +769,10 @@
         } catch (again) { /* the second refusal is the answer */ }
       }
       if (done) {
-        claimed.add(quest.id);
-        claimFailed.delete(quest.id);
+        rememberClaimed(quest.id);
         log('claimed ' + name + ' (second try)', 'ok');
       } else {
-        claimFailed.add(quest.id);
+        rememberClaimFailed(quest.id);
         log('claim failed' + (manual ? ' again' : '') + ' for ' + name + ': ' + errorText(err) + ' · press CLAIM on the card', 'err');
       }
     } finally {
@@ -1085,6 +1123,13 @@
     traffic.post = mods.api.post.bind(mods.api);
     state.mods = mods;
     state.key = streamKey(mods);
+    try {
+      const user = mods.userStore && mods.userStore.getCurrentUser && mods.userStore.getCurrentUser();
+      state.account = user && user.id ? String(user.id) : null;
+    } catch (err) {
+      state.account = null;
+    }
+    hydrateSaved();
     patchRunStore(mods);
     state.quests = allQuests(mods);
     render();
@@ -1102,7 +1147,8 @@
       state.chosen = true;
       for (const quest of state.quests) {
         const task = taskOf(quest);
-        if (isSupported(task, quest)) {
+        // A persisted opt-out is the user's choice, not a first-run default.
+        if (isSupported(task, quest) && !state.optedOut.has(quest.id)) {
           state.selected.add(quest.id);
           // A future or unsupported quest stays unseen: the pulse re-evaluates it
           // when its start time passes or its application appears.

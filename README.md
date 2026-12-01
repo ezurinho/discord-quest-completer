@@ -95,7 +95,9 @@ is saved, so reloading during one does not restart the punishment.
 
 Claims: a claim is attempted twice, then the card grows a **CLAIM** pill. Pressing it is
 the only thing that retries, because the usual reason a claim fails is a captcha and a
-timer against a captcha is just traffic.
+timer against a captcha is just traffic. Claims and opt-outs are saved per account, so
+re-pasting does not re-claim a reward, retry a failed one, or re-enable a quest you
+deliberately unticked.
 
 ## How it compares
 
