@@ -377,6 +377,13 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     if (calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf(id) >= 0).length) failures.push('an achievement quest was driven');
   }
   if (window.__dqc.selected().indexOf('q-ach-mixed') < 0) failures.push('a quest with a drivable key was left alone');
+  // The checkbox also carries data-id; only the pill's own tag says whether it is live.
+  const pillOf = (card) => (((card && card.html) || '').match(/<span class="dqc-pill[^>]*>/) || [''])[0];
+  const doneCard = cardOf('q-claimed');
+  if (!doneCard || pillOf(doneCard).indexOf('title="Done"') < 0) failures.push('a done card does not say Done');
+  if (pillOf(doneCard).indexOf('data-id') >= 0) failures.push('a done pill is still clickable');
+  if (pillOf(consoleCard).indexOf('data-id') >= 0) failures.push('a console pill is still clickable');
+  if (pillOf(consoleCard).indexOf('title="Needs a linked console"') < 0) failures.push('a console card does not explain itself');
   const bothCard = cardOf('q-both');
   if (!bothCard) failures.push('the quest with two keys has no card');
   else if ((bothCard.html || '').indexOf('NOT AUTOMATABLE') >= 0) failures.push('a quest with a desktop key was marked NOT AUTOMATABLE');

@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.8';
+  const VERSION = '4.3.9';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -554,9 +554,8 @@
     const card = document.createElement('div');
     card.className = 'dqc-card' + (done ? ' done' : live ? ' live' : '');
     const pillClass = paused.has(quest.id) ? ' dqc-pause' : claimFailed.has(quest.id) ? ' dqc-claim' : '';
-    const why = task && task.type === 'CONSOLE' ? 'Needs a linked console' : task && task.type === 'ACHIEVEMENT' ? 'Credited by the game' : 'Pause this quest';
-    const pillTitle = paused.has(quest.id) ? 'Resume this quest' : claimFailed.has(quest.id) ? 'Claim the reward again' : why;
-    const pill = '<span class="dqc-pill' + pillClass + '" data-id="' + quest.id + '" title="' + pillTitle + '">' + label + '</span>';
+    const pillTitle = paused.has(quest.id) ? 'Resume this quest' : claimFailed.has(quest.id) ? 'Claim the reward again' : done ? 'Done' : later ? 'Not started yet' : label === 'NEEDS VOICE' ? 'Join a voice channel first' : !supported ? (task && task.type === 'CONSOLE' ? 'Needs a linked console' : task && task.type === 'ACHIEVEMENT' ? 'Credited by the game' : 'Not automatable') : 'Pause this quest';
+    const pill = '<span class="dqc-pill' + pillClass + '"' + (paused.has(quest.id) || claimFailed.has(quest.id) || (!done && !later && supported && !blocked.has(quest.id)) ? ' data-id="' + quest.id + '"' : '') + ' title="' + pillTitle + '">' + label + '</span>';
     card.innerHTML = '<input type="checkbox" class="dqc-pick" data-id="' + quest.id + '"' +
       (supported ? '' : ' disabled') + (state.selected.has(quest.id) ? ' checked' : '') + '>' +
       '<div class="dqc-icon">' + icon + '</div>' +
@@ -1047,6 +1046,7 @@
   function togglePause(id) {
     const quest = state.quests.find((q) => q.id === id);
     if (!quest) return;
+    if (!paused.has(id) && (!isSupported(taskOf(quest), quest) || startsAt(quest) || (quest.userStatus && quest.userStatus.completedAt))) { log('not a quest this script drives', 'warn'); return; }
     const name = taskOf(quest) ? taskOf(quest).name : id;
     if (paused.has(id)) {
       paused.delete(id);
