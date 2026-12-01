@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.3.4 — 2026-12-01
+
+The pre-Start boxes mean something.
+
+- Every supported quest starts checked when the list opens, so unchecking one
+  is an opt-out instead of a no-op. A pre-Start uncheck is saved.
+- Start re-evaluates the defaults once a voice key exists (an activity needs
+  that key to heartbeat), and a persisted opt-out is still not re-added.
+- The smoke asserts a supported quest is checked before it unchecks it, and that
+  the activity heartbeat still runs.
+
 ## 4.3.3 — 2026-12-01
 
 Quests are on screen before Start.

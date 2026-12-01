@@ -1,5 +1,5 @@
 /*
- * Discord Quest Completer 4.3.3
+ * Discord Quest Completer 4.3.4
  * Paste into the Discord app's DevTools console (Ctrl+Shift+I), press Enter, then Start.
  * https://github.com/ezurinho/discord-quest-completer
  *
@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.3';
+  const VERSION = '4.3.4';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -58,6 +58,20 @@
     state.selected.clear(); state.seen.clear(); state.chosen = false;
     if (state.account) state.optedOut.clear(); state.account = next;
     hydrateSaved();
+  }
+  // The boxes must mean something before Start: checked means "drive this one".
+  function chooseDefaults() {
+    if (state.chosen) return;
+    state.chosen = true;
+    for (const quest of state.quests) {
+      const task = taskOf(quest);
+      // A persisted opt-out is the user's choice, not a first-run default.
+      if (isSupported(task, quest) && !state.optedOut.has(quest.id)) {
+        state.selected.add(quest.id);
+        state.seen.add(quest.id);
+      }
+    }
+    render();
   }
   // A quest that answers 404 will answer 404 on every retry: remember it instead of
   // burning the queue. A 429 pauses every video, not just the one that hit it.
@@ -429,7 +443,7 @@
     // The quests can be configured before Start: render this account's list now.
     try {
       const mods = modules();
-      if (mods.questStore) { state.mods = mods; syncAccount(); state.quests = allQuests(mods); render(); }
+      if (mods.questStore) { state.mods = mods; state.quests = allQuests(mods); syncAccount(); render(); chooseDefaults(); }
     } catch (err) { /* the list stays empty until Start */ }
     drag(panel, panel.querySelector('[data-drag]'));
     return panel;
@@ -1136,7 +1150,7 @@
     state.sig = '';
     traffic.post = mods.api.post.bind(mods.api);
     state.mods = mods;
-    state.key = streamKey(mods);
+    state.key = streamKey(mods); state.chosen = false; // re-evaluate once a call can be keyed
     syncAccount();
     patchRunStore(mods);
     state.quests = allQuests(mods);
@@ -1151,20 +1165,7 @@
     // and only then logged anything, so one request the client never settled hid the
     // whole run behind an empty panel. Enrolment is now fire-and-forget and the
     // store refresh picks up the result.
-    if (!state.chosen) {
-      state.chosen = true;
-      for (const quest of state.quests) {
-        const task = taskOf(quest);
-        // A persisted opt-out is the user's choice, not a first-run default.
-        if (isSupported(task, quest) && !state.optedOut.has(quest.id)) {
-          state.selected.add(quest.id);
-          // A future or unsupported quest stays unseen: the pulse re-evaluates it
-          // when its start time passes or its application appears.
-          state.seen.add(quest.id);
-        }
-      }
-      render();
-    }
+    chooseDefaults();
     for (const quest of state.quests) {
       if (quest.userStatus && quest.userStatus.completedAt) {
         if (!quest.userStatus.claimedAt && !claimed.has(quest.id) && !claimFailed.has(quest.id)) claim(quest).catch(() => {});
