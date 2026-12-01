@@ -42,9 +42,11 @@ game or the activity backend rather than the client, even when the key carries a
 application id and looks like a play task. So are `PLAY_ON_XBOX` and `PLAY_ON_PLAYSTATION` quests:
 Discord credits those from a linked console, never from a desktop stand-in, so a quest
 that offers only a console key is listed and left alone, and one that also offers
-`PLAY_ON_DESKTOP` is finished on that key. Without a voice channel, `PLAY_ACTIVITY`
-shows **NEEDS VOICE** instead, because the heartbeat key is built from the call you
-are in.
+`PLAY_ON_DESKTOP` is finished on that key. A quest that carries an achievement key
+beside a play key is left alone too: the achievement is what the quest is judged on,
+so the play key is not assumed to finish it. Without a voice channel,
+`PLAY_ACTIVITY` shows **NEEDS VOICE** instead, because the heartbeat key is built
+from the call you are in.
 
 ### Lanes
 
