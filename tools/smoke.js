@@ -320,6 +320,18 @@ if (!start || !start.handlers.click || !start.handlers.click.length) failures.pu
   const after = logBox ? logBox.textContent : '';
   if (after.indexOf('blocked until') < 0) failures.push('the diagnosis printed nothing about the block');
   if (after.indexOf('8 quests') < 0) failures.push('the diagnosis miscounted the quests');
+  // A quest discovered after Start is adopted by the next pulse, not the next paste.
+  quests.set('q-late', {
+    id: 'q-late',
+    config: { messages: { questName: 'Late video' }, taskConfigV2: { tasks: { WATCH_VIDEO: { target: 30 } } } },
+    userStatus: { enrolledAt: '2026-01-01T00:00:00Z', progress: { WATCH_VIDEO: { value: 0 } } }
+  });
+  if (window.__dqc && window.__dqc.pulse) window.__dqc.pulse();
+  await new Promise((r) => setTimeout(r, 1800));
+  if (!window.__dqc || window.__dqc.selected().indexOf('q-late') < 0) failures.push('a quest discovered mid-run was not selected');
+  // The video cadence is 7-9.5 s; the smoke asserts the selection and the log, not a
+  // request that would force the suite to wait a whole cadence for one case.
+  if (loggedNow().indexOf('new quest') < 0) failures.push('the mid-run adoption was not logged');
   if (stop && stop.handlers.click) stop.handlers.click[0]();
   const before = calls.length;
   await new Promise((r) => setTimeout(r, 800));

@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.1.0';
+  const VERSION = '4.2.0';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -28,7 +28,7 @@
     try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ }
   }
 
-  const state = { key: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), chosen: false };
+  const state = { key: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), chosen: false };
   // A quest that answers 404 will answer 404 on every retry: remember it instead of
   // burning the queue. A 429 pauses every video, not just the one that hit it.
   const blocked = new Set();
@@ -393,7 +393,8 @@
     panel.querySelector('[data-list]').addEventListener('change', (event) => {
       const box = event.target;
       if (!box || !box.classList || !box.classList.contains('dqc-pick')) return;
-      if (box.checked) state.selected.add(box.dataset.id); else state.selected.delete(box.dataset.id);
+      if (box.checked) { state.selected.add(box.dataset.id); state.optedOut.delete(box.dataset.id); }
+      else { state.selected.delete(box.dataset.id); state.optedOut.add(box.dataset.id); }
     });
     drag(panel, panel.querySelector('[data-drag]'));
     return panel;
@@ -1084,6 +1085,7 @@
       for (const quest of state.quests) {
         const task = taskOf(quest);
         if (isSupported(task, quest)) state.selected.add(quest.id);
+        state.seen.add(quest.id);
       }
       render();
     }
@@ -1110,8 +1112,22 @@
     }
     pumpGames(mods);
     startVideos();
-    state.pulse = setInterval(() => {
+    function pulse() {
+      if (!state.running) return;
+      const before = new Set(state.quests.map((q) => q.id));
       state.quests = allQuests(mods);
+      // A quest that appears while the run is live was ignored until the next paste.
+      // Adopt it like the initial selection does, but never re-enable one the user
+      // unchecked on purpose.
+      for (const quest of state.quests) {
+        if (before.has(quest.id) || state.seen.has(quest.id)) continue;
+        state.seen.add(quest.id);
+        const task = taskOf(quest);
+        if (!state.optedOut.has(quest.id) && isSupported(task, quest)) {
+          state.selected.add(quest.id);
+          log('new quest: ' + (task ? task.name : quest.id) + ' · added to the run', 'ok');
+        }
+      }
       const pending = state.quests.filter((q) => !(q.userStatus && q.userStatus.completedAt));
       for (const quest of pending) {
         const task = taskOf(quest);
@@ -1129,7 +1145,9 @@
       }
       render();
       if (!pending.length) stop();
-    }, 60000);
+    }
+    state.pulseFn = pulse;
+    state.pulse = setInterval(pulse, 60000);
     log('running: leave the app open', 'ok');
   }
 
@@ -1147,6 +1165,7 @@
     for (const id of Array.from(state.timers.keys())) stopVideo(id);
     if (state.pulse) clearInterval(state.pulse);
     state.pulse = null;
+    state.pulseFn = null;
     const panel = state.ui;
     if (panel) {
       panel.querySelector('#dqc-start').disabled = false;
@@ -1174,7 +1193,10 @@
       gameLimit: gameLimit(),
       active: Array.from(activeGames),
       paused: Array.from(paused)
-    })
+    }),
+    // The smoke suite drives the timer without waiting a minute for it.
+    pulse: () => { if (state.pulseFn) state.pulseFn(); },
+    selected: () => Array.from(state.selected)
   };
   pausedLoad();
   mount();
