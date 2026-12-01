@@ -117,6 +117,13 @@ const quests = new Map([
     config: { messages: { questName: 'Achievement in game' }, taskConfigV2: { tasks: { ACHIEVEMENT_IN_GAME: { target: 1, applications: [{ id: '5555' }] } } } },
     userStatus: { enrolledAt: '2026-01-01T00:00:00Z', progress: {} }
   }],
+  // An achievement key beside a play key: the achievement is what the quest is
+  // judged on, so the play key is not assumed to finish it.
+  ['q-ach-mixed', {
+    id: 'q-ach-mixed',
+    config: { messages: { questName: 'Achievement and play' }, taskConfigV2: { tasks: { ACHIEVEMENT_IN_GAME: { target: 1, applications: [{ id: '4444' }] }, PLAY_ON_DESKTOP: { target: 15, applications: [{ id: '4444' }] } } } },
+    userStatus: { enrolledAt: '2026-01-01T00:00:00Z', progress: {} }
+  }],
   // Both keys: the desktop key is the one this script can finish.
   ['q-both', {
     id: 'q-both',
@@ -362,7 +369,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   else if ((consoleCard.html || '').indexOf('NOT AUTOMATABLE') < 0) failures.push('a console-only quest is not labelled NOT AUTOMATABLE');
   if (window.__dqc.selected().indexOf('q-console') >= 0) failures.push('a console-only quest was selected');
   if (calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf('q-console') >= 0).length) failures.push('a console-only quest was driven');
-  for (const id of ['q-ach-act', 'q-ach-game']) {
+  for (const id of ['q-ach-act', 'q-ach-game', 'q-ach-mixed']) {
     const card = cardOf(id);
     if (!card) failures.push('the achievement quest ' + id + ' has no card');
     else if ((card.html || '').indexOf('NOT AUTOMATABLE') < 0) failures.push('an achievement quest is not labelled NOT AUTOMATABLE');
@@ -425,7 +432,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   await new Promise((r) => setTimeout(r, 200));
   const after = logBox ? logBox.textContent : '';
   if (after.indexOf('blocked until') < 0) failures.push('the diagnosis printed nothing about the block');
-  if (after.indexOf('15 quests') < 0) failures.push('the diagnosis miscounted the quests');
+  if (after.indexOf('16 quests') < 0) failures.push('the diagnosis miscounted the quests');
   // A quest discovered after Start is adopted by the next pulse, not the next paste.
   quests.set('q-late', {
     id: 'q-late',
