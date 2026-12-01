@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.3.6 — 2026-12-01
+
+An achievement is not a heartbeat.
+
+- `ACHIEVEMENT_IN_ACTIVITY` and `ACHIEVEMENT_IN_GAME` were classified as an
+  activity or a game, because their keys contain `ACTIVITY` and a play id. They
+  were ticked and driven while the README already called achievements
+  **NOT AUTOMATABLE**. Both are now listed and left alone.
+
 ## 4.3.5 — 2026-12-01
 
 A console quest is not a desktop game.
