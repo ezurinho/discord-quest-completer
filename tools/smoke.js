@@ -384,6 +384,9 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   if (pillOf(doneCard).indexOf('data-id') >= 0) failures.push('a done pill is still clickable');
   if (pillOf(consoleCard).indexOf('data-id') >= 0) failures.push('a console pill is still clickable');
   if (pillOf(consoleCard).indexOf('title="Needs a linked console"') < 0) failures.push('a console card does not explain itself');
+  const optCard = cardOf('q-opt');
+  if (pillOf(optCard).indexOf('data-id') >= 0) failures.push('an opted-out pill is still clickable');
+  if (pillOf(optCard).indexOf('title="Not selected"') < 0) failures.push('an opted-out card does not say it is not selected');
   const bothCard = cardOf('q-both');
   if (!bothCard) failures.push('the quest with two keys has no card');
   else if ((bothCard.html || '').indexOf('NOT AUTOMATABLE') >= 0) failures.push('a quest with a desktop key was marked NOT AUTOMATABLE');

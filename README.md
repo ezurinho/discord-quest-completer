@@ -48,7 +48,8 @@ whose sole key is an achievement is left alone. Without a voice channel,
 `PLAY_ACTIVITY` shows **NEEDS VOICE** instead, because the heartbeat key is built from the call you
 are in. Hovering the pill on a console or achievement card repeats the reason:
 **Needs a linked console** or **Credited by the game**. A card that is done or has
-not started yet does not offer the pause at all: its pill cannot be clicked.
+not started yet does not offer the pause at all, and neither does a quest you
+unchecked (**Not selected**): its pill cannot be clicked.
 
 ### Lanes
 

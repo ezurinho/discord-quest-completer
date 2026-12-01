@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.3.10 — 2026-12-01
+
+A card you left alone does not offer a pause.
+
+- An unchecked quest kept a live "Pause this quest" pill even though the script
+  never drives it. The pill now says **Not selected** and is not clickable, and
+  a pause request for a quest that is not selected is refused instead of being
+  logged as if it had happened.
+
 ## 4.3.9 — 2026-12-01
 
 The pill only offers what the card can do.
