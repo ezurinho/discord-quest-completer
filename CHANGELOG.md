@@ -1,5 +1,20 @@
 # Changelog
 
+## 4.2.1 — 2026-12-01
+
+4.2.0 selected a quest discovered mid-run but left it unjoined, so the lane never drove it.
+
+- **Late quests are enrolled, not just selected.** The pulse now runs the same join step as
+  Start: a supported quest without `enrolledAt` sends `/enroll` (unless enrolment is blocked),
+  and the store refresh lets the video or game lane pick it up.
+- **A future quest is re-evaluated in place.** The initial pass only marks supported quests as
+  seen, so a quest whose `startsAt` passes, or whose application id appears, is adopted on the
+  next pulse instead of waiting for a reload.
+- **A quest completed while running is claimed.** The old pulse iterated `pending`, which
+  excludes completed quests, so the claim loop could never fire. It now scans the full list.
+- The smoke suite adds an **unenrolled** late quest, moves a SOON quest into the past and adds a
+  completed late quest; it asserts `/enroll`, selection and `/claim-reward` for each.
+
 ## 4.2.0 — 2026-12-01
 
 A quest that appears while the run is live is not a quest the run has to wait for.

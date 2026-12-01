@@ -324,14 +324,28 @@ if (!start || !start.handlers.click || !start.handlers.click.length) failures.pu
   quests.set('q-late', {
     id: 'q-late',
     config: { messages: { questName: 'Late video' }, taskConfigV2: { tasks: { WATCH_VIDEO: { target: 30 } } } },
-    userStatus: { enrolledAt: '2026-01-01T00:00:00Z', progress: { WATCH_VIDEO: { value: 0 } } }
+    userStatus: {}
   });
   if (window.__dqc && window.__dqc.pulse) window.__dqc.pulse();
   await new Promise((r) => setTimeout(r, 1800));
   if (!window.__dqc || window.__dqc.selected().indexOf('q-late') < 0) failures.push('a quest discovered mid-run was not selected');
-  // The video cadence is 7-9.5 s; the smoke asserts the selection and the log, not a
-  // request that would force the suite to wait a whole cadence for one case.
   if (loggedNow().indexOf('new quest') < 0) failures.push('the mid-run adoption was not logged');
+  if (!calls.some((c) => String(c.url || '').indexOf('/quests/q-late/enroll') >= 0)) failures.push('a quest discovered mid-run was not enrolled');
+  // A future quest is re-evaluated in place once its start time passes.
+  quests.get('q-soon').config.startsAt = new Date(Date.now() - 1000).toISOString();
+  if (window.__dqc && window.__dqc.pulse) window.__dqc.pulse();
+  await new Promise((r) => setTimeout(r, 600));
+  if (!window.__dqc || window.__dqc.selected().indexOf('q-soon') < 0) failures.push('a quest that started mid-run was not selected');
+  if (!calls.some((c) => String(c.url || '').indexOf('/quests/q-soon/enroll') >= 0)) failures.push('a quest that started mid-run was not enrolled');
+  // Completion while running must claim even though the quest is no longer pending.
+  quests.set('q-done-late', {
+    id: 'q-done-late',
+    config: { messages: { questName: 'Late completed' }, taskConfigV2: { tasks: { WATCH_VIDEO: { target: 30 } } } },
+    userStatus: { enrolledAt: '2026-01-01T00:00:00Z', completedAt: '2026-01-02T00:00:00Z', progress: { WATCH_VIDEO: { value: 30 } } }
+  });
+  if (window.__dqc && window.__dqc.pulse) window.__dqc.pulse();
+  await new Promise((r) => setTimeout(r, 800));
+  if (!calls.some((c) => String(c.url || '').indexOf('/quests/q-done-late/claim-reward') >= 0)) failures.push('a quest completed mid-run was not claimed');
   if (stop && stop.handlers.click) stop.handlers.click[0]();
   const before = calls.length;
   await new Promise((r) => setTimeout(r, 800));

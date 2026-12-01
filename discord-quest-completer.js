@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.2.0';
+  const VERSION = '4.2.1';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -1084,8 +1084,12 @@
       state.chosen = true;
       for (const quest of state.quests) {
         const task = taskOf(quest);
-        if (isSupported(task, quest)) state.selected.add(quest.id);
-        state.seen.add(quest.id);
+        if (isSupported(task, quest)) {
+          state.selected.add(quest.id);
+          // A future or unsupported quest stays unseen: the pulse re-evaluates it
+          // when its start time passes or its application appears.
+          state.seen.add(quest.id);
+        }
       }
       render();
     }
@@ -1114,18 +1118,36 @@
     startVideos();
     function pulse() {
       if (!state.running) return;
-      const before = new Set(state.quests.map((q) => q.id));
       state.quests = allQuests(mods);
-      // A quest that appears while the run is live was ignored until the next paste.
-      // Adopt it like the initial selection does, but never re-enable one the user
-      // unchecked on purpose.
+      // The block can lift while the run is alive; read it again instead of trusting
+      // the value captured when Start was pressed.
+      const blockedUntil = mods.questStore && mods.questStore.questEnrollmentBlockedUntil;
+      enrollClosed = Boolean(blockedUntil && new Date(blockedUntil).getTime() > Date.now());
+      // Adopt every quest not handled yet, not only the ids absent from the previous
+      // list: a future quest or one waiting for an application id becomes eligible
+      // in place, and a quest discovered mid-run must be enrolled as well as ticked.
       for (const quest of state.quests) {
-        if (before.has(quest.id) || state.seen.has(quest.id)) continue;
-        state.seen.add(quest.id);
+        if (state.seen.has(quest.id)) continue;
         const task = taskOf(quest);
-        if (!state.optedOut.has(quest.id) && isSupported(task, quest)) {
-          state.selected.add(quest.id);
-          log('new quest: ' + (task ? task.name : quest.id) + ' · added to the run', 'ok');
+        if (!task || (quest.userStatus && quest.userStatus.completedAt)) {
+          state.seen.add(quest.id);
+          continue;
+        }
+        if (state.optedOut.has(quest.id)) {
+          state.seen.add(quest.id);
+          continue;
+        }
+        if (!isSupported(task, quest)) continue;
+        const joined = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
+        // Enrolment is blocked: leave it unseen so the first pulse after the block
+        // lifts can still join it, instead of dropping it forever.
+        if (!joined && enrollClosed) continue;
+        state.seen.add(quest.id);
+        state.selected.add(quest.id);
+        log('new quest: ' + task.name + ' · added to the run', 'ok');
+        if (!joined) {
+          log('not joined: ' + task.name + ' · asking to join', 'err');
+          enroll(quest).catch(() => {});
         }
       }
       const pending = state.quests.filter((q) => !(q.userStatus && q.userStatus.completedAt));
@@ -1137,11 +1159,13 @@
       }
       pumpGames(mods);
       startVideos();
-      for (const quest of pending) {
-        if (quest.userStatus && quest.userStatus.completedAt && !quest.userStatus.claimedAt && !claimed.has(quest.id) && !claimFailed.has(quest.id)) {
-          claimed.add(quest.id);
-          claim(quest).catch(() => {});
-        }
+      // A quest that completes while the run is live has to be claimed here: the
+      // old loop iterated `pending`, which excludes exactly those quests.
+      for (const quest of state.quests) {
+        if (!quest.userStatus || !quest.userStatus.completedAt || quest.userStatus.claimedAt) continue;
+        if (claimed.has(quest.id) || claimFailed.has(quest.id)) continue;
+        claimed.add(quest.id);
+        claim(quest).catch(() => {});
       }
       render();
       if (!pending.length) stop();
