@@ -117,8 +117,8 @@ const quests = new Map([
     config: { messages: { questName: 'Achievement in game' }, taskConfigV2: { tasks: { ACHIEVEMENT_IN_GAME: { target: 1, applications: [{ id: '5555' }] } } } },
     userStatus: { enrolledAt: '2026-01-01T00:00:00Z', progress: {} }
   }],
-  // An achievement key beside a play key: the achievement is what the quest is
-  // judged on, so the play key is not assumed to finish it.
+  // Keys are variants, not requirements: a quest that also offers a drivable key
+  // is finished on that key, whatever achievement or console variant sits beside it.
   ['q-ach-mixed', {
     id: 'q-ach-mixed',
     config: { messages: { questName: 'Achievement and play' }, taskConfigV2: { tasks: { ACHIEVEMENT_IN_GAME: { target: 1, applications: [{ id: '4444' }] }, PLAY_ON_DESKTOP: { target: 15, applications: [{ id: '4444' }] } } } },
@@ -369,13 +369,14 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   else if ((consoleCard.html || '').indexOf('NOT AUTOMATABLE') < 0) failures.push('a console-only quest is not labelled NOT AUTOMATABLE');
   if (window.__dqc.selected().indexOf('q-console') >= 0) failures.push('a console-only quest was selected');
   if (calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf('q-console') >= 0).length) failures.push('a console-only quest was driven');
-  for (const id of ['q-ach-act', 'q-ach-game', 'q-ach-mixed']) {
+  for (const id of ['q-ach-act', 'q-ach-game']) {
     const card = cardOf(id);
     if (!card) failures.push('the achievement quest ' + id + ' has no card');
     else if ((card.html || '').indexOf('NOT AUTOMATABLE') < 0) failures.push('an achievement quest is not labelled NOT AUTOMATABLE');
     if (window.__dqc.selected().indexOf(id) >= 0) failures.push('an achievement quest was selected');
     if (calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf(id) >= 0).length) failures.push('an achievement quest was driven');
   }
+  if (window.__dqc.selected().indexOf('q-ach-mixed') < 0) failures.push('a quest with a drivable key was left alone');
   const bothCard = cardOf('q-both');
   if (!bothCard) failures.push('the quest with two keys has no card');
   else if ((bothCard.html || '').indexOf('NOT AUTOMATABLE') >= 0) failures.push('a quest with a desktop key was marked NOT AUTOMATABLE');
