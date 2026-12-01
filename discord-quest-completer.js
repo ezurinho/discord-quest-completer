@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.6';
+  const VERSION = '4.3.7';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -229,19 +229,18 @@
     const keys = taskKeysOf(tasks);
     if (!keys.length) return null;
     const has = (needle) => keys.find((key) => key.indexOf(needle) >= 0);
-    // Video is the one path that still works reliably, so a quest that offers it is
-    // driven as video even when it also lists a stream or a play task.
+    // Video works reliably, so a quest that offers it is driven as video.
     const video = has('VIDEO') || has('WATCH');
     // PLAY_ACTIVITY contains PLAY, and matching PLAY first classified every activity
     // quest as a game: it was registered as a process and never sent a heartbeat.
-    const activity = has('ACTIVITY');
-    // Credited by the game or the activity backend, not by this script.
-    const achievement = has('ACHIEVEMENT'); // checked before activity and play
+    const activity = keys.find((key) => key.indexOf('ACTIVITY') >= 0 && key.indexOf('ACHIEVEMENT') < 0);
+    // Credited by the game, not by this script; a drivable key still wins.
+    const achievement = has('ACHIEVEMENT');
     // Console keys contain PLAY too, and only a linked console credits them.
     const consoleKey = keys.find((key) => /^PLAY_ON_(XBOX|PLAYSTATION)$/.test(key));
     const play = keys.find((key) => key.startsWith('PLAY') && key !== consoleKey);
-    const key = video || achievement || activity || play || consoleKey || has('STREAM') || keys[0];
-    const type = video ? 'VIDEO' : achievement ? 'ACHIEVEMENT' : activity ? 'ACTIVITY' : play ? 'GAME' : consoleKey ? 'CONSOLE' : has('STREAM') ? 'STREAM' : 'GAME';
+    const key = video || activity || play || consoleKey || achievement || has('STREAM') || keys[0];
+    const type = video ? 'VIDEO' : activity ? 'ACTIVITY' : play ? 'GAME' : consoleKey ? 'CONSOLE' : achievement ? 'ACHIEVEMENT' : has('STREAM') ? 'STREAM' : 'GAME';
     const messages = (quest.config && quest.config.messages) || {};
     const app = (quest.config && quest.config.application) || {};
     // July 2026: the application id moved from config.application.id to

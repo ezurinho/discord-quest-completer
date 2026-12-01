@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.3.7 — 2026-12-01
+
+A quest is finished on any key it offers.
+
+- 4.3.6 left an achievement quest alone even when it also listed a video or a
+  play key, while a video key beside an achievement was still driven. Keys are
+  variants, not requirements: a quest with a drivable key is driven, and only a
+  quest whose sole key is an achievement (or a console) is listed and untouched.
+
 ## 4.3.6 — 2026-12-01
 
 An achievement is not a heartbeat.
