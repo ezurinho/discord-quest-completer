@@ -165,6 +165,13 @@ const api = {
       err.body = { message: 'Unknown quest' };
       throw err;
     }
+    const enrolled = /\/quests\/([^/]+)\/enroll/.exec(url);
+    if (enrolled) {
+      const quest = quests.get(enrolled[1]);
+      if (quest && !(quest.userStatus && quest.userStatus.enrolledAt)) {
+        quest.userStatus = { ...(quest.userStatus || {}), enrolledAt: new Date().toISOString() };
+      }
+    }
     return { ok: true };
   },
   get: async () => ({})
@@ -346,6 +353,15 @@ if (!start || !start.handlers.click || !start.handlers.click.length) failures.pu
   if (window.__dqc && window.__dqc.pulse) window.__dqc.pulse();
   await new Promise((r) => setTimeout(r, 800));
   if (!calls.some((c) => String(c.url || '').indexOf('/quests/q-done-late/claim-reward') >= 0)) failures.push('a quest completed mid-run was not claimed');
+  // Enrolment alone is not adoption: the video lane must actually drive the late
+  // quest on its next cadence (7-9.5 s), using the store's enrolledAt.
+  for (let i = 0; i < 30; i += 1) {
+    if (calls.some((c) => String(c.url || '').indexOf('/quests/q-late/video-progress') >= 0)) break;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  if (!calls.some((c) => String(c.url || '').indexOf('/quests/q-late/video-progress') >= 0)) {
+    failures.push('the mid-run quest was enrolled but never driven');
+  }
   if (stop && stop.handlers.click) stop.handlers.click[0]();
   const before = calls.length;
   await new Promise((r) => setTimeout(r, 800));
