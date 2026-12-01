@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.3.8 — 2026-12-01
+
+A card says why it is not automatable.
+
+- The pill on a console or achievement quest now explains itself: "Needs a
+  linked console" or "Credited by the game", instead of the pause tooltip that
+  does not apply to a quest this script never drives.
+
 ## 4.3.7 — 2026-12-01
 
 A quest is finished on any key it offers.

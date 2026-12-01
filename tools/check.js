@@ -55,6 +55,27 @@ try {
   failures.push('syntax: ' + String(err.stderr || err.message).split(newline)[0]);
 }
 
+// Another tool's name must never appear as credit: not in a file, not in a
+// commit message. The pattern is built from parts so this file does not match
+// itself, and without git (a downloaded zip) the scan is skipped.
+const vendor = new RegExp('code' + 'buff', 'i');
+const textFile = /\.(js|md|json|ya?ml|txt)$/;
+try {
+  const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', stdio: 'pipe' })
+    .trim()
+    .split(newline)
+    .filter((name) => textFile.test(name));
+  for (const name of tracked) {
+    if (vendor.test(fs.readFileSync(path.join(root, name), 'utf8'))) failures.push('a vendor credit in ' + name);
+  }
+  const history = execFileSync('git', ['log', '--all', '--format=%B%x00'], { cwd: root, encoding: 'utf8', stdio: 'pipe' });
+  for (const message of history.split(String.fromCharCode(0))) {
+    if (vendor.test(message)) failures.push('a vendor credit in the commit history');
+  }
+} catch (err) {
+  /* no git: nothing to scan */
+}
+
 if (failures.length) {
   for (const failure of failures) console.error('check: ' + failure);
   process.exit(1);

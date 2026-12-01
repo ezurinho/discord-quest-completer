@@ -45,8 +45,9 @@ that offers only a console key is listed and left alone, and one that also offer
 `PLAY_ON_DESKTOP` is finished on that key. Keys are variants, not requirements: a
 quest that also offers a video or a play key is finished on that key, and only a quest
 whose sole key is an achievement is left alone. Without a voice channel,
-`PLAY_ACTIVITY` shows **NEEDS VOICE** instead, because the heartbeat key is built
-from the call you are in.
+`PLAY_ACTIVITY` shows **NEEDS VOICE** instead, because the heartbeat key is built from the call you
+are in. Hovering the pill on a console or achievement card repeats the reason:
+**Needs a linked console** or **Credited by the game**.
 
 ### Lanes
 
