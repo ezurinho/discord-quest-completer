@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.2.2 — 2026-12-01
+
+- **A transient join failure is retried.** The pulse marked a quest seen before `/enroll`
+  settled; a timeout or exhausted 5xx then left a mid-run quest permanently NOT JOINED.
+  Failed joins now clear `seen`/`selected`, so the next pulse adopts and enrols it again.
+- The file header now reports the same version as the panel and the release.
+- The smoke fails `/enroll` twice for a new quest, then proves the next pulse retries and
+  selects it.
+
 ## 4.2.1 — 2026-12-01
 
 4.2.0 selected a quest discovered mid-run but left it unjoined, so the lane never drove it.
