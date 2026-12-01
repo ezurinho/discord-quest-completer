@@ -272,6 +272,14 @@ const stop = panel && panel.querySelector('#dqc-stop');
 const diag = panel && panel.querySelector('#dqc-diag');
 if (!diag || !diag.handlers.click || !diag.handlers.click.length) failures.push('the ? button has no handler');
 if (!start || !start.handlers.click || !start.handlers.click.length) failures.push('Start has no click handler');
+// Configure the list before Start: the account is already known, so this veto
+// must be saved and honoured by the first selection, not discarded on Start.
+const earlyList = panel && panel.querySelector('[data-list]');
+const earlyChange = earlyList && earlyList.handlers.change && earlyList.handlers.change[0];
+if (!earlyChange) failures.push('the quest list has no change handler before Start');
+if (earlyChange) earlyChange({ target: { classList: { contains: (name) => name === 'dqc-pick' }, dataset: { id: 'q-game2' }, checked: false } });
+const earlySaved = JSON.parse(store.get('dqc-opted-out:u1') || '[]');
+if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was not saved');
 
 (async () => {
   if (suspendedMode) {
@@ -289,6 +297,9 @@ if (!start || !start.handlers.click || !start.handlers.click.length) failures.pu
     process.exit(0);
   }
   if (start && start.handlers.click) start.handlers.click[0]();
+  await new Promise((r) => setTimeout(r, 1200));
+  if (window.__dqc && window.__dqc.selected().indexOf('q-game2') >= 0) failures.push('a pre-Start opt-out was selected after Start');
+  if (calls.some((c) => String((c && (c.url || c.path)) || '').indexOf('q-game2') >= 0)) failures.push('a pre-Start opt-out was driven');
   // Every request goes through the client queue with a 250-500 ms gap, so the first
   // video tick can sit behind four other calls: wait for the queue, not for a round number.
   await new Promise((r) => setTimeout(r, 4500));
