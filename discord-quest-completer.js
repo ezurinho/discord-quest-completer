@@ -1,5 +1,5 @@
 /*
- * Discord Quest Completer 4.3.1
+ * Discord Quest Completer 4.3.2
  * Paste into the Discord app's DevTools console (Ctrl+Shift+I), press Enter, then Start.
  * https://github.com/ezurinho/discord-quest-completer
  *
@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.1';
+  const VERSION = '4.3.2';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -44,9 +44,23 @@
     if (!key) return;
     try { localStorage.setItem(key, JSON.stringify(Array.from(ids).slice(-SAVED_LIMIT))); } catch (err) { /* private mode */ }
   }
+  // Resolve the account before Start too: the checkbox can be used while the
+  // panel is only being configured, and that choice still needs an owner.
+  function resolveAccount() {
+    try {
+      const mods = state.mods || modules();
+      const user = mods.userStore && mods.userStore.getCurrentUser && mods.userStore.getCurrentUser();
+      if (user && user.id) return String(user.id);
+    } catch (err) { /* no user store */ }
+    return state.account;
+  }
   // No stable account id means no key: sharing a bare key is worse than not persisting.
-  function accountKey(base) {
-    return state.account ? base + ':' + state.account : null;
+  function accountKey(base) { const account = resolveAccount(); return account ? `${base}:${account}` : null; }
+  function syncAccount() {
+    const next = resolveAccount(); if (next === state.account) return;
+    state.selected.clear(); state.seen.clear(); state.chosen = false;
+    if (state.account) state.optedOut.clear(); state.account = next;
+    hydrateSaved();
   }
   // A quest that answers 404 will answer 404 on every retry: remember it instead of
   // burning the queue. A 429 pauses every video, not just the one that hit it.
@@ -412,6 +426,7 @@
     panel.querySelector('[data-list]').addEventListener('change', (event) => {
       const box = event.target;
       if (!box || !box.classList || !box.classList.contains('dqc-pick')) return;
+      syncAccount();
       if (box.checked) { state.selected.add(box.dataset.id); state.optedOut.delete(box.dataset.id); }
       else { state.selected.delete(box.dataset.id); state.optedOut.add(box.dataset.id); }
       saveIds(accountKey('dqc-opted-out'), state.optedOut);
@@ -699,11 +714,10 @@
   const claimBusy = new Set();
 
   function hydrateSaved() {
-    state.optedOut = loadIds(accountKey('dqc-opted-out'));
-    claimed.clear();
-    loadIds(accountKey('dqc-claimed')).forEach((id) => claimed.add(id));
-    claimFailed.clear();
-    loadIds(accountKey('dqc-claim-failed')).forEach((id) => claimFailed.add(id));
+    const saved = accountKey('dqc-opted-out');
+    if (saved) state.optedOut = new Set([...state.optedOut, ...loadIds(saved)]);
+    claimed.clear(); loadIds(accountKey('dqc-claimed')).forEach((id) => claimed.add(id));
+    claimFailed.clear(); loadIds(accountKey('dqc-claim-failed')).forEach((id) => claimFailed.add(id));
   }
 
   function rememberClaimed(id) {
@@ -1123,17 +1137,7 @@
     traffic.post = mods.api.post.bind(mods.api);
     state.mods = mods;
     state.key = streamKey(mods);
-    let nextAccount = null;
-    try {
-      const user = mods.userStore && mods.userStore.getCurrentUser && mods.userStore.getCurrentUser();
-      nextAccount = user && user.id ? String(user.id) : null;
-    } catch (err) { /* no user store */ }
-    // The stream key ends in the owner id, a fallback when getCurrentUser is absent.
-    if (!nextAccount && state.key) nextAccount = String(state.key).split(':').pop() || null;
-    // A different account must choose again from its own saved opt-outs.
-    if (state.account !== nextAccount) { state.selected.clear(); state.seen.clear(); state.chosen = false; }
-    state.account = nextAccount;
-    hydrateSaved();
+    syncAccount();
     patchRunStore(mods);
     state.quests = allQuests(mods);
     render();
