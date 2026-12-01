@@ -15,7 +15,6 @@ const failures = [];
 const version = (/const VERSION = '([\d.]+)';/.exec(source) || [])[1];
 if (version !== pkg.version) failures.push('VERSION ' + version + ' != package ' + pkg.version);
 if (source.indexOf('// ==UserScript==') >= 0) failures.push('a userscript header is not meant to be here');
-if (!/^\(\(\) => \{$/.test(trimmed[trimmed.length - 8] || trimmed[0] || '')) { /* position varies */ }
 if (!/^\}\)\(\);$/.test(trimmed[trimmed.length - 1] || '')) failures.push('the IIFE must close on the last line');
 if (!/document\.getElementById\('dqc-panel'\)/.test(source)) failures.push('re-pasting must remove the old panel');
 if (/localStorage\.setItem\('token/.test(source)) failures.push('stores a token');
@@ -42,7 +41,8 @@ const invariants = [
   ['the video lane stays single-cadence', 'videoLimit: 1'],
   ['a quest discovered mid-run is adopted', 'state.optedOut'],
   ['the pulse is drivable from the console', 'state.pulseFn'],
-  ['a console quest is not a desktop game', 'consoleKey']
+  ['a console quest is not a desktop game', 'consoleKey'],
+  ['an achievement is not driven', 'ACHIEVEMENT']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

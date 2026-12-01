@@ -38,7 +38,8 @@ says so, and the `?` diagnosis prints the date.
 
 `STREAM` and `ACHIEVEMENT` quests are labelled **NOT AUTOMATABLE**: a stream needs a
 real Go Live with another person in the channel, and achievements are validated by the
-game rather than the client. So are `PLAY_ON_XBOX` and `PLAY_ON_PLAYSTATION` quests:
+game or the activity backend rather than the client, even when the key carries an
+application id and looks like a play task. So are `PLAY_ON_XBOX` and `PLAY_ON_PLAYSTATION` quests:
 Discord credits those from a linked console, never from a desktop stand-in, so a quest
 that offers only a console key is listed and left alone, and one that also offers
 `PLAY_ON_DESKTOP` is finished on that key. Without a voice channel, `PLAY_ACTIVITY`
