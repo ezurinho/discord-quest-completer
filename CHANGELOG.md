@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.3.9 — 2026-12-01
+
+The pill only offers what the card can do.
+
+- A done, not-yet-started, or undrivable card kept a clickable pill, so a click
+  could log a pause for a quest that was not running. The pill is clickable only
+  when there is something to pause, resume or claim, and its tooltip matches the
+  label: **Done**, **Not started yet**, **Needs a linked console** or
+  **Credited by the game**.
+
 ## 4.3.8 — 2026-12-01
 
 A card says why it is not automatable.
