@@ -1,5 +1,21 @@
 # Changelog
 
+## 4.2.0 — 2026-12-01
+
+A quest that appears while the run is live is not a quest the run has to wait for.
+
+- **Quests discovered mid-run join the run.** The pulse already re-read the quest store every
+  60 s, but the initial selection ran once, so a quest that appeared after Start was never
+  ticked, enrolled or driven until the next paste. The pulse now adopts new supported quests
+  the same way the initial pass does, and logs `new quest: … · added to the run`.
+- **An unchecked quest stays unchecked.** Adopting is opt-out, not opt-in: the checkbox
+  handler records the id in `state.optedOut`, so a quest the user deliberately unticked is not
+  re-enabled when it reappears in the store. Ticking it again clears the veto.
+- **The timer is testable and observable.** The pulse body is a named `pulse()` exposed as
+  `window.__dqc.pulse()`, next to `__dqc.selected()`; the smoke suite adds a quest after Start,
+  drives one pulse and asserts it is selected and logged. The diagnosis still counts the
+  original eight quests, so the new case cannot hide behind a changed fixture.
+
 ## 4.1.0 — 2026-11-26
 
 Two lanes, a bound on each, and a pause that only stops one quest.

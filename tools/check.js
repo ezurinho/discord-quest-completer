@@ -39,7 +39,9 @@ const invariants = [
   ['a failed claim is manual, not a loop', 'claimFailed'],
   ['the game lane is bounded', 'pumpGames'],
   ['one quest can be paused on its own', 'togglePause'],
-  ['the video lane stays single-cadence', 'videoLimit: 1']
+  ['the video lane stays single-cadence', 'videoLimit: 1'],
+  ['a quest discovered mid-run is adopted', 'state.optedOut'],
+  ['the pulse is drivable from the console', 'state.pulseFn']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);
