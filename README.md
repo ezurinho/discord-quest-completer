@@ -97,9 +97,10 @@ Claims: a claim is attempted twice, then the card grows a **CLAIM** pill. Pressi
 the only thing that retries, because the usual reason a claim fails is a captcha and a
 timer against a captcha is just traffic. Claims and opt-outs are saved per account, so
 re-pasting does not re-claim a reward, retry a failed one, or re-enable a quest you
-deliberately unticked, including before Start: the cards are listed as soon as the
-panel opens. The three sets are scoped to the signed-in account, and switching accounts
-clears the old selection before the new account chooses from its own opt-outs.
+deliberately unticked, including before Start: the cards are listed and checked as
+soon as the panel opens. The three sets are scoped to the signed-in account, and
+switching accounts clears the old selection before the new account chooses from its
+own opt-outs.
 
 ## How it compares
 

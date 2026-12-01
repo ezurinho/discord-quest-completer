@@ -276,6 +276,7 @@ if (!start || !start.handlers.click || !start.handlers.click.length) failures.pu
 // must be saved and honoured by the first selection, not discarded on Start.
 const earlyList = panel && panel.querySelector('[data-list]');
 if (earlyList && !earlyList.children.length) failures.push('quests were not listed before Start');
+if (!window.__dqc || window.__dqc.selected().indexOf('q-game2') < 0) failures.push('a supported quest was not checked before Start');
 const earlyChange = earlyList && earlyList.handlers.change && earlyList.handlers.change[0];
 if (!earlyChange) failures.push('the quest list has no change handler before Start');
 if (earlyChange) earlyChange({ target: { classList: { contains: (name) => name === 'dqc-pick' }, dataset: { id: 'q-game2' }, checked: false } });
