@@ -98,6 +98,23 @@ const quests = new Map([
     config: { messages: { questName: 'Second game' }, taskConfigV2: { tasks: { PLAY_ON_DESKTOP: { target: 15, applications: [{ id: '1111' }] } } } },
     userStatus: { enrolledAt: '2026-01-01T00:00:00Z', progress: {} }
   }],
+  // Saved state from an earlier paste: the user excluded this quest, already
+  // claimed this one, and a claim on this one failed. None may be touched again.
+  ['q-opt', {
+    id: 'q-opt',
+    config: { messages: { questName: 'Opted out video' }, taskConfigV2: { tasks: { WATCH_VIDEO: { target: 30 } } } },
+    userStatus: { enrolledAt: '2026-01-01T00:00:00Z', progress: { WATCH_VIDEO: { value: 0 } } }
+  }],
+  ['q-claimed', {
+    id: 'q-claimed',
+    config: { messages: { questName: 'Already claimed' }, taskConfigV2: { tasks: { WATCH_VIDEO: { target: 30 } } } },
+    userStatus: { enrolledAt: '2026-01-01T00:00:00Z', completedAt: '2026-01-02T00:00:00Z', progress: { WATCH_VIDEO: { value: 30 } } }
+  }],
+  ['q-claimfail-hist', {
+    id: 'q-claimfail-hist',
+    config: { messages: { questName: 'Claim failed before' }, taskConfigV2: { tasks: { WATCH_VIDEO: { target: 30 } } } },
+    userStatus: { enrolledAt: '2026-01-01T00:00:00Z', completedAt: '2026-01-02T00:00:00Z', progress: { WATCH_VIDEO: { value: 30 } } }
+  }],
   // Starts in the future: the card says SOON, the box is dead, no request may name it.
   ['q-soon', {
     id: 'q-soon',
@@ -238,6 +255,10 @@ const context = {
 };
 context.globalThis = context;
 vm.createContext(context);
+// State an earlier paste left behind for the same account.
+store.set('dqc-opted-out:u1', JSON.stringify(['q-opt']));
+store.set('dqc-claimed:u1', JSON.stringify(['q-claimed']));
+store.set('dqc-claim-failed:u1', JSON.stringify(['q-claimfail-hist']));
 const bundle = fs.readFileSync(path.join(__dirname, '..', 'discord-quest-completer.js'), 'utf8');
 vm.runInContext(bundle, context, { filename: 'discord-quest-completer.js' });
 
@@ -292,6 +313,12 @@ if (!start || !start.handlers.click || !start.handlers.click.length) failures.pu
   if (!soonCard) failures.push('the future quest has no card');
   else if ((soonCard.html || '').indexOf('disabled') < 0) failures.push('the future quest can be ticked');
   if (calls.filter((c) => String((c && c.url) || '').indexOf('q-soon') >= 0).length) failures.push('a future quest was driven');
+  // Saved state: an opt-out is not re-selected, a saved claim is not re-sent, and a
+  // saved failed claim waits for the user instead of retrying on its own.
+  if (window.__dqc.selected().indexOf('q-opt') >= 0) failures.push('a saved opt-out was selected again');
+  if (calls.some((c) => String(c.url || '').indexOf('/quests/q-opt/') >= 0)) failures.push('a saved opt-out was driven');
+  if (calls.some((c) => String(c.url || '').indexOf('/quests/q-claimed/claim-reward') >= 0)) failures.push('a saved claim was sent again');
+  if (calls.some((c) => String(c.url || '').indexOf('/quests/q-claimfail-hist/claim-reward') >= 0)) failures.push('a saved failed claim was retried');
   // A refused claim gets exactly two attempts, then a pill the user has to press.
   if (claimPosts() !== 2) failures.push('the failing claim was attempted ' + claimPosts() + ' times, expected 2');
   if (cards.indexOf('dqc-claim') < 0) failures.push('the failed claim left no CLAIM pill');
@@ -301,6 +328,10 @@ if (!start || !start.handlers.click || !start.handlers.click.length) failures.pu
   const claim = calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf('/claim-reward') >= 0);
   if (!claim.length) failures.push('the completed quest was never claimed');
   if (claim.length && claim[0].body && claim[0].body.traffic_metadata_sealed === undefined) failures.push('the claim body is missing the sealed blob');
+  const savedClaimed = JSON.parse(localStorage.getItem('dqc-claimed:u1') || '[]');
+  if (savedClaimed.indexOf('q-claim') < 0) failures.push('a successful claim was not saved');
+  const savedFailed = JSON.parse(localStorage.getItem('dqc-claim-failed:u1') || '[]');
+  if (savedFailed.indexOf('q-claimfail') < 0) failures.push('a failed claim was not saved');
   const beats = calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf('/heartbeat') >= 0);
   if (!beats.length) failures.push('the activity quest never sent a heartbeat');
   else if (beats[0].body && beats[0].body.stream_key !== 'call:dm1:u1') failures.push('the heartbeat carried the wrong stream key');
@@ -334,7 +365,7 @@ if (!start || !start.handlers.click || !start.handlers.click.length) failures.pu
   await new Promise((r) => setTimeout(r, 200));
   const after = logBox ? logBox.textContent : '';
   if (after.indexOf('blocked until') < 0) failures.push('the diagnosis printed nothing about the block');
-  if (after.indexOf('8 quests') < 0) failures.push('the diagnosis miscounted the quests');
+  if (after.indexOf('11 quests') < 0) failures.push('the diagnosis miscounted the quests');
   // A quest discovered after Start is adopted by the next pulse, not the next paste.
   quests.set('q-late', {
     id: 'q-late',
@@ -398,12 +429,15 @@ if (!start || !start.handlers.click || !start.handlers.click.length) failures.pu
   if (!change) failures.push('the quest list has no change handler');
   if (change) {
     change({ target: { classList: { contains: (name) => name === 'dqc-pick' }, dataset: { id: 'q-game' }, checked: false } });
+    const savedOptOut = JSON.parse(localStorage.getItem('dqc-opted-out:u1') || '[]');
+    if (savedOptOut.indexOf('q-game') < 0) failures.push('an opt-out was not saved');
     calls.length = 0;
     start.handlers.click[0]();
     await new Promise((r) => setTimeout(r, 2500));
     if (calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf('q-claimfail') >= 0).length) failures.push('a failed claim was retried on its own after a restart');
     const again = calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf('q-game') >= 0);
     if (again.length) failures.push('an unchecked quest was still driven');
+    if (window.__dqc.selected().indexOf('q-game') >= 0) failures.push('a saved opt-out was selected after restart');
     if (!calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf('/video-progress') >= 0).length) failures.push('the checked quest stopped running after a restart');
     if (stop && stop.handlers.click) stop.handlers.click[0]();
   }

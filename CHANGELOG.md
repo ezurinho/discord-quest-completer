@@ -1,5 +1,22 @@
 # Changelog
 
+## 4.3.0 — 2026-12-01
+
+A re-paste used to forget every choice the panel had already made.
+
+- **Opt-outs survive the paste.** Unticking a quest is saved per account and read before
+  the first selection, so re-pasting (or a stop/start) no longer re-enables a quest the
+  user deliberately excluded. Ticking it again clears the saved veto.
+- **Claims are not repeated across pastes.** A successful claim is saved per account, and
+  a completed quest with a saved claim is skipped instead of receiving a second
+  `/claim-reward`. This also stops a re-paste from re-triggering a failed claim: the
+  `claimFailed` set is saved too, so the card keeps its CLAIM pill and a claim is only
+  retried when the user presses it.
+- Saved ids are scoped to the signed-in account and capped at 200; switching accounts
+  does not inherit the previous account's choices.
+- Smoke covers hydration of all three sets, the saved opt-out being skipped before the
+  first request, and both claim writes.
+
 ## 4.2.2 — 2026-12-01
 
 - **A transient join failure is retried.** The pulse marked a quest seen before `/enroll`
