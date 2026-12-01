@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.3.5 — 2026-12-01
+
+A console quest is not a desktop game.
+
+- `PLAY_ON_XBOX` and `PLAY_ON_PLAYSTATION` contain `PLAY`, so they were
+  classified as a desktop game: the stand-in was injected, the game lane was
+  held and the quest sat at 0 %. Discord credits a console task from a linked
+  console, so those quests are now listed and left alone. A quest that also
+  offers `PLAY_ON_DESKTOP` is still finished on that key.
+
 ## 4.3.4 — 2026-12-01
 
 The pre-Start boxes mean something.

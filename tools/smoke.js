@@ -98,6 +98,19 @@ const quests = new Map([
     config: { messages: { questName: 'Second game' }, taskConfigV2: { tasks: { PLAY_ON_DESKTOP: { target: 15, applications: [{ id: '1111' }] } } } },
     userStatus: { enrolledAt: '2026-01-01T00:00:00Z', progress: {} }
   }],
+  // Console only: PLAY_ON_XBOX contains PLAY, but Discord credits it from a linked
+  // console, so a desktop stand-in cannot move it and nothing may be sent.
+  ['q-console', {
+    id: 'q-console',
+    config: { messages: { questName: 'Play on Xbox' }, taskConfigV2: { tasks: { PLAY_ON_XBOX: { target: 15 } } } },
+    userStatus: {}
+  }],
+  // Both keys: the desktop key is the one this script can finish.
+  ['q-both', {
+    id: 'q-both',
+    config: { messages: { questName: 'Play anywhere' }, taskConfigV2: { tasks: { PLAY_ON_XBOX: { target: 15 }, PLAY_ON_DESKTOP: { target: 15, applications: [{ id: '2222' }] } } } },
+    userStatus: { enrolledAt: '2026-01-01T00:00:00Z', progress: {} }
+  }],
   // Saved state from an earlier paste: the user excluded this quest, already
   // claimed this one, and a claim on this one failed. None may be touched again.
   ['q-opt', {
@@ -327,6 +340,20 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   if (!soonCard) failures.push('the future quest has no card');
   else if ((soonCard.html || '').indexOf('disabled') < 0) failures.push('the future quest can be ticked');
   if (calls.filter((c) => String((c && c.url) || '').indexOf('q-soon') >= 0).length) failures.push('a future quest was driven');
+  // A console-only quest is listed, labelled and never selected or driven; a quest
+  // that also offers a desktop key is a game this script can finish.
+  const cardOf = (id) => (listNode && listNode.children
+    ? listNode.children.find((card) => (card.html || '').indexOf('data-id="' + id + '"') >= 0)
+    : null);
+  const consoleCard = cardOf('q-console');
+  if (!consoleCard) failures.push('the console-only quest has no card');
+  else if ((consoleCard.html || '').indexOf('NOT AUTOMATABLE') < 0) failures.push('a console-only quest is not labelled NOT AUTOMATABLE');
+  if (window.__dqc.selected().indexOf('q-console') >= 0) failures.push('a console-only quest was selected');
+  if (calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf('q-console') >= 0).length) failures.push('a console-only quest was driven');
+  const bothCard = cardOf('q-both');
+  if (!bothCard) failures.push('the quest with two keys has no card');
+  else if ((bothCard.html || '').indexOf('NOT AUTOMATABLE') >= 0) failures.push('a quest with a desktop key was marked NOT AUTOMATABLE');
+  if (window.__dqc.selected().indexOf('q-both') < 0) failures.push('a quest with a desktop key was not selected');
   // Saved state: an opt-out is not re-selected, a saved claim is not re-sent, and a
   // saved failed claim waits for the user instead of retrying on its own.
   if (window.__dqc.selected().indexOf('q-opt') >= 0) failures.push('a saved opt-out was selected again');
@@ -379,7 +406,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   await new Promise((r) => setTimeout(r, 200));
   const after = logBox ? logBox.textContent : '';
   if (after.indexOf('blocked until') < 0) failures.push('the diagnosis printed nothing about the block');
-  if (after.indexOf('11 quests') < 0) failures.push('the diagnosis miscounted the quests');
+  if (after.indexOf('13 quests') < 0) failures.push('the diagnosis miscounted the quests');
   // A quest discovered after Start is adopted by the next pulse, not the next paste.
   quests.set('q-late', {
     id: 'q-late',
