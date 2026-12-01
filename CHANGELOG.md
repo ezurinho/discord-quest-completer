@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.3.1 — 2026-12-01
+
+- **Switching accounts starts a clean selection.** The saved sets were per account, but
+  `selected`/`seen` still held the previous account's quest ids; a new account could keep
+  driving them. A changed account now clears both sets and chooses again from its own
+  opt-outs. The smoke switches from u1 to u2 and asserts u2 gets a quest u1 had vetoed.
+- **No stable account id means no persistence.** The bare-key fallback is gone; the owner
+  id at the end of the stream key is used when `getCurrentUser` is unavailable, and with
+  neither, writes are skipped instead of mixing two accounts under one key.
+
 ## 4.3.0 — 2026-12-01
 
 A re-paste used to forget every choice the panel had already made.

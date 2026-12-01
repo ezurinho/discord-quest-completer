@@ -1,5 +1,5 @@
 /*
- * Discord Quest Completer 4.3.0
+ * Discord Quest Completer 4.3.1
  * Paste into the Discord app's DevTools console (Ctrl+Shift+I), press Enter, then Start.
  * https://github.com/ezurinho/discord-quest-completer
  *
@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.0';
+  const VERSION = '4.3.1';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -34,19 +34,19 @@
   // lived browser from growing this without bound; old quest ids fall off.
   const SAVED_LIMIT = 200;
   function loadIds(key) {
+    if (!key) return new Set();
     try {
       const raw = JSON.parse(localStorage.getItem(key) || '[]');
-      if (!Array.isArray(raw)) return new Set();
-      return new Set(raw.slice(-SAVED_LIMIT).map(String));
-    } catch (err) {
-      return new Set();
-    }
+      return new Set(Array.isArray(raw) ? raw.slice(-SAVED_LIMIT).map(String) : []);
+    } catch (err) { return new Set(); }
   }
   function saveIds(key, ids) {
+    if (!key) return;
     try { localStorage.setItem(key, JSON.stringify(Array.from(ids).slice(-SAVED_LIMIT))); } catch (err) { /* private mode */ }
   }
+  // No stable account id means no key: sharing a bare key is worse than not persisting.
   function accountKey(base) {
-    return state.account ? base + ':' + state.account : base;
+    return state.account ? base + ':' + state.account : null;
   }
   // A quest that answers 404 will answer 404 on every retry: remember it instead of
   // burning the queue. A 429 pauses every video, not just the one that hit it.
@@ -1123,12 +1123,16 @@
     traffic.post = mods.api.post.bind(mods.api);
     state.mods = mods;
     state.key = streamKey(mods);
+    let nextAccount = null;
     try {
       const user = mods.userStore && mods.userStore.getCurrentUser && mods.userStore.getCurrentUser();
-      state.account = user && user.id ? String(user.id) : null;
-    } catch (err) {
-      state.account = null;
-    }
+      nextAccount = user && user.id ? String(user.id) : null;
+    } catch (err) { /* no user store */ }
+    // The stream key ends in the owner id, a fallback when getCurrentUser is absent.
+    if (!nextAccount && state.key) nextAccount = String(state.key).split(':').pop() || null;
+    // A different account must choose again from its own saved opt-outs.
+    if (state.account !== nextAccount) { state.selected.clear(); state.seen.clear(); state.chosen = false; }
+    state.account = nextAccount;
     hydrateSaved();
     patchRunStore(mods);
     state.quests = allQuests(mods);

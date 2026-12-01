@@ -153,7 +153,8 @@ const runStore = proto({
 });
 let limited = false;
 let enrollFailures = 2;
-const userStore = Object.create(proto({ getCurrentUser: () => ({ id: 'u1' }) }));
+let userAccount = 'u1';
+const userStore = Object.create(proto({ getCurrentUser: () => ({ id: userAccount }) }));
 const chanStore = Object.create(proto({ getSortedPrivateChannels: () => [{ id: 'dm1' }] }));
 const guildChanStore = Object.create(proto({ getAllGuilds: () => ({}) }));
 
@@ -441,6 +442,15 @@ if (!start || !start.handlers.click || !start.handlers.click.length) failures.pu
     if (!calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf('/video-progress') >= 0).length) failures.push('the checked quest stopped running after a restart');
     if (stop && stop.handlers.click) stop.handlers.click[0]();
   }
+  // A different account must not inherit the previous account's opt-out or
+  // selection: u2 has no saved veto, so q-game comes back.
+  if (stop && stop.handlers.click) stop.handlers.click[0]();
+  userAccount = 'u2';
+  calls.length = 0;
+  if (start && start.handlers.click) start.handlers.click[0]();
+  await new Promise((r) => setTimeout(r, 1800));
+  if (!window.__dqc || window.__dqc.selected().indexOf('q-game') < 0) failures.push('a new account inherited the previous opt-out');
+  if (stop && stop.handlers.click) stop.handlers.click[0]();
   if (failures.length) {
     console.error('smoke: ' + failures.join('; '));
     console.error('log was: ' + (panel && panel.querySelector('[data-log]') ? panel.querySelector('[data-log]').textContent.slice(0, 400) : 'no log node'));
