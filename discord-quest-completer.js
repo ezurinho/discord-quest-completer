@@ -1,15 +1,11 @@
-/*
- * Discord Quest Completer 4.3.4
- * Paste into the Discord app's DevTools console (Ctrl+Shift+I), press Enter, then Start.
- * https://github.com/ezurinho/discord-quest-completer
- *
- * Chromium blocks pasting into the console until you type `allow pasting` and press Enter.
- * This automates your account against Discord's Terms of Service. That risk is yours.
- */
+/* Discord Quest Completer 4.3.5 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+ * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
+ * Chromium blocks pasting until you type `allow pasting`; automating your account against
+ * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.4';
+  const VERSION = '4.3.5';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -240,8 +236,12 @@
     // PLAY_ACTIVITY contains PLAY, and matching PLAY first classified every activity
     // quest as a game: it was registered as a process and never sent a heartbeat.
     const activity = has('ACTIVITY');
-    const key = video || activity || has('PLAY') || has('STREAM') || keys[0];
-    const type = video ? 'VIDEO' : activity ? 'ACTIVITY' : has('PLAY') ? 'GAME' : has('STREAM') ? 'STREAM' : 'GAME';
+    // Console keys contain PLAY too, and Discord credits them from a linked console,
+    // never from a desktop stand-in; a desktop key still wins.
+    const consoleKey = keys.find((key) => /^PLAY_ON_(XBOX|PLAYSTATION)$/.test(key));
+    const play = keys.find((key) => key.startsWith('PLAY') && key !== consoleKey);
+    const key = video || activity || play || consoleKey || has('STREAM') || keys[0];
+    const type = video ? 'VIDEO' : activity ? 'ACTIVITY' : play ? 'GAME' : consoleKey ? 'CONSOLE' : has('STREAM') ? 'STREAM' : 'GAME';
     const messages = (quest.config && quest.config.messages) || {};
     const app = (quest.config && quest.config.application) || {};
     // July 2026: the application id moved from config.application.id to

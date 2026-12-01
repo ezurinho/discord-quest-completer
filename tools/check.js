@@ -41,7 +41,8 @@ const invariants = [
   ['one quest can be paused on its own', 'togglePause'],
   ['the video lane stays single-cadence', 'videoLimit: 1'],
   ['a quest discovered mid-run is adopted', 'state.optedOut'],
-  ['the pulse is drivable from the console', 'state.pulseFn']
+  ['the pulse is drivable from the console', 'state.pulseFn'],
+  ['a console quest is not a desktop game', 'consoleKey']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);
