@@ -1,5 +1,5 @@
 /*
- * Discord Quest Completer 4.1.0
+ * Discord Quest Completer 4.2.2
  * Paste into the Discord app's DevTools console (Ctrl+Shift+I), press Enter, then Start.
  * https://github.com/ezurinho/discord-quest-completer
  *
@@ -9,7 +9,7 @@
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.2.1';
+  const VERSION = '4.2.2';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -594,22 +594,40 @@
   }
 
   async function enroll(quest) {
-    if (quest.userStatus && quest.userStatus.enrolledAt) return;
-    if (enrollClosed) return;
-    if (!isSupported(taskOf(quest), quest)) return;
+    if (quest.userStatus && quest.userStatus.enrolledAt) return true;
+    if (enrollClosed) return false;
+    if (!isSupported(taskOf(quest), quest)) return true;
     try {
       await enqueue('/quests/' + quest.id + '/enroll', enrollBody(quest));
       log('joined ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'ok');
+      return true;
     } catch (err) {
       // 404 here means the account cannot join it at all: expired, region-locked,
       // or already claimed elsewhere. Retrying would only burn the queue.
       if (err && err.status === 404) {
         blocked.add(quest.id);
         log('cannot join: ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'err');
-      } else {
-        log('enroll failed: ' + errorText(err), 'err');
+        return true;
       }
+      log('enroll failed: ' + errorText(err), 'err');
+      return false;
     }
+  }
+
+  // A quest is marked seen before the request settles, so a timeout or an
+  // exhausted 5xx must undo that mark; otherwise every later pulse skips it and
+  // the quest stays NOT JOINED until a reload.
+  function joinOrRetry(quest, task) {
+    log('not joined: ' + task.name + ' · asking to join', 'err');
+    enroll(quest).then((joinedNow) => {
+      if (joinedNow || !state.running) return;
+      state.seen.delete(quest.id);
+      state.selected.delete(quest.id);
+      log('join will be retried: ' + task.name, 'err');
+    }).catch(() => {
+      state.seen.delete(quest.id);
+      state.selected.delete(quest.id);
+    });
   }
 
   async function videoTick(quest, task) {
@@ -1107,8 +1125,7 @@
       const value = questValue(quest, task.key);
       const joined = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
       if (!joined) {
-        log('not joined: ' + task.name + ' · asking to join', 'err');
-        enroll(quest).catch(() => {});
+        joinOrRetry(quest, task);
       } else {
         log(task.name + ' · ' + task.type + ' · ' + value + '/' + task.target);
       }
@@ -1145,10 +1162,7 @@
         state.seen.add(quest.id);
         state.selected.add(quest.id);
         log('new quest: ' + task.name + ' · added to the run', 'ok');
-        if (!joined) {
-          log('not joined: ' + task.name + ' · asking to join', 'err');
-          enroll(quest).catch(() => {});
-        }
+        if (!joined) joinOrRetry(quest, task);
       }
       const pending = state.quests.filter((q) => !(q.userStatus && q.userStatus.completedAt));
       for (const quest of pending) {

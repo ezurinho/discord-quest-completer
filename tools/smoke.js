@@ -135,6 +135,7 @@ const runStore = proto({
   getRunningDiscordApplicationIds: () => new Set()
 });
 let limited = false;
+let enrollFailures = 2;
 const userStore = Object.create(proto({ getCurrentUser: () => ({ id: 'u1' }) }));
 const chanStore = Object.create(proto({ getSortedPrivateChannels: () => [{ id: 'dm1' }] }));
 const guildChanStore = Object.create(proto({ getAllGuilds: () => ({}) }));
@@ -163,6 +164,13 @@ const api = {
       const err = new Error('unknown quest');
       err.status = 404;
       err.body = { message: 'Unknown quest' };
+      throw err;
+    }
+    if (url.indexOf('/quests/q-retry/enroll') >= 0 && enrollFailures > 0) {
+      enrollFailures -= 1;
+      const err = new Error('temporary');
+      err.status = 500;
+      err.body = { message: 'temporary' };
       throw err;
     }
     const enrolled = /\/quests\/([^/]+)\/enroll/.exec(url);
@@ -353,6 +361,24 @@ if (!start || !start.handlers.click || !start.handlers.click.length) failures.pu
   if (window.__dqc && window.__dqc.pulse) window.__dqc.pulse();
   await new Promise((r) => setTimeout(r, 800));
   if (!calls.some((c) => String(c.url || '').indexOf('/quests/q-done-late/claim-reward') >= 0)) failures.push('a quest completed mid-run was not claimed');
+  // A failed join must not leave the quest seen forever: the next pulse retries it.
+  quests.set('q-retry', {
+    id: 'q-retry',
+    config: { messages: { questName: 'Retry video' }, taskConfigV2: { tasks: { WATCH_VIDEO: { target: 30 } } } },
+    userStatus: {}
+  });
+  if (window.__dqc && window.__dqc.pulse) window.__dqc.pulse();
+  for (let i = 0; i < 20 && loggedNow().indexOf('join will be retried') < 0; i += 1) {
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  if (loggedNow().indexOf('join will be retried') < 0) failures.push('a transient enroll failure was not scheduled for retry');
+  if (window.__dqc.selected().indexOf('q-retry') >= 0) failures.push('a quest with a failed join stayed selected');
+  if (window.__dqc && window.__dqc.pulse) window.__dqc.pulse();
+  for (let i = 0; i < 10 && calls.filter((c) => String(c.url || '').indexOf('/quests/q-retry/enroll') >= 0).length < 2; i += 1) {
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  if (calls.filter((c) => String(c.url || '').indexOf('/quests/q-retry/enroll') >= 0).length < 2) failures.push('a transient enroll failure was not retried');
+  if (window.__dqc.selected().indexOf('q-retry') < 0) failures.push('the retried quest was not selected');
   // Enrolment alone is not adoption: the video lane must actually drive the late
   // quest on its next cadence (7-9.5 s), using the store's enrolledAt.
   for (let i = 0; i < 30; i += 1) {
