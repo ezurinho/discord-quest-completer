@@ -330,6 +330,15 @@ vm.runInContext(bundle, context, { filename: 'discord-quest-completer.js' });
 
 const failures = [];
 const loggedNow = () => (panel && panel.querySelector('[data-log]') ? panel.querySelector('[data-log]').textContent : '');
+function finish(mode, ok) {
+  if (failures.length) {
+    console.error('smoke (' + mode + '): ' + failures.join('; '));
+    console.error('log was: ' + loggedNow().slice(0, 400));
+    process.exit(1);
+  }
+  console.log('smoke (' + mode + '): ok, ' + ok);
+  process.exit(0);
+}
 const panel = body.children.find((node) => node.id === 'dqc-panel');
 if (!panel) failures.push('the panel was not mounted');
 const start = panel && panel.querySelector('#dqc-start');
@@ -355,13 +364,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     const logged = loggedNow();
     if (calls.length) failures.push('a suspended account still sent ' + calls.length + ' request(s)');
     if (logged.indexOf('suspended quest access') < 0) failures.push('the suspension was not reported');
-    if (failures.length) {
-      console.error('smoke (suspended): ' + failures.join('; '));
-      console.error('log was: ' + logged.slice(0, 300));
-      process.exit(1);
-    }
-    console.log('smoke (suspended): ok, 0 requests, run refused');
-    process.exit(0);
+    finish('suspended', '0 requests, run refused');
   }
   if (stopMode) {
     if (start && start.handlers.click) start.handlers.click[0]();
@@ -372,26 +375,14 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     await new Promise((r) => setTimeout(r, 600));
     // Stop itself logs "stopped"; the proof is the rejected caller's own line.
     if (loggedNow().indexOf('video error: stopped') < 0) failures.push('the queued requests were not rejected on stop');
-    if (failures.length) {
-      console.error('smoke (stop): ' + failures.join('; '));
-      console.error('log was: ' + loggedNow().slice(0, 400));
-      process.exit(1);
-    }
-    console.log('smoke (stop): ok, stop rejects the queue while it waits');
-    process.exit(0);
+    finish('stop', 'stop rejects the queue while it waits');
   }
   if (hangMode) {
     if (start && start.handlers.click) start.handlers.click[0]();
     const videoCalls = () => calls.filter((c) => String((c && c.url) || '').indexOf('/video-progress') >= 0).length;
     for (let i = 0; i < 30 && videoCalls() < 2; i += 1) await new Promise((r) => setTimeout(r, 200));
     if (videoCalls() < 2) failures.push('a hung video post wedged the queue; calls=' + videoCalls());
-    if (failures.length) {
-      console.error('smoke (hang): ' + failures.join('; '));
-      console.error('log was: ' + loggedNow().slice(0, 400));
-      process.exit(1);
-    }
-    console.log('smoke (hang): ok, a hung post does not wedge the queue');
-    process.exit(0);
+    finish('hang', 'a hung post does not wedge the queue');
   }
   if (retryMode) {
     if (start && start.handlers.click) start.handlers.click[0]();
@@ -399,13 +390,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     // se rechazaba a los 12 s y aun así salía después.
     await new Promise((r) => setTimeout(r, 2000));
     if (loggedNow().indexOf('request timed out') >= 0) failures.push('a request timed out while it waited for a rate limit that had not expired');
-    if (failures.length) {
-      console.error('smoke (retry): ' + failures.join('; '));
-      console.error('log was: ' + loggedNow().slice(0, 400));
-      process.exit(1);
-    }
-    console.log('smoke (retry): ok, no request timed out behind a 429');
-    process.exit(0);
+    finish('retry', 'no request timed out behind a 429');
   }
   if (start && start.handlers.click) start.handlers.click[0]();
   await new Promise((r) => setTimeout(r, 1200));
