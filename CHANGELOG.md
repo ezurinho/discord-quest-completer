@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.3.13
+
+The ETA flag has one owner.
+
+- `pillState` already decided the pill, but the ETA was still re-ANDed with
+  `pct < 100` in `cardFor`; the progress check now happens inside the same
+  decision, so the card reads one flag and the two cannot disagree.
+- No label, tooltip, data-id or clickability changed; the file stays under the
+  1,300-line cap.
+
 ## 4.3.12
 
 The card reads the pill's decision.
