@@ -617,11 +617,5 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   await new Promise((r) => setTimeout(r, 1800));
   if (!window.__dqc || window.__dqc.selected().indexOf('q-game') < 0) failures.push('a new account inherited the previous opt-out');
   if (stop && stop.handlers.click) stop.handlers.click[0]();
-  if (failures.length) {
-    console.error('smoke: ' + failures.join('; '));
-    console.error('log was: ' + (panel && panel.querySelector('[data-log]') ? panel.querySelector('[data-log]').textContent.slice(0, 400) : 'no log node'));
-    process.exit(1);
-  }
-  console.log('smoke (' + (useName ? 'displayName' : 'prototype') + '): ok, ' + calls.length + ' requests, ' + video.length + ' video, ' + enrol.length + ' enrol, ' + claim.length + ' claim, lanes game ' + (lanes ? lanes.game + '/' + lanes.gameLimit + ' video ' + lanes.video + '/' + lanes.videoLimit : 'none'));
-  process.exit(0);
+  finish(useName ? 'displayName' : 'prototype', calls.length + ' requests, ' + video.length + ' video, ' + enrol.length + ' enrol, ' + claim.length + ' claim, lanes game ' + (lanes ? lanes.game + '/' + lanes.gameLimit + ' video ' + lanes.video + '/' + lanes.videoLimit : 'none'));
 })();
