@@ -197,6 +197,7 @@ const userStore = Object.create(proto({ getCurrentUser: () => ({ id: userAccount
 const chanStore = Object.create(proto({ getSortedPrivateChannels: () => [{ id: 'dm1' }] }));
 const guildChanStore = Object.create(proto({ getAllGuilds: () => ({}) }));
 
+const beatProgress = new Map();
 const api = {
   // First video call is rate limited, enrolments 404: the two failure paths that
   // used to hang the run or spam the log.
@@ -210,7 +211,13 @@ const api = {
       err.body = { retry_after: 0.2 };
       throw err;
     }
-    if (url.indexOf('/heartbeat') >= 0) return { body: { progress: { PLAY_ACTIVITY: { value: url.indexOf('q-act-long') >= 0 ? 40 : 100 } } } };
+    if (url.indexOf('/heartbeat') >= 0) {
+      const match = /\/quests\/([^/]+)\/heartbeat/.exec(url);
+      const id = match ? match[1] : '';
+      const count = (beatProgress.get(id) || 0) + 1;
+      beatProgress.set(id, count);
+      return { body: { progress: { PLAY_ACTIVITY: { value: id === 'q-act-long' ? 40 + Math.min(59, count) : 100 } } } };
+    }
     if (url.indexOf('q-claimfail') >= 0) {
       const err = new Error('captcha required');
       err.status = 403;
@@ -271,15 +278,32 @@ window.webpackChunkdiscord_app = {
 window.addEventListener = () => {};
 window.removeEventListener = () => {};
 
+// The harness clock runs faster than real time so proving a cadence does not cost
+// the cadence: 15 s of Discord time is ~375 ms here. Timers and Date.now scale
+// together, so a rate limit or a start time still means what it says.
+const SPEED = 40;
+const realNow = Date.now;
+const clockBase = realNow();
+const RealDate = Date;
+class FakeDate extends RealDate {
+  constructor(...args) { if (args.length) super(...args); else super(FakeDate.now()); }
+  static now() { return clockBase + Math.round((realNow() - clockBase) * SPEED); }
+}
+const scale = (ms) => Math.max(0, Math.round((Number(ms) || 0) / SPEED));
+const fakeSetTimeout = (fn, ms, ...args) => setTimeout(fn, scale(ms), ...args);
+// The pulse stays slow even at 40x: the beat proves itself on the 15 s timer, and
+// a resume must not be able to hide behind the next minute's pulse.
+const fakeSetInterval = (fn, ms, ...args) => setInterval(fn, Math.max(300000, scale(ms)), ...args);
+
 const context = {
   window,
   document,
   localStorage,
-  setTimeout,
+  setTimeout: fakeSetTimeout,
   clearTimeout,
-  setInterval,
+  setInterval: fakeSetInterval,
   clearInterval,
-  Date,
+  Date: FakeDate,
   Math,
   Map,
   Set,
@@ -506,13 +530,20 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   }
   // Pausing a card must stop driving it. Video and game already honour the tick; the
   // activity heartbeat used to keep beating until its target.
+  // Pausing must stop the beat, and resuming must start it again without the next
+  // 60 s pulse. The harness clock runs at 40x, so a 15 s beat is ~375 ms here.
   const actBeats = () => calls.filter((c) => String((c && c.url) || '').indexOf('/quests/q-act-long/heartbeat') >= 0 && !(c.body && c.body.terminal));
-  for (let i = 0; i < 20 && !actBeats().length; i += 1) await new Promise((r) => setTimeout(r, 100));
+  for (let i = 0; i < 30 && !actBeats().length; i += 1) await new Promise((r) => setTimeout(r, 50));
   if (!actBeats().length) failures.push('the long activity never sent a heartbeat');
   window.__dqc.pause('q-act-long');
+  await new Promise((r) => setTimeout(r, 150));
   const beatCount = actBeats().length;
-  await new Promise((r) => setTimeout(r, 16000));
+  await new Promise((r) => setTimeout(r, 900));
   if (actBeats().length > beatCount) failures.push('a paused activity kept heartbeating');
+  window.__dqc.resume('q-act-long');
+  for (let i = 0; i < 40 && actBeats().length <= beatCount; i += 1) await new Promise((r) => setTimeout(r, 50));
+  if (actBeats().length <= beatCount) failures.push('a resumed activity waited for the next pulse');
+  window.__dqc.pause('q-act-long');
   if (stop && stop.handlers.click) stop.handlers.click[0]();
   const before = calls.length;
   await new Promise((r) => setTimeout(r, 800));

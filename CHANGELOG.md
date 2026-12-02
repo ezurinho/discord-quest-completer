@@ -1,6 +1,28 @@
 # Changelog
 
+## 4.3.15
+
+A resumed card beats again at once.
+
+- Pausing a card stopped its heartbeat, but resuming or ticking it again waited
+  for the next 60 s pulse, so a resumed activity could sit a minute with no beat.
+  `beatIfDriven` is now the single gate, and resume and the checkbox call it.
+- The smoke suite proves both directions on a 40x harness clock: pause, no beats,
+  resume, beats. The same proof used to cost 16 s of real time per mode.
+
 ## 4.3.14
+
+A paused card stops its heartbeat.
+
+- The video and game lanes honoured the tick, but `beat` kept sending
+  `PLAY_ACTIVITY` heartbeats for a paused or unticked quest until its target, and
+  the pulse restarted one the user had unticked. Both read the tick and the pause
+  now, so a PAUSED pill means what it says and closing the beat sends the final
+  `terminal` one.
+- The smoke suite pauses a long activity and waits past its 15 s beat, so the
+  heartbeat cannot keep running unnoticed.
+
+## 4.3.13
 
 A paused card stops its heartbeat.
 
