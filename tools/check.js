@@ -39,6 +39,7 @@ const invariants = [
   ['the game lane is bounded', 'pumpGames'],
   ['one quest can be paused on its own', 'togglePause'],
   ['the video lane stays single-cadence', 'videoLimit: 1'],
+  ['a paused activity stops its heartbeat', '&& state.selected.has(quest.id) && !paused.has(quest.id) && questValue'],
   ['a quest discovered mid-run is adopted', 'state.optedOut'],
   ['the pulse is drivable from the console', 'state.pulseFn'],
   ['a console quest is not a desktop game', 'consoleKey'],
