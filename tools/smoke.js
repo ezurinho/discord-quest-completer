@@ -82,6 +82,13 @@ const quests = new Map([
     config: { messages: { questName: 'Join the activity' }, taskConfigV2: { tasks: { PLAY_ACTIVITY: { target: 100, applications: [{ id: '777' }] } } } },
     userStatus: { enrolledAt: '2026-01-01T00:00:00Z', progress: {} }
   }],
+  // A second activity whose beat does not complete on one response, so a paused one
+  // can be observed: the smoke must see the beat stop, not only the next tick's skip.
+  ['q-act-long', {
+    id: 'q-act-long',
+    config: { messages: { questName: 'Long activity' }, taskConfigV2: { tasks: { PLAY_ACTIVITY: { target: 100, applications: [{ id: '777' }] } } } },
+    userStatus: { enrolledAt: '2026-01-01T00:00:00Z', progress: {} }
+  }],
   ['q-claim', {
     id: 'q-claim',
     config: {
@@ -203,7 +210,7 @@ const api = {
       err.body = { retry_after: 0.2 };
       throw err;
     }
-    if (url.indexOf('/heartbeat') >= 0) return { body: { progress: { PLAY_ACTIVITY: { value: 100 } } } };
+    if (url.indexOf('/heartbeat') >= 0) return { body: { progress: { PLAY_ACTIVITY: { value: url.indexOf('q-act-long') >= 0 ? 40 : 100 } } } };
     if (url.indexOf('q-claimfail') >= 0) {
       const err = new Error('captcha required');
       err.status = 403;
@@ -443,7 +450,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   await new Promise((r) => setTimeout(r, 200));
   const after = logBox ? logBox.textContent : '';
   if (after.indexOf('blocked until') < 0) failures.push('the diagnosis printed nothing about the block');
-  if (after.indexOf('16 quests') < 0) failures.push('the diagnosis miscounted the quests');
+  if (after.indexOf('17 quests') < 0) failures.push('the diagnosis miscounted the quests');
   // A quest discovered after Start is adopted by the next pulse, not the next paste.
   quests.set('q-late', {
     id: 'q-late',
@@ -497,6 +504,15 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   if (!calls.some((c) => String(c.url || '').indexOf('/quests/q-late/video-progress') >= 0)) {
     failures.push('the mid-run quest was enrolled but never driven');
   }
+  // Pausing a card must stop driving it. Video and game already honour the tick; the
+  // activity heartbeat used to keep beating until its target.
+  const actBeats = () => calls.filter((c) => String((c && c.url) || '').indexOf('/quests/q-act-long/heartbeat') >= 0 && !(c.body && c.body.terminal));
+  for (let i = 0; i < 20 && !actBeats().length; i += 1) await new Promise((r) => setTimeout(r, 100));
+  if (!actBeats().length) failures.push('the long activity never sent a heartbeat');
+  window.__dqc.pause('q-act-long');
+  const beatCount = actBeats().length;
+  await new Promise((r) => setTimeout(r, 16000));
+  if (actBeats().length > beatCount) failures.push('a paused activity kept heartbeating');
   if (stop && stop.handlers.click) stop.handlers.click[0]();
   const before = calls.length;
   await new Promise((r) => setTimeout(r, 800));
