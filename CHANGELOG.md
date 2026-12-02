@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.3.19
+
+Stop rejects the queue while it waits.
+
+- Pressing Stop during a 429 pause left the queued requests waiting for the pause
+  to end (up to the real retry_after), because only the drain loop could reject
+  them. Stop now rejects the queue itself; the 4.3.17 note only held once the
+  drain reached the queue again.
+- A `--stop` smoke pins it: it waits for the 429 pause, presses Stop, and requires
+  the queued callers to see "stopped" inside the window.
+
 ## 4.3.18
 
 A hung request no longer wedges the queue.

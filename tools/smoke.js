@@ -179,6 +179,7 @@ const suspendedMode = process.argv.indexOf('--suspended') >= 0;
 const retryMode = process.argv.indexOf('--retry') >= 0;
 // A post that never settles used to wedge the whole queue behind it.
 const hangMode = process.argv.indexOf('--hang') >= 0;
+const stopMode = process.argv.indexOf('--stop') >= 0;
 let hung = false;
 const questStore = useName
   ? { constructor: { displayName: 'QuestStore' }, quests, getQuest: (id) => quests.get(id) }
@@ -218,7 +219,7 @@ const api = {
       limited = true;
       const err = new Error('rate limited');
       err.status = 429;
-      err.body = { retry_after: retryMode ? 12000 : 1 };
+      err.body = { retry_after: stopMode ? 80000 : retryMode ? 12000 : 1 };
       throw err;
     }
     if (url.indexOf('/heartbeat') >= 0) {
@@ -360,6 +361,22 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
       process.exit(1);
     }
     console.log('smoke (suspended): ok, 0 requests, run refused');
+    process.exit(0);
+  }
+  if (stopMode) {
+    if (start && start.handlers.click) start.handlers.click[0]();
+    // Stop must be pressed while the 429 pause is actually holding the queue.
+    for (let i = 0; i < 30 && loggedNow().indexOf('rate limited') < 0; i += 1) await new Promise((r) => setTimeout(r, 100));
+    if (loggedNow().indexOf('rate limited') < 0) failures.push('the 429 pause was never reached');
+    if (stop && stop.handlers.click) stop.handlers.click[0]();
+    await new Promise((r) => setTimeout(r, 600));
+    if (loggedNow().indexOf('stopped') < 0) failures.push('the queued requests were not rejected on stop');
+    if (failures.length) {
+      console.error('smoke (stop): ' + failures.join('; '));
+      console.error('log was: ' + loggedNow().slice(0, 400));
+      process.exit(1);
+    }
+    console.log('smoke (stop): ok, stop rejects the queue while it waits');
     process.exit(0);
   }
   if (hangMode) {
