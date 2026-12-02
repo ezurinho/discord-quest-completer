@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.3.17
+
+A rate-limited request keeps its own deadline.
+
+- The 12 s deadline started when a request was *queued*, not when it was sent, so
+  a request waiting behind a 429 pause was reported to its caller as a timeout at
+  12 s and the queue sent it anyway after the pause, duplicating the retry.
+- The deadline now belongs to each attempt: it starts before the post, is cleared
+  on success, and is renewed on a server-hiccup or 429 retry. Stopping the run now
+  settles the queued requests instead of leaving them for their timer.
+
 ## 4.3.16
 
 The beat loop reads the block list, and the checkbox is proven.

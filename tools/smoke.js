@@ -174,6 +174,9 @@ const quests = new Map([
 
 const useName = process.argv.indexOf('--name') >= 0;
 const suspendedMode = process.argv.indexOf('--suspended') >= 0;
+// The retry mode parks the queue behind a real 429 longer than the scaled
+// request deadline, the one interleaving the 40x clock cannot otherwise reach.
+const retryMode = process.argv.indexOf('--retry') >= 0;
 const questStore = useName
   ? { constructor: { displayName: 'QuestStore' }, quests, getQuest: (id) => quests.get(id) }
   : Object.create(proto({ getQuest: (id) => quests.get(id) }));
@@ -208,7 +211,7 @@ const api = {
       limited = true;
       const err = new Error('rate limited');
       err.status = 429;
-      err.body = { retry_after: 0.2 };
+      err.body = { retry_after: retryMode ? 12000 : 1 };
       throw err;
     }
     if (url.indexOf('/heartbeat') >= 0) {
@@ -350,6 +353,20 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
       process.exit(1);
     }
     console.log('smoke (suspended): ok, 0 requests, run refused');
+    process.exit(0);
+  }
+  if (retryMode) {
+    if (start && start.handlers.click) start.handlers.click[0]();
+    // El 429 deja la cola parada 12,5 s; con el plazo atado a la cola, el pedido
+    // se rechazaba a los 12 s y aun así salía después.
+    await new Promise((r) => setTimeout(r, 2000));
+    if (loggedNow().indexOf('request timed out') >= 0) failures.push('a request timed out while it waited for a rate limit that had not expired');
+    if (failures.length) {
+      console.error('smoke (retry): ' + failures.join('; '));
+      console.error('log was: ' + loggedNow().slice(0, 400));
+      process.exit(1);
+    }
+    console.log('smoke (retry): ok, no request timed out behind a 429');
     process.exit(0);
   }
   if (start && start.handlers.click) start.handlers.click[0]();
@@ -565,6 +582,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     if (again.length) failures.push('an unchecked quest was still driven');
     if (window.__dqc.selected().indexOf('q-game') >= 0) failures.push('a saved opt-out was selected after restart');
     if (!calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf('/video-progress') >= 0).length) failures.push('the checked quest stopped running after a restart');
+  if (loggedNow().indexOf('request timed out') >= 0) failures.push('a request timed out while it waited for a rate limit that had not expired');
     if (stop && stop.handlers.click) stop.handlers.click[0]();
   }
   // A different account must not inherit the previous account's opt-out or
