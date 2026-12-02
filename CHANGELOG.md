@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.3.16
+
+A blocked quest stops mid-loop, and the checkbox is proven.
+
+- The beat loop kept beating a quest that became blocked after it started; it
+  now reads the block list like the entry gate does.
+- The smoke proves the checkbox path too: untick, no beats, re-tick, beats. That
+  is the behaviour the README already claimed and nothing tested.
+- The harness clock no longer carries an unused fake `Date`; scaled timers alone
+  distinguish 4.3.13, 4.3.14 and 4.3.16.
+
 ## 4.3.15
 
 A resumed card beats again at once.

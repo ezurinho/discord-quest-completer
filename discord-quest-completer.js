@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.15';
+  const VERSION = '4.3.16';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -985,7 +985,7 @@
     let last = questValue(quest, task.key);
     try {
       // Unticking or pausing a card stops its heartbeat too, not only the next tick.
-      while (state.running && state.selected.has(quest.id) && !paused.has(quest.id) && questValue(quest, task.key) < task.target) {
+      while (state.running && state.selected.has(quest.id) && !paused.has(quest.id) && !blocked.has(quest.id) && questValue(quest, task.key) < task.target) {
         const res = await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: false });
         const progress = (res && res.body && res.body.progress) || {};
         const reported = progress[task.key] || progress.PLAY_ACTIVITY;
