@@ -1,0 +1,24 @@
+'use strict';
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+
+// The check mode is the one CI runs; this exercises the other half of the tool:
+// `npm run build` must actually rewrite a stale artifact, not just report it.
+const root = path.join(__dirname, '..');
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'dqc-build-'));
+try {
+  fs.mkdirSync(path.join(temp, 'tools'), { recursive: true });
+  fs.cpSync(path.join(root, 'src'), path.join(temp, 'src'), { recursive: true });
+  fs.copyFileSync(path.join(__dirname, 'build.js'), path.join(temp, 'tools', 'build.js'));
+  fs.writeFileSync(path.join(temp, 'discord-quest-completer.js'), 'stale\n');
+  execFileSync(process.execPath, [path.join(temp, 'tools', 'build.js')], { stdio: 'pipe' });
+  const written = fs.readFileSync(path.join(temp, 'discord-quest-completer.js'), 'utf8');
+  const expected = fs.readFileSync(path.join(root, 'discord-quest-completer.js'), 'utf8');
+  if (written !== expected) throw new Error('build did not rewrite the artifact');
+  execFileSync(process.execPath, [path.join(temp, 'tools', 'build.js'), '--check'], { stdio: 'pipe' });
+  console.log('build: the write path rewrites a stale artifact');
+} finally {
+  fs.rmSync(temp, { recursive: true, force: true });
+}
