@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.3.11
+
+One owner for the pill decision.
+
+- The pill decided text, tooltip and clickability in three separate spots: a
+  quest could say "Done" and still answer the click, or say "Credited by the
+  game" with no data-id. One  now returns the three together
+  and the card only reads it, so the tooltip cannot drift from the click.
+- No label text changed; the 1,300-line cap still holds.
+
 ## 4.3.10 — 2026-12-01
 
 A card you left alone does not offer a pause.
