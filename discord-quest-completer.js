@@ -969,10 +969,11 @@
 
   const beating = new Set();
 
-  // One gate starts every activity beat, so resuming a card beats at once.
+  // The entry gate and the loop read one rule, or one keeps beating what the other stops.
+  const activityDriven = (quest, task) => task && state.running && state.selected.has(quest.id) && !paused.has(quest.id) && !blocked.has(quest.id) && questValue(quest, task.key) < task.target;
   function beatIfDriven(mods, quest) {
     const task = taskOf(quest);
-    if (task && task.type === 'ACTIVITY' && state.running && state.selected.has(quest.id) && !paused.has(quest.id) && !blocked.has(quest.id) && questValue(quest, task.key) < task.target) beat(mods, quest, task).catch(() => {});
+    if (task && task.type === 'ACTIVITY' && activityDriven(quest, task)) beat(mods, quest, task).catch(() => {});
   }
 
   async function beat(mods, quest, task) {
@@ -984,7 +985,7 @@
     let last = questValue(quest, task.key);
     try {
       // Unticking or pausing a card stops its heartbeat too, not only the next tick.
-      while (state.running && state.selected.has(quest.id) && !paused.has(quest.id) && !blocked.has(quest.id) && questValue(quest, task.key) < task.target) {
+      while (activityDriven(quest, task)) {
         const res = await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: false });
         const progress = (res && res.body && res.body.progress) || {};
         const reported = progress[task.key] || progress.PLAY_ACTIVITY;
