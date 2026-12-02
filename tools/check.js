@@ -22,6 +22,8 @@ try {
 
 const version = (/const VERSION = '([\d.]+)';/.exec(source) || [])[1];
 if (version !== pkg.version) failures.push('VERSION ' + version + ' != package ' + pkg.version);
+const banner = (/(\/\* Discord Quest Completer )([\d.]+)( —)/.exec(source) || [])[2];
+if (banner !== pkg.version) failures.push('banner ' + banner + ' != package ' + pkg.version);
 if (source.indexOf('// ==UserScript==') >= 0) failures.push('a userscript header is not meant to be here');
 if (!/^\}\)\(\);$/.test(trimmed[trimmed.length - 1] || '')) failures.push('the IIFE must close on the last line');
 if (!/document\.getElementById\('dqc-panel'\)/.test(source)) failures.push('re-pasting must remove the old panel');
