@@ -351,6 +351,9 @@ if (!panel) failures.push('the panel was not mounted');
 const start = panel && panel.querySelector('#dqc-start');
 const stop = panel && panel.querySelector('#dqc-stop');
 const diag = panel && panel.querySelector('#dqc-diag');
+// Every mode presses through the same guard; the modes differ in what they
+// wait for, not in how they click a button.
+const press = (button) => { if (button && button.handlers.click) button.handlers.click[0](); };
 if (!diag || !diag.handlers.click || !diag.handlers.click.length) failures.push('the ? button has no handler');
 if (!start || !start.handlers.click || !start.handlers.click.length) failures.push('Start has no click handler');
 // Configure the list before Start: the account is already known, so this veto
@@ -366,7 +369,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
 
 (async () => {
   if (suspendedMode) {
-    if (start && start.handlers.click) start.handlers.click[0]();
+    press(start);
     await new Promise((r) => setTimeout(r, 700));
     const logged = loggedNow();
     if (calls.length) failures.push('a suspended account still sent ' + calls.length + ' request(s)');
@@ -374,43 +377,43 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     finish('suspended', '0 requests, run refused');
   }
   if (inflightMode) {
-    if (start && start.handlers.click) start.handlers.click[0]();
+    press(start);
     const videoPosted = () => calls.filter((c) => String((c && c.url) || '').indexOf('/video-progress') >= 0).length;
     for (let i = 0; i < 30 && videoPosted() < 1; i += 1) await new Promise((r) => setTimeout(r, 100));
     if (!releaseHang) failures.push('the first video call never went out');
-    if (stop && stop.handlers.click) stop.handlers.click[0]();
+    press(stop);
     if (releaseHang) releaseHang({ ok: true });
     await new Promise((r) => setTimeout(r, 500));
     if (videoPosted() !== 1) failures.push('a stopped run posted the video again (' + videoPosted() + ')');
     finish('inflight', 'stop leaves an in-flight post alone');
   }
   if (stopMode) {
-    if (start && start.handlers.click) start.handlers.click[0]();
+    press(start);
     // Stop must be pressed while the 429 pause is actually holding the queue.
     for (let i = 0; i < 30 && loggedNow().indexOf('rate limited') < 0; i += 1) await new Promise((r) => setTimeout(r, 100));
     if (loggedNow().indexOf('rate limited') < 0) failures.push('the 429 pause was never reached');
-    if (stop && stop.handlers.click) stop.handlers.click[0]();
+    press(stop);
     await new Promise((r) => setTimeout(r, 600));
     // Stop itself logs "stopped"; the proof is the rejected caller's own line.
     if (loggedNow().indexOf('video error: stopped') < 0) failures.push('the queued requests were not rejected on stop');
     finish('stop', 'stop rejects the queue while it waits');
   }
   if (hangMode) {
-    if (start && start.handlers.click) start.handlers.click[0]();
+    press(start);
     const videoCalls = () => calls.filter((c) => String((c && c.url) || '').indexOf('/video-progress') >= 0).length;
     for (let i = 0; i < 30 && videoCalls() < 2; i += 1) await new Promise((r) => setTimeout(r, 200));
     if (videoCalls() < 2) failures.push('a hung video post wedged the queue; calls=' + videoCalls());
     finish('hang', 'a hung post does not wedge the queue');
   }
   if (retryMode) {
-    if (start && start.handlers.click) start.handlers.click[0]();
+    press(start);
     // El 429 deja la cola parada 12,5 s; con el plazo atado a la cola, el pedido
     // se rechazaba a los 12 s y aun así salía después.
     await new Promise((r) => setTimeout(r, 2000));
     if (loggedNow().indexOf('request timed out') >= 0) failures.push('a request timed out while it waited for a rate limit that had not expired');
     finish('retry', 'no request timed out behind a 429');
   }
-  if (start && start.handlers.click) start.handlers.click[0]();
+  press(start);
   await new Promise((r) => setTimeout(r, 1200));
   if (window.__dqc && window.__dqc.selected().indexOf('q-game2') >= 0) failures.push('a pre-Start opt-out was selected after Start');
   if (calls.some((c) => String((c && (c.url || c.path)) || '').indexOf('q-game2') >= 0)) failures.push('a pre-Start opt-out was driven');
@@ -519,7 +522,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     await new Promise((r) => setTimeout(r, 400));
     if (window.__dqc.lanes().paused.length) failures.push('resume did not clear the pause');
   }
-  if (diag && diag.handlers.click) diag.handlers.click[0]();
+  press(diag);
   await new Promise((r) => setTimeout(r, 200));
   const after = logBox ? logBox.textContent : '';
   if (after.indexOf('blocked until') < 0) failures.push('the diagnosis printed nothing about the block');
@@ -603,7 +606,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   for (let i = 0; i < 40 && actBeats().length <= stopped; i += 1) await new Promise((r) => setTimeout(r, 50));
   if (actBeats().length <= stopped) failures.push('a re-ticked activity waited for the next pulse');
   window.__dqc.pause('q-act-long');
-  if (stop && stop.handlers.click) stop.handlers.click[0]();
+  press(stop);
   const before = calls.length;
   await new Promise((r) => setTimeout(r, 800));
   if (calls.length !== before) failures.push('requests continued after Stop');
@@ -616,7 +619,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     const savedOptOut = JSON.parse(localStorage.getItem('dqc-opted-out:u1') || '[]');
     if (savedOptOut.indexOf('q-game') < 0) failures.push('an opt-out was not saved');
     calls.length = 0;
-    start.handlers.click[0]();
+    press(start);
     await new Promise((r) => setTimeout(r, 2500));
     if (calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf('q-claimfail') >= 0).length) failures.push('a failed claim was retried on its own after a restart');
     const again = calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf('q-game') >= 0);
@@ -624,16 +627,16 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     if (window.__dqc.selected().indexOf('q-game') >= 0) failures.push('a saved opt-out was selected after restart');
     if (!calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf('/video-progress') >= 0).length) failures.push('the checked quest stopped running after a restart');
   if (loggedNow().indexOf('request timed out') >= 0) failures.push('a request timed out while it waited for a rate limit that had not expired');
-    if (stop && stop.handlers.click) stop.handlers.click[0]();
+    press(stop);
   }
   // A different account must not inherit the previous account's opt-out or
   // selection: u2 has no saved veto, so q-game comes back.
-  if (stop && stop.handlers.click) stop.handlers.click[0]();
+  press(stop);
   userAccount = 'u2';
   calls.length = 0;
-  if (start && start.handlers.click) start.handlers.click[0]();
+  press(start);
   await new Promise((r) => setTimeout(r, 1800));
   if (!window.__dqc || window.__dqc.selected().indexOf('q-game') < 0) failures.push('a new account inherited the previous opt-out');
-  if (stop && stop.handlers.click) stop.handlers.click[0]();
+  press(stop);
   finish(useName ? 'displayName' : 'prototype', calls.length + ' requests, ' + video.length + ' video, ' + enrol.length + ' enrol, ' + claim.length + ' claim, lanes game ' + (lanes ? lanes.game + '/' + lanes.gameLimit + ' video ' + lanes.video + '/' + lanes.videoLimit : 'none'));
 })();
