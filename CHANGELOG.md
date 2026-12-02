@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.3.12
+
+The card reads the pill's decision.
+
+- `cardFor` recomputed `done`, `supported`, `later` and the
+  paused/claim class that `pillState` had already decided, so the card could disagree
+  with its own pill. The pill decision now also returns those flags, the ETA
+  flag and its class, and the card reads them. No label text changed, and the
+  file is 1,297 lines, under the 1,300 cap.
+
 ## 4.3.11
 
 One owner for the pill decision.
