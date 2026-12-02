@@ -89,4 +89,4 @@ if (failures.length) {
   for (const failure of failures) console.error('check: ' + failure);
   process.exit(1);
 }
-console.log('check: ' + version + ' ok, ' + lines.length + ' lines');
+console.log('check: ' + version + ' ok, ' + (lines.length - 1) + ' lines');
