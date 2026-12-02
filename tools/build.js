@@ -20,7 +20,7 @@ const fragments = [
 const built = fragments.map((name) => fs.readFileSync(path.join(src, name), 'utf8')).join('');
 const lines = built.split('\n').length - 1;
 
-if (process.argv.includes('--check') >= 0) {
+if (process.argv.includes('--check')) {
   const current = fs.readFileSync(artifact, 'utf8');
   if (current !== built) {
     console.error('build: discord-quest-completer.js is out of sync with src/; run npm run build');
