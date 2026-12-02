@@ -1,5 +1,9 @@
 # Discord Quest Completer
 
+[![check](https://github.com/ezurinho/discord-quest-completer/actions/workflows/check.yml/badge.svg?branch=master)](https://github.com/ezurinho/discord-quest-completer/actions/workflows/check.yml)
+[![release](https://img.shields.io/github/v/release/ezurinho/discord-quest-completer?style=flat-square&label=release)](https://github.com/ezurinho/discord-quest-completer/releases/latest)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
+
 A script you paste into the Discord desktop app's console to finish Quests. One file,
 no extension, no install.
 
