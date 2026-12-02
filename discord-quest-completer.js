@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.10';
+  const VERSION = '4.3.11';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -532,34 +532,34 @@
     return Math.min(100, (questValue(quest, task.key) / task.target) * 100);
   }
 
+  // Etiqueta, tooltip y data-id del pill salen de la misma decision: no discrepan.
+  function pillState(quest, task = taskOf(quest)) {
+    const done = Boolean(quest.userStatus && quest.userStatus.completedAt), ok = isSupported(task, quest), later = startsAt(quest) > 0;
+    const off = paused.has(quest.id), claim = claimFailed.has(quest.id), no = blocked.has(quest.id), pick = state.selected.has(quest.id), live = state.running && !done && task && task.type === 'VIDEO' && pick;
+    const label = off ? 'PAUSED' : claim ? 'CLAIM' : no ? 'UNAVAILABLE' : later ? 'SOON' : task && task.type === 'ACTIVITY' && !state.key ? 'NEEDS VOICE' : !ok && !done ? 'NOT AUTOMATABLE' : done ? 'DONE' : live ? 'RUNNING' : quest.userStatus && quest.userStatus.enrolledAt ? 'QUEUE' : 'NOT JOINED';
+    return { label, title: off ? 'Resume this quest' : claim ? 'Claim the reward again' : done ? 'Done' : later ? 'Not started yet' : label === 'NEEDS VOICE' ? 'Join a voice channel first' : !ok ? (task && task.type === 'CONSOLE' ? 'Needs a linked console' : task && task.type === 'ACHIEVEMENT' ? 'Credited by the game' : 'Not automatable') : !pick ? 'Not selected' : 'Pause this quest', usable: off || claim || (pick && !done && !later && ok && !no) };
+  }
+
   function cardFor(quest) {
     const task = taskOf(quest);
     const done = Boolean(quest.userStatus && quest.userStatus.completedAt);
-    const live = state.running && !done && task && task.type === 'VIDEO' && state.selected.has(quest.id);
     const supported = isSupported(task, quest);
     const later = startsAt(quest) > 0;
     const value = task ? questValue(quest, task.key) : 0;
     const target = task ? task.target : 0;
     const pct = target ? Math.min(100, Math.round((value / target) * 100)) : done ? 100 : 0;
-    const label = paused.has(quest.id) ? 'PAUSED'
-      : claimFailed.has(quest.id) ? 'CLAIM'
-      : blocked.has(quest.id) ? 'UNAVAILABLE'
-        : later ? 'SOON'
-          : task && task.type === 'ACTIVITY' && !state.key ? 'NEEDS VOICE'
-            : !supported && !done ? 'NOT AUTOMATABLE'
-              : done ? 'DONE' : live ? 'RUNNING' : quest.userStatus && quest.userStatus.enrolledAt ? 'QUEUE' : 'NOT JOINED';
-    const showEta = live || (state.running && !done && !blocked.has(quest.id) && Boolean(quest.userStatus && quest.userStatus.enrolledAt));
+    const pill = pillState(quest, task);
+    const showEta = pill.label === 'RUNNING' || (state.running && !done && !blocked.has(quest.id) && Boolean(quest.userStatus && quest.userStatus.enrolledAt));
     const icon = task && task.type === 'VIDEO' ? ICON.video : task && (task.type === 'GAME' || task.type === 'ACTIVITY') ? ICON.game : ICON.clock;
     const orbs = orbsOf(quest);
     const card = document.createElement('div');
-    card.className = 'dqc-card' + (done ? ' done' : live ? ' live' : '');
+    card.className = 'dqc-card' + (done ? ' done' : pill.label === 'RUNNING' ? ' live' : '');
     const pillClass = paused.has(quest.id) ? ' dqc-pause' : claimFailed.has(quest.id) ? ' dqc-claim' : '';
-    const pillTitle = paused.has(quest.id) ? 'Resume this quest' : claimFailed.has(quest.id) ? 'Claim the reward again' : done ? 'Done' : later ? 'Not started yet' : label === 'NEEDS VOICE' ? 'Join a voice channel first' : !supported ? (task && task.type === 'CONSOLE' ? 'Needs a linked console' : task && task.type === 'ACHIEVEMENT' ? 'Credited by the game' : 'Not automatable') : !state.selected.has(quest.id) ? 'Not selected' : 'Pause this quest';
-    const pill = '<span class="dqc-pill' + pillClass + '"' + (paused.has(quest.id) || claimFailed.has(quest.id) || (state.selected.has(quest.id) && !done && !later && supported && !blocked.has(quest.id)) ? ' data-id="' + quest.id + '"' : '') + ' title="' + pillTitle + '">' + label + '</span>';
+    const pillHtml = '<span class="dqc-pill' + pillClass + '"' + (pill.usable ? ' data-id="' + quest.id + '"' : '') + ' title="' + pill.title + '">' + pill.label + '</span>';
     card.innerHTML = '<input type="checkbox" class="dqc-pick" data-id="' + quest.id + '"' +
       (supported ? '' : ' disabled') + (state.selected.has(quest.id) ? ' checked' : '') + '>' +
       '<div class="dqc-icon">' + icon + '</div>' +
-      '<div class="dqc-main"><div class="dqc-name">' + pill +
+      '<div class="dqc-main"><div class="dqc-name">' + pillHtml +
       esc(task ? task.name : quest.id) + '</div>' +
       '<div class="dqc-track"><div class="dqc-fill" style="width:' + pct + '%"></div></div>' +
       '<div class="dqc-meta">' + (target ? value + ' / ' + target + ' s' + (pct ? ' · ' + pct + '%' : '') + (showEta && pct < 100 ? ' ' + etaText(value, target) : '') : 'waiting for a task config') + (orbs ? ' · ' + orbs + ' Orbs' : '') + '</div></div>';
