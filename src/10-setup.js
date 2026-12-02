@@ -1,0 +1,100 @@
+  const NAME = 'Quest Completer';
+  const VERSION = '4.3.20';
+  // A real player posts fractional media time every 7-9.5 s; 5 s of video every
+  // 900 ms was five times faster than the player it pretends to be.
+  const VIDEO_MIN_MS = 7000;
+  const VIDEO_MAX_MS = 9500;
+  // Progress may never outrun the clock. A store that lags a climbing `sent` is how a
+  // timestamp ends up ahead of the player it claims to be, which is what the endpoint
+  // answers with "not accepting progress".
+  const VIDEO_SLACK_S = 3;
+  // Pasted twice? The old panel goes, not a second one: two copies would double
+  // every progress request and its timers (two video loops, two queues).
+  const previous = document.getElementById('dqc-panel');
+  if (previous) previous.remove();
+  if (typeof window.__dqcStop === 'function') {
+    try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ }
+  }
+
+  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), chosen: false };
+  // Saved ids are scoped to the account and capped; a new account inherits none.
+  const SAVED_LIMIT = 200;
+  function loadIds(key) {
+    if (!key) return new Set();
+    try {
+      const raw = JSON.parse(localStorage.getItem(key) || '[]');
+      return new Set(Array.isArray(raw) ? raw.slice(-SAVED_LIMIT).map(String) : []);
+    } catch (err) { return new Set(); }
+  }
+  function saveIds(key, ids) {
+    if (!key) return;
+    try { localStorage.setItem(key, JSON.stringify(Array.from(ids).slice(-SAVED_LIMIT))); } catch (err) { /* private mode */ }
+  }
+  // Resolve the account before Start too: the checkbox can be used while the
+  // panel is only being configured, and that choice still needs an owner.
+  function resolveAccount() {
+    try {
+      const mods = state.mods || modules();
+      const user = mods.userStore && mods.userStore.getCurrentUser && mods.userStore.getCurrentUser();
+      if (user && user.id) return String(user.id);
+    } catch (err) { /* no user store */ }
+    return state.account;
+  }
+  // No stable account id means no key: sharing a bare key is worse than not persisting.
+  function accountKey(base) { const account = resolveAccount(); return account ? `${base}:${account}` : null; }
+  function syncAccount() {
+    const next = resolveAccount(); if (next === state.account) return;
+    state.selected.clear(); state.seen.clear(); state.chosen = false;
+    if (state.account) state.optedOut.clear(); state.account = next;
+    hydrateSaved();
+  }
+  // The boxes must mean something before Start: checked means "drive this one".
+  function chooseDefaults() {
+    if (state.chosen) return;
+    state.chosen = true;
+    for (const quest of state.quests) {
+      const task = taskOf(quest);
+      // A persisted opt-out is the user's choice, not a first-run default.
+      if (isSupported(task, quest) && !state.optedOut.has(quest.id)) {
+        state.selected.add(quest.id);
+        state.seen.add(quest.id);
+      }
+    }
+    render();
+  }
+  // A quest that answers 404 will answer 404 on every retry: remember it instead of
+  // burning the queue. A 429 pauses every video, not just the one that hit it.
+  const blocked = new Set();
+  let pauseUntil = 0;
+  let limits = 0;
+  let enrollClosed = false;
+
+  // The cooldown belongs to the account, not to this paste: a reload must not
+  // restart a 34-minute limit from zero and earn another one.
+  try {
+    const saved = Number(localStorage.getItem('dqc-pause') || 0);
+    if (saved > Date.now()) pauseUntil = saved;
+  } catch (err) { /* private mode */ }
+
+  function coolDown(waitMs) {
+    limits += 1;
+    const factor = limits > 1 ? Math.min(8, Math.pow(2, limits - 1)) : 1;
+    pauseUntil = Math.max(pauseUntil, Date.now() + waitMs * factor);
+    try { localStorage.setItem('dqc-pause', String(pauseUntil)); } catch (err) { /* private mode */ }
+  }
+
+  // Discord answers 429 in seconds; an older route can answer in milliseconds.
+  function retryAfterMs(err) {
+    const body = (err && err.body) || {};
+    const raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter);
+    if (!Number.isFinite(raw) || raw <= 0) return 5000;
+    return raw > 120 ? raw : raw * 1000;
+  }
+
+  function errorText(err) {
+    if (!err) return 'unknown error';
+    if (err.body && err.body.message) return err.body.message;
+    if (err.message) return err.message;
+    return String(err);
+  }
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
