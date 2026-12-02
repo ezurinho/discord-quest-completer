@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.14';
+  const VERSION = '4.3.15';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -438,6 +438,7 @@
       if (box.checked) { state.selected.add(box.dataset.id); state.optedOut.delete(box.dataset.id); }
       else { state.selected.delete(box.dataset.id); state.optedOut.add(box.dataset.id); }
       saveIds(accountKey('dqc-opted-out'), state.optedOut);
+      if (box.checked && state.mods) { const quest = state.quests.find((q) => q.id === box.dataset.id); if (quest) beatIfDriven(state.mods, quest); }
     });
     // The quests can be configured before Start: render this account's list now.
     try {
@@ -969,6 +970,12 @@
 
   const beating = new Set();
 
+  // One gate starts every activity beat, so resuming a card beats at once.
+  function beatIfDriven(mods, quest) {
+    const task = taskOf(quest);
+    if (task && task.type === 'ACTIVITY' && state.running && state.selected.has(quest.id) && !paused.has(quest.id) && !blocked.has(quest.id) && questValue(quest, task.key) < task.target) beat(mods, quest, task).catch(() => {});
+  }
+
   async function beat(mods, quest, task) {
     if (beating.has(quest.id) || !state.running) return;
     const key = streamKey(mods);
@@ -1047,8 +1054,8 @@
     if (!paused.has(id) && (!state.selected.has(id) || !isSupported(taskOf(quest), quest) || startsAt(quest) || (quest.userStatus && quest.userStatus.completedAt))) { log('not a quest this script drives', 'warn'); return; }
     const name = taskOf(quest) ? taskOf(quest).name : id;
     if (paused.has(id)) {
-      paused.delete(id);
-      log('resumed ' + name, 'ok');
+      paused.delete(id); log('resumed ' + name, 'ok');
+      if (state.mods) beatIfDriven(state.mods, quest);
     } else {
       paused.add(id);
       log('paused ' + name + ' · the rest keeps running');
@@ -1218,12 +1225,7 @@
         if (!joined) joinOrRetry(quest, task);
       }
       const pending = state.quests.filter((q) => !(q.userStatus && q.userStatus.completedAt));
-      for (const quest of pending) {
-        const task = taskOf(quest);
-        if (task && state.selected.has(quest.id) && !blocked.has(quest.id) && !paused.has(quest.id)) {
-          if (task.type === 'ACTIVITY') beat(mods, quest, task).catch(() => {});
-        }
-      }
+      for (const quest of pending) beatIfDriven(mods, quest);
       pumpGames(mods);
       startVideos();
       // A quest that completes while the run is live has to be claimed here: the

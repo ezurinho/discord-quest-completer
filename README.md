@@ -28,7 +28,7 @@ and no second copy.
 |---|---|
 | `WATCH_VIDEO` | `POST /quests/<id>/video-progress` with fractional `timestamp`, every 7-9.5 s, one quest at a time |
 | `PLAY_ON_DESKTOP` | patches the six `RunningGameStore` views (`getRunningGames`, `getGameForPID`, `getVisibleGame`, `getVisibleRunningGames`, `getCandidateGames`, `getRunningDiscordApplicationIds`) with a stand-in, then dispatches `RUNNING_GAMES_CHANGE` with the `games` array; Discord's own heartbeat does the rest |
-| `PLAY_ACTIVITY` | `POST /quests/<id>/heartbeat` every 15 s with the call `stream_key` and `application_id`, then a final `terminal: true` beat. **Needs you to be in a voice channel or DM call** |
+| `PLAY_ACTIVITY` | `POST /quests/<id>/heartbeat` every 15 s with the call `stream_key` and `application_id`, then a final `terminal: true` beat. **Needs you to be in a voice channel or DM call**. Pausing the card stops the beats; resuming or ticking it again starts them at once |
 | Enrol | `POST /quests/<id>/enroll` with the sealed attribution blob the client sends |
 | Claim | `POST /quests/<id>/claim-reward` for completed quests, once per session |
 
