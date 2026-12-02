@@ -177,6 +177,9 @@ const suspendedMode = process.argv.indexOf('--suspended') >= 0;
 // The retry mode parks the queue behind a real 429 longer than the scaled
 // request deadline, the one interleaving the 40x clock cannot otherwise reach.
 const retryMode = process.argv.indexOf('--retry') >= 0;
+// A post that never settles used to wedge the whole queue behind it.
+const hangMode = process.argv.indexOf('--hang') >= 0;
+let hung = false;
 const questStore = useName
   ? { constructor: { displayName: 'QuestStore' }, quests, getQuest: (id) => quests.get(id) }
   : Object.create(proto({ getQuest: (id) => quests.get(id) }));
@@ -207,6 +210,10 @@ const api = {
   post: async (opts) => {
     calls.push(opts);
     const url = String((opts && opts.url) || '');
+    if (hangMode && url.indexOf('/video-progress') >= 0 && !hung) {
+      hung = true;
+      return new Promise(() => {});
+    }
     if (url.indexOf('/video-progress') >= 0 && !limited) {
       limited = true;
       const err = new Error('rate limited');
@@ -353,6 +360,19 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
       process.exit(1);
     }
     console.log('smoke (suspended): ok, 0 requests, run refused');
+    process.exit(0);
+  }
+  if (hangMode) {
+    if (start && start.handlers.click) start.handlers.click[0]();
+    const videoCalls = () => calls.filter((c) => String((c && c.url) || '').indexOf('/video-progress') >= 0).length;
+    for (let i = 0; i < 30 && videoCalls() < 2; i += 1) await new Promise((r) => setTimeout(r, 200));
+    if (videoCalls() < 2) failures.push('a hung video post wedged the queue; calls=' + videoCalls());
+    if (failures.length) {
+      console.error('smoke (hang): ' + failures.join('; '));
+      console.error('log was: ' + loggedNow().slice(0, 400));
+      process.exit(1);
+    }
+    console.log('smoke (hang): ok, a hung post does not wedge the queue');
     process.exit(0);
   }
   if (retryMode) {

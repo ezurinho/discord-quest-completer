@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.3.18
+
+A hung request no longer wedges the queue.
+
+- The deadline now races the POST itself, not only the queue wait: if the client
+  swallows a call and never settles it, the caller is told and the queue moves on
+  to the next request instead of waiting behind it forever.
+- A new `--hang` smoke mode pins it: the first video post never settles, and a
+  second video call must still go out. The old queue wedged at one call.
+
 ## 4.3.17
 
 A rate-limited request keeps its own deadline.

@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.17';
+  const VERSION = '4.3.18';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -278,9 +278,11 @@
     while (traffic.queue.length) {
       if (!state.running) { traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' })); break; }
       const req = traffic.queue.shift();
-      const timer = setTimeout(() => req.reject({ status: 0, message: 'request timed out' }), 12000);
+      // Un post colgado no puede dejar la cola esperándolo: el plazo sigue.
+      let timer;
+      const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject({ status: 0, message: 'request timed out' }), 12000); });
       try {
-        req.resolve(await traffic.post({ url: req.url, body: req.body })); clearTimeout(timer);
+        req.resolve(await Promise.race([traffic.post({ url: req.url, body: req.body }), deadline])); clearTimeout(timer);
       } catch (err) {
         const transient = err && (err.status === 500 || err.status === 502 || err.status === 503 || err.status === 504);
         if (transient && !req.retried) {
