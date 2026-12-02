@@ -179,6 +179,11 @@ quest posts an enrolment, a completed quest posts a claim with the sealed blob, 
 and a 429 plus a 404 on enrolment are survived and reported. It caught a crash that
 `node --check` could not see.
 
+`discord-quest-completer.js` is generated from `src/`: six ordered fragments that
+share one IIFE scope, concatenated by `npm run build`. `npm run check` fails if the
+committed artifact and the fragments differ, so the paste file and its source cannot
+drift apart.
+
 A release is a tag plus `discord-quest-completer.js`. The version lives in
 `package.json` and the `const VERSION` line; `npm run check` fails when they disagree.
 

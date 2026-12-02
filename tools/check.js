@@ -12,6 +12,14 @@ const lines = source.split(newline);
 const trimmed = lines.filter((line) => line.trim());
 const failures = [];
 
+// The paste file is generated; a stale artifact must fail before its invariants
+// are even worth checking.
+try {
+  execFileSync(process.execPath, [path.join(__dirname, 'build.js'), '--check'], { stdio: 'pipe' });
+} catch (err) {
+  failures.push('the artifact is out of sync with src/');
+}
+
 const version = (/const VERSION = '([\d.]+)';/.exec(source) || [])[1];
 if (version !== pkg.version) failures.push('VERSION ' + version + ' != package ' + pkg.version);
 if (source.indexOf('// ==UserScript==') >= 0) failures.push('a userscript header is not meant to be here');

@@ -1,0 +1,202 @@
+  // ---- client internals -------------------------------------------------
+  // The mangled export keys (A, Bo, h, Ay) change between Discord builds, so each
+  // module is found by a method that cannot be anything else, and the key is read
+  // from the object that actually has it.
+  function findModule(predicate) {
+    const chunk = window.webpackChunkdiscord_app;
+    if (!chunk) return null;
+    const req = chunk.push([[Symbol()], {}, (r) => r]);
+    chunk.pop();
+    const hit = Object.values(req.c || {}).find((mod) => {
+      try { return predicate(mod && mod.exports); } catch (err) { return false; }
+    });
+    return hit ? hit.exports : null;
+  }
+  // Minified keys change between builds; the class name survives. Orion matches
+  // stores by `constructor.displayName` for the same reason.
+  function byDisplayName(exports, name) {
+    if (!exports) return null;
+    return Object.keys(exports).map((key) => exports[key]).find((value) => {
+      try { return value && value.constructor && value.constructor.displayName === name; } catch (err) { return false; }
+    }) || null;
+  }
+
+  function pick(exports, keys, protoMethod) {
+    if (!exports) return null;
+    for (const key of keys) {
+      const value = exports[key];
+      // A normal property lookup walks the prototype chain, so this covers both class
+      // instances and plain objects that carry the method directly.
+      if (value && typeof value[protoMethod] === 'function') return value;
+    }
+    return null;
+  }
+  function modules() {
+    const stream = findModule((e) => pick(e, ['A', 'Z'], 'getStreamerActiveStreamMetadata'));
+    // Either signal is enough: a prototype method, or the class name when the method was
+    // renamed along with the export key.
+    const quests = findModule((e) => pick(e, ['A', 'Z'], 'getQuest') || byDisplayName(e, 'QuestStore'));
+    const dispatcher = findModule((e) => pick(e, ['h', 'Z'], 'flushWaitQueue'));
+    const games = findModule((e) => (e && e.Ay && typeof e.Ay.getRunningGames === 'function') || (e && e.ZP && typeof e.ZP.getRunningGames === 'function'));
+    const api = findModule((e) => (e && e.Bo && typeof e.Bo.get === 'function') || (e && e.tn && typeof e.tn.get === 'function'));
+    const users = findModule((e) => pick(e, ['A', 'Z'], 'getCurrentUser'));
+    const chans = findModule((e) => pick(e, ['A', 'Z'], 'getSortedPrivateChannels'));
+    const guilds = findModule((e) => pick(e, ['A', 'Z'], 'getAllGuilds'));
+    return {
+      questStore: pick(quests, ['A', 'Z'], 'getQuest') || byDisplayName(quests, 'QuestStore'),
+      runStore: (games && games.Ay) || (games && games.ZP),
+      dispatcher: pick(dispatcher, ['h', 'Z'], 'flushWaitQueue'),
+      api: (api && api.Bo) || (api && api.tn),
+      streamStore: pick(stream, ['A', 'Z'], 'getStreamerActiveStreamMetadata'),
+      userStore: pick(users, ['A', 'Z'], 'getCurrentUser'),
+      chanStore: pick(chans, ['A', 'Z'], 'getSortedPrivateChannels'),
+      guildChanStore: pick(guilds, ['A', 'Z'], 'getAllGuilds')
+    };
+  }
+  // An expired quest answers 404 on every endpoint, so it never enters the list: one dead
+  // id used to become a card that logged "cannot join" and never moved. A completed quest
+  // keeps its place even past its expiry, because the reward is still claimable.
+  function isExpired(quest) {
+    if (quest && quest.userStatus && quest.userStatus.completedAt) return false;
+    const config = (quest && quest.config) || {};
+    const raw = config.expiresAt || config.expires_at || (quest && quest.expiresAt) || null;
+    const at = raw ? new Date(raw).getTime() : 0;
+    return Number.isFinite(at) && at > 0 && at < Date.now();
+  }
+  // A quest that has not started yet answers 404 on enrol and reads as "cannot join". The
+  // client itself refuses to start one, so it is listed as SOON and left alone.
+  function startsAt(quest) {
+    const config = (quest && quest.config) || {};
+    const raw = config.startsAt || config.starts_at || null;
+    const at = raw ? new Date(raw).getTime() : 0;
+    return Number.isFinite(at) && at > Date.now() ? at : 0;
+  }
+
+  // Orbs are what most of these quests pay, and the sum is the only number worth putting
+  // on a card next to the progress.
+  function orbsOf(quest) {
+    const config = (quest && quest.config) || {};
+    const rewards = config.rewards;
+    const list = Array.isArray(rewards) ? rewards : (rewards && rewards.rewards) || [];
+    return list.reduce((sum, reward) => sum + (Number(reward && (reward.orbQuantity || reward.orb_quantity)) || 0), 0);
+  }
+
+  // Discord returns this beside questEnrollmentBlockedUntil and its own client refuses to
+  // start anything while it is set. Enrolment being blocked stops new quests; access being
+  // suspended stops every task type, video included. Reading only the first hammered a
+  // suspended account with heartbeats it had already been told to stop sending.
+  function suspendedUntil(store) {
+    if (!store) return null;
+    const raw = store.questAccessSuspendedUntil;
+    const at = raw ? new Date(raw).getTime() : 0;
+    if (Number.isFinite(at) && at > Date.now()) return new Date(at);
+    return store.isQuestAccessSuspended === true ? new Date(0) : null;
+  }
+
+  function allQuests(mods) {
+    const raw = mods.questStore && mods.questStore.quests;
+    if (!raw) return [];
+    const list = raw instanceof Map ? Array.from(raw.values()) : Object.values(raw);
+    return list.filter((quest) => !isExpired(quest));
+  }
+  function taskKeysOf(tasks) {
+    return tasks instanceof Map ? Array.from(tasks.keys()) : Object.keys(tasks || {});
+  }
+
+  function taskAt(tasks, key) {
+    return tasks instanceof Map ? tasks.get(key) : tasks && tasks[key];
+  }
+
+  // Discord hands the same payload back as a Map on some builds; Object.keys on a Map
+  // is empty, which read as "quest without tasks" and skipped every one of them.
+  function configOf(quest) {
+    const config = (quest && quest.config) || {};
+    const current = config.taskConfigV2;
+    if (current && taskKeysOf(current.tasks).length) return current;
+    const legacy = config.taskConfig;
+    if (legacy && taskKeysOf(legacy.tasks).length) return legacy;
+    return current || legacy || {};
+  }
+  function taskOf(quest) {
+    const config = configOf(quest);
+    const tasks = (config && config.tasks) || {};
+    const keys = taskKeysOf(tasks);
+    if (!keys.length) return null;
+    const has = (needle) => keys.find((key) => key.indexOf(needle) >= 0);
+    // Video works reliably, so a quest that offers it is driven as video.
+    const video = has('VIDEO') || has('WATCH');
+    // PLAY_ACTIVITY contains PLAY, and matching PLAY first classified every activity
+    // quest as a game: it was registered as a process and never sent a heartbeat.
+    const activity = keys.find((key) => key.indexOf('ACTIVITY') >= 0 && key.indexOf('ACHIEVEMENT') < 0);
+    // Credited by the game, not by this script; a drivable key still wins.
+    const achievement = has('ACHIEVEMENT');
+    // Console keys contain PLAY too, and only a linked console credits them.
+    const consoleKey = keys.find((key) => /^PLAY_ON_(XBOX|PLAYSTATION)$/.test(key));
+    const play = keys.find((key) => key.startsWith('PLAY') && key !== consoleKey);
+    const key = video || activity || play || consoleKey || achievement || has('STREAM') || keys[0];
+    const type = video ? 'VIDEO' : activity ? 'ACTIVITY' : play ? 'GAME' : consoleKey ? 'CONSOLE' : achievement ? 'ACHIEVEMENT' : has('STREAM') ? 'STREAM' : 'GAME';
+    const messages = (quest.config && quest.config.messages) || {};
+    const app = (quest.config && quest.config.application) || {};
+    // July 2026: the application id moved from config.application.id to
+    // taskConfigV2.tasks.<KEY>.applications[0].id. Reading only the old path returned
+    // undefined and every play quest silently did nothing.
+    const task = taskAt(tasks, key) || {};
+    const firstApp = (task.applications && task.applications[0]) || {};
+    const appId = firstApp.id || app.id || null;
+    const name = messages.questName || app.name || task.name || quest.id;
+    return { key, name, type, appId, target: Number(task.target) || 0 };
+  }
+  function questValue(quest, key) {
+    const progress = quest.userStatus && quest.userStatus.progress;
+    return Number(progress && progress[key] && progress[key].value) || 0;
+  }
+  // One request at a time, and a 429 pauses the whole queue: Discord answers with
+  // retry_after in ms, and ignoring it turns a warning into a ban.
+  const traffic = { queue: [], busy: false, post: null };
+  async function enqueue(url, body) {
+    return new Promise((resolve, reject) => {
+      // El plazo es del intento, no de la cola: esperar un 429 no vence al llamador.
+      traffic.queue.push({ url, body, resolve, reject });
+      drain();
+    });
+  }
+  async function drain() {
+    if (traffic.busy) return;
+    if (!traffic.post) {
+      const pending = traffic.queue.splice(0);
+      pending.forEach((req) => req.reject({ status: 0, message: 'no http client' }));
+      return;
+    }
+    traffic.busy = true;
+    while (traffic.queue.length) {
+      if (!state.running) { traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' })); break; }
+      const req = traffic.queue.shift();
+      // Un post colgado no puede dejar la cola esperándolo: el plazo sigue.
+      let timer;
+      const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject({ status: 0, message: 'request timed out' }), 12000); });
+      try {
+        req.resolve(await Promise.race([traffic.post({ url: req.url, body: req.body }), deadline])); clearTimeout(timer);
+      } catch (err) {
+        const transient = err && (err.status === 500 || err.status === 502 || err.status === 503 || err.status === 504);
+        if (transient && !req.retried) {
+          req.retried = true; clearTimeout(timer);
+          traffic.queue.unshift(req);
+          log('server hiccup, retrying in 2s', 'err');
+          await sleep(2000);
+          continue;
+        }
+        if (err && err.status === 429) {
+          const waitMs = retryAfterMs(err);
+          coolDown(waitMs + 500);
+          traffic.queue.unshift(req); clearTimeout(timer);
+          log('rate limited: waiting ' + (waitMs / 1000).toFixed(1) + 's (strike ' + limits + ')', 'err');
+          await sleep(Math.max(0, pauseUntil - Date.now()));
+        } else {
+          req.reject(err); clearTimeout(timer);
+        }
+      }
+      // Jittered gaps: a fixed 300 ms between calls is a signature of its own.
+      await sleep(250 + Math.random() * 250);
+    }
+    traffic.busy = false;
+  }
