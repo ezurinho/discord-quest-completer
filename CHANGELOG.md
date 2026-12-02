@@ -2,10 +2,11 @@
 
 ## 4.3.16
 
-A blocked quest stops mid-loop, and the checkbox is proven.
+The beat loop reads the block list, and the checkbox is proven.
 
-- The beat loop kept beating a quest that became blocked after it started; it
-  now reads the block list like the entry gate does.
+- The beat loop and the entry gate now read the same block list. No writer blocks
+  an activity mid-loop today, so this is a consistency guard rather than a
+  reachable path: it stops the next writer from teaching only one of the rules.
 - The smoke proves the checkbox path too: untick, no beats, re-tick, beats. That
   is the behaviour the README already claimed and nothing tested.
 - The harness clock no longer carries an unused fake `Date`; scaled timers alone
