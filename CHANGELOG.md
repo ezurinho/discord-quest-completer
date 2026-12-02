@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.3.20
+
+The activity rule has one owner.
+
+- `activityDriven` is the single predicate that decides whether an activity
+  should be beating; the entry gate and the loop both read it. The duplicated
+  rule was the direct cause of the 4.3.16 blocked asymmetry.
+- No behavior change: the same six smokes pass, and the released script now
+  matches the repository again.
+
 ## 4.3.19
 
 Stop rejects the queue while it waits.
