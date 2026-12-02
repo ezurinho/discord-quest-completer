@@ -370,7 +370,8 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     if (loggedNow().indexOf('rate limited') < 0) failures.push('the 429 pause was never reached');
     if (stop && stop.handlers.click) stop.handlers.click[0]();
     await new Promise((r) => setTimeout(r, 600));
-    if (loggedNow().indexOf('stopped') < 0) failures.push('the queued requests were not rejected on stop');
+    // Stop itself logs "stopped"; the proof is the rejected caller's own line.
+    if (loggedNow().indexOf('video error: stopped') < 0) failures.push('the queued requests were not rejected on stop');
     if (failures.length) {
       console.error('smoke (stop): ' + failures.join('; '));
       console.error('log was: ' + loggedNow().slice(0, 400));
