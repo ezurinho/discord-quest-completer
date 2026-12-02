@@ -180,6 +180,9 @@ const retryMode = process.argv.indexOf('--retry') >= 0;
 // A post that never settles used to wedge the whole queue behind it.
 const hangMode = process.argv.indexOf('--hang') >= 0;
 const stopMode = process.argv.indexOf('--stop') >= 0;
+// A POST already on the wire cannot be recalled; Stop must not send a second one.
+const inflightMode = process.argv.indexOf('--inflight') >= 0;
+let releaseHang = null;
 let hung = false;
 const questStore = useName
   ? { constructor: { displayName: 'QuestStore' }, quests, getQuest: (id) => quests.get(id) }
@@ -211,6 +214,10 @@ const api = {
   post: async (opts) => {
     calls.push(opts);
     const url = String((opts && opts.url) || '');
+    if (inflightMode && url.indexOf('/video-progress') >= 0 && !hung) {
+      hung = true;
+      return new Promise((resolve) => { releaseHang = resolve; });
+    }
     if (hangMode && url.indexOf('/video-progress') >= 0 && !hung) {
       hung = true;
       return new Promise(() => {});
@@ -365,6 +372,17 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     if (calls.length) failures.push('a suspended account still sent ' + calls.length + ' request(s)');
     if (logged.indexOf('suspended quest access') < 0) failures.push('the suspension was not reported');
     finish('suspended', '0 requests, run refused');
+  }
+  if (inflightMode) {
+    if (start && start.handlers.click) start.handlers.click[0]();
+    const videoPosted = () => calls.filter((c) => String((c && c.url) || '').indexOf('/video-progress') >= 0).length;
+    for (let i = 0; i < 30 && videoPosted() < 1; i += 1) await new Promise((r) => setTimeout(r, 100));
+    if (!releaseHang) failures.push('the first video call never went out');
+    if (stop && stop.handlers.click) stop.handlers.click[0]();
+    if (releaseHang) releaseHang({ ok: true });
+    await new Promise((r) => setTimeout(r, 500));
+    if (videoPosted() !== 1) failures.push('a stopped run posted the video again (' + videoPosted() + ')');
+    finish('inflight', 'stop leaves an in-flight post alone');
   }
   if (stopMode) {
     if (start && start.handlers.click) start.handlers.click[0]();

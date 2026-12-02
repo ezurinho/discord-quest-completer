@@ -4,7 +4,7 @@
   "private": true,
   "description": "Paste-in-the-console script that completes Discord Quests from the desktop app",
   "scripts": {
-    "check": "node tools/check.js && node tools/smoke.js --proto && node tools/smoke.js --name && node tools/smoke.js --proto --suspended && node tools/smoke.js --retry && node tools/smoke.js --hang && node tools/smoke.js --stop"
+    "check": "node tools/check.js && node tools/smoke.js --proto && node tools/smoke.js --name && node tools/smoke.js --proto --suspended && node tools/smoke.js --retry && node tools/smoke.js --hang && node tools/smoke.js --stop && node tools/smoke.js --inflight"
   },
   "license": "MIT"
 }
