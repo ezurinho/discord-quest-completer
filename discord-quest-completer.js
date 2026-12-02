@@ -969,7 +969,6 @@
 
   const beating = new Set();
 
-  // The entry gate and the loop read one rule, or one keeps beating what the other stops.
   const activityDriven = (quest, task) => task && state.running && state.selected.has(quest.id) && !paused.has(quest.id) && !blocked.has(quest.id) && questValue(quest, task.key) < task.target;
   function beatIfDriven(mods, quest) {
     const task = taskOf(quest);
