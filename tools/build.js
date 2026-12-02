@@ -26,6 +26,16 @@ if (process.argv.includes('--check')) {
     console.error('build: discord-quest-completer.js is out of sync with src/; run npm run build');
     process.exit(1);
   }
+  // The same order is documented for readers; a fragment added to one list and
+  // not the other is drift the artifact check cannot see.
+  const readme = fs.readFileSync(path.join(src, 'README.md'), 'utf8');
+  const listed = Array.from(readme.matchAll(/^\| `([^`]+\.js)` \|/gm), (m) => m[1]);
+  const missing = fragments.filter((name) => !listed.includes(name));
+  const extra = listed.filter((name) => !fragments.includes(name));
+  if (missing.length || extra.length) {
+    console.error('build: src/README.md fragments do not match: ' + (missing.join(', ') || '-') + ' missing, ' + (extra.join(', ') || '-') + ' extra');
+    process.exit(1);
+  }
   console.log('build: artifact in sync (' + lines + ' lines)');
 } else {
   fs.writeFileSync(artifact, built);
