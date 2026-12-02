@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.16';
+  const VERSION = '4.3.17';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -261,12 +261,9 @@
   const traffic = { queue: [], busy: false, post: null };
   async function enqueue(url, body) {
     return new Promise((resolve, reject) => {
-      // Discord's client can swallow a call while rate limited and never settle it,
-      // which left run() waiting forever with no line in the log. Every request now
-      // has a deadline.
-      const timer = setTimeout(() => reject({ status: 0, message: 'request timed out' }), 12000);
-      const done = (fn, value) => { clearTimeout(timer); fn(value); };
-      traffic.queue.push({ url, body, resolve: (v) => done(resolve, v), reject: (e) => done(reject, e) });
+      // El plazo es del intento, no de la cola: un pedido que esperaba un 429
+      // vencía a los 12 s, su llamador recibía un timeout, y aun así salía después.
+      traffic.queue.push({ url, body, resolve, reject });
       drain();
     });
   }
@@ -279,14 +276,15 @@
     }
     traffic.busy = true;
     while (traffic.queue.length) {
-      if (!state.running) { traffic.queue = []; break; }
+      if (!state.running) { traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' })); break; }
       const req = traffic.queue.shift();
+      const timer = setTimeout(() => req.reject({ status: 0, message: 'request timed out' }), 12000);
       try {
-        req.resolve(await traffic.post({ url: req.url, body: req.body }));
+        req.resolve(await traffic.post({ url: req.url, body: req.body })); clearTimeout(timer);
       } catch (err) {
         const transient = err && (err.status === 500 || err.status === 502 || err.status === 503 || err.status === 504);
         if (transient && !req.retried) {
-          req.retried = true;
+          req.retried = true; clearTimeout(timer);
           traffic.queue.unshift(req);
           log('server hiccup, retrying in 2s', 'err');
           await sleep(2000);
@@ -295,11 +293,11 @@
         if (err && err.status === 429) {
           const waitMs = retryAfterMs(err);
           coolDown(waitMs + 500);
-          traffic.queue.unshift(req);
+          traffic.queue.unshift(req); clearTimeout(timer);
           log('rate limited: waiting ' + (waitMs / 1000).toFixed(1) + 's (strike ' + limits + ')', 'err');
           await sleep(Math.max(0, pauseUntil - Date.now()));
         } else {
-          req.reject(err);
+          req.reject(err); clearTimeout(timer);
         }
       }
       // Jittered gaps: a fixed 300 ms between calls is a signature of its own.
