@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.3.21
+
+The banner names the version that is running.
+
+- The first line of the paste file had said 4.3.6 since that release; it now
+  reads the same version as `VERSION`, and the checker rejects a banner that
+  drifts from the package again.
+
 ## 4.3.20
 
 The activity rule has one owner.
