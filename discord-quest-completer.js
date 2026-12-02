@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.18';
+  const VERSION = '4.3.19';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -261,8 +261,7 @@
   const traffic = { queue: [], busy: false, post: null };
   async function enqueue(url, body) {
     return new Promise((resolve, reject) => {
-      // El plazo es del intento, no de la cola: un pedido que esperaba un 429
-      // vencía a los 12 s, su llamador recibía un timeout, y aun así salía después.
+      // El plazo es del intento, no de la cola: esperar un 429 no vence al llamador.
       traffic.queue.push({ url, body, resolve, reject });
       drain();
     });
@@ -1247,6 +1246,7 @@
   function stop() {
     state.running = false;
     state.key = null;
+    traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' }));
     // Withdraw the stand-ins before restoring the store, so the client stops scheduling
     // heartbeats for a process that no longer exists.
     if (state.mods && standIns.size) dispatchGames(state.mods, [], Array.from(standIns.values()));
