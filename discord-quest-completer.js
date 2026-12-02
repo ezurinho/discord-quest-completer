@@ -5,7 +5,7 @@
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.12';
+  const VERSION = '4.3.13';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -538,7 +538,7 @@
     const off = paused.has(quest.id), claim = claimFailed.has(quest.id), no = blocked.has(quest.id), pick = state.selected.has(quest.id), enrolled = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
     const live = state.running && !done && task && task.type === 'VIDEO' && pick;
     const label = off ? 'PAUSED' : claim ? 'CLAIM' : no ? 'UNAVAILABLE' : later ? 'SOON' : task && task.type === 'ACTIVITY' && !state.key ? 'NEEDS VOICE' : !ok && !done ? 'NOT AUTOMATABLE' : done ? 'DONE' : live ? 'RUNNING' : enrolled ? 'QUEUE' : 'NOT JOINED';
-    return { label, title: off ? 'Resume this quest' : claim ? 'Claim the reward again' : done ? 'Done' : later ? 'Not started yet' : label === 'NEEDS VOICE' ? 'Join a voice channel first' : !ok ? (task && task.type === 'CONSOLE' ? 'Needs a linked console' : task && task.type === 'ACHIEVEMENT' ? 'Credited by the game' : 'Not automatable') : !pick ? 'Not selected' : 'Pause this quest', usable: off || claim || (pick && !done && !later && ok && !no), done, supported: ok, later, showEta: label === 'RUNNING' || (state.running && !done && !no && enrolled), kind: off ? ' dqc-pause' : claim ? ' dqc-claim' : '' };
+    return { label, title: off ? 'Resume this quest' : claim ? 'Claim the reward again' : done ? 'Done' : later ? 'Not started yet' : label === 'NEEDS VOICE' ? 'Join a voice channel first' : !ok ? (task && task.type === 'CONSOLE' ? 'Needs a linked console' : task && task.type === 'ACHIEVEMENT' ? 'Credited by the game' : 'Not automatable') : !pick ? 'Not selected' : 'Pause this quest', usable: off || claim || (pick && !done && !later && ok && !no), done, supported: ok, later, showEta: (label === 'RUNNING' || (state.running && !done && !no && enrolled)) && pctOf(quest) < 100, kind: off ? ' dqc-pause' : claim ? ' dqc-claim' : '' };
   }
 
   function cardFor(quest) {
@@ -547,7 +547,7 @@
     const target = task ? task.target : 0;
     const pill = pillState(quest, task);
     const pct = target ? Math.min(100, Math.round((value / target) * 100)) : pill.done ? 100 : 0;
-    const showEta = pill.showEta && pct < 100;
+    const showEta = pill.showEta;
     const icon = task && task.type === 'VIDEO' ? ICON.video : task && (task.type === 'GAME' || task.type === 'ACTIVITY') ? ICON.game : ICON.clock;
     const orbs = orbsOf(quest);
     const card = document.createElement('div');
