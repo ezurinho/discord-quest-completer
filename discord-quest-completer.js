@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.24 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.25 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.24';
+  const VERSION = '4.3.25';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -52,7 +52,7 @@
     const next = resolveAccount(); if (next === state.account) return;
     state.selected.clear(); state.seen.clear(); state.chosen = false;
     if (state.account) state.optedOut.clear(); state.account = next;
-    hydrateSaved();
+    hydrateSaved(); coolDownLoad();
   }
   // The boxes must mean something before Start: checked means "drive this one".
   function chooseDefaults() {
@@ -75,11 +75,12 @@
   let limits = 0;
   let enrollClosed = false;
 
-  // The cooldown belongs to the account: a reload must not restart the limit.
+  // The cooldown belongs to the account: a reload must not restart the limit,
+  // and an account without one must not inherit the previous account's.
   function coolDownLoad() {
     const key = accountKey('dqc-pause');
     const saved = key ? Number(localStorage.getItem(key) || 0) : 0;
-    if (saved > Date.now()) pauseUntil = saved;
+    pauseUntil = Number.isFinite(saved) && saved > Date.now() ? saved : 0;
   }
 
   function coolDown(waitMs) {
