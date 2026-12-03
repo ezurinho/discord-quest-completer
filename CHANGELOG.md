@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.3.23
+
+The rate-limit cooldown belongs to the account too.
+
+- `dqc-pause` was the other global key: a 429 on one account made every other
+  account wait out the same 34-minute limit, and the panel showed its
+  countdown for all of them. It is now `dqc-pause:<account>`, loaded at the
+  paste and when the run starts, like the pauses it now sits beside.
+- The smoke suite checks that the cooldown of a 429 is saved under the
+  account key and that no global key is written.
+
 ## 4.3.22
 
 A pause belongs to the account that made it.

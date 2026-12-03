@@ -48,6 +48,8 @@ const invariants = [
   ['a failed claim is manual, not a loop', 'claimFailed'],
   ['the game lane is bounded', 'pumpGames'],
   ['one quest can be paused on its own', 'togglePause'],
+  ['a pause belongs to its account', "accountKey('dqc-paused')"],
+  ['the cooldown belongs to its account', "accountKey('dqc-pause')"],
   ['the video lane stays single-cadence', 'videoLimit: 1'],
   ['one guarded entry for an activity beat', 'function beatIfDriven'],
   ['a quest discovered mid-run is adopted', 'state.optedOut'],

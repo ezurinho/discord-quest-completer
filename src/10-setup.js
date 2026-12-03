@@ -1,5 +1,5 @@
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.22';
+  const VERSION = '4.3.23';
   // A real player posts fractional media time every 7-9.5 s; 5 s of video every
   // 900 ms was five times faster than the player it pretends to be.
   const VIDEO_MIN_MS = 7000;
@@ -72,7 +72,7 @@
   // The cooldown belongs to the account, not to this paste: a reload must not
   // restart a 34-minute limit from zero and earn another one.
   try {
-    const saved = Number(localStorage.getItem('dqc-pause') || 0);
+    const saved = Number(localStorage.getItem(accountKey('dqc-pause')) || 0);
     if (saved > Date.now()) pauseUntil = saved;
   } catch (err) { /* private mode */ }
 
@@ -80,7 +80,7 @@
     limits += 1;
     const factor = limits > 1 ? Math.min(8, Math.pow(2, limits - 1)) : 1;
     pauseUntil = Math.max(pauseUntil, Date.now() + waitMs * factor);
-    try { localStorage.setItem('dqc-pause', String(pauseUntil)); } catch (err) { /* private mode */ }
+    try { localStorage.setItem(accountKey('dqc-pause'), String(pauseUntil)); } catch (err) { /* private mode */ }
   }
 
   // Discord answers 429 in seconds; an older route can answer in milliseconds.
