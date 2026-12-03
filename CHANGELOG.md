@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.3.24
+
+The saved cooldown is read once the account is known.
+
+- 4.3.23 moved the 429 cooldown to dqc-pause:<account> but read it while the
+  paste was still evaluating, before any account could be resolved: the load
+  read a "null" key, so a reload restarted the 34-minute limit from zero, and
+  with no account a write landed on that shared key. The read is now
+  coolDownLoad(), called at the start of a run once the account resolves and
+  skipping the write when there is no key.
+- The smoke suite's --retry mode restarts after its 429 and checks the panel
+  says "cooldown from a previous paste".
+
 ## 4.3.23
 
 The rate-limit cooldown belongs to the account too.
