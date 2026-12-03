@@ -332,6 +332,8 @@ vm.createContext(context);
 store.set('dqc-opted-out:u1', JSON.stringify(['q-opt']));
 store.set('dqc-claimed:u1', JSON.stringify(['q-claimed']));
 store.set('dqc-claim-failed:u1', JSON.stringify(['q-claimfail-hist']));
+// An installation from the old version saved its pauses under one global key.
+store.set('dqc-paused', JSON.stringify(['q-legacy']));
 const bundle = fs.readFileSync(path.join(__dirname, '..', 'discord-quest-completer.js'), 'utf8');
 vm.runInContext(bundle, context, { filename: 'discord-quest-completer.js' });
 
@@ -520,7 +522,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     if (held.game > held.gameLimit) failures.push('the backfill exceeded the game limit');
     window.__dqc.resume(target);
     await new Promise((r) => setTimeout(r, 400));
-    if (window.__dqc.lanes().paused.length) failures.push('resume did not clear the pause');
+    if (window.__dqc.lanes().paused.indexOf(target) >= 0) failures.push('resume did not clear the pause');
   }
   press(diag);
   await new Promise((r) => setTimeout(r, 200));
@@ -637,6 +639,17 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   press(start);
   await new Promise((r) => setTimeout(r, 1800));
   if (!window.__dqc || window.__dqc.selected().indexOf('q-game') < 0) failures.push('a new account inherited the previous opt-out');
+  if (window.__dqc && window.__dqc.lanes().paused.length) failures.push('a new account inherited the previous pause');
+  press(stop);
+  // Back on u1 the pause is still there: it was saved for its owner, and the
+  // old global list (seeded before Start) was adopted once, for it alone.
+  userAccount = 'u1';
+  calls.length = 0;
+  press(start);
+  await new Promise((r) => setTimeout(r, 1500));
+  if (!window.__dqc || window.__dqc.lanes().paused.indexOf('q-act-long') < 0) failures.push('a pause did not survive the account round-trip');
+  if (JSON.parse(store.get('dqc-paused:u1') || '[]').indexOf('q-legacy') < 0) failures.push('the old global pause list was not adopted');
+  if (store.get('dqc-paused') !== '[]') failures.push('the old global pause list was replayed for the next account');
   press(stop);
   finish(useName ? 'displayName' : 'prototype', calls.length + ' requests, ' + video.length + ' video, ' + enrol.length + ' enrol, ' + claim.length + ' claim, lanes game ' + (lanes ? lanes.game + '/' + lanes.gameLimit + ' video ' + lanes.video + '/' + lanes.videoLimit : 'none'));
 })();

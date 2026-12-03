@@ -24,15 +24,14 @@
   }
 
   function pausedLoad() {
-    try {
-      const saved = JSON.parse(localStorage.getItem('dqc-paused') || '[]');
-      if (Array.isArray(saved)) saved.forEach((id) => paused.add(String(id)));
-    } catch (err) { /* a corrupt list is an empty list */ }
+    paused.clear();
+    const key = accountKey('dqc-paused');
+    if (!key) return;
+    const legacy = loadIds('dqc-paused'); // the old global list, adopted once
+    if (localStorage.getItem(key) === null && legacy.size) { saveIds(key, legacy); saveIds('dqc-paused', new Set()); }
+    loadIds(key).forEach((id) => paused.add(id));
   }
-
-  function pausedSave() {
-    try { localStorage.setItem('dqc-paused', JSON.stringify(Array.from(paused))); } catch (err) { /* private mode */ }
-  }
+  function pausedSave() { saveIds(accountKey('dqc-paused'), paused); }
 
   // Pausing one quest is not stopping the run: the other lane keeps its cadence and the
   // game lane backfills the freed slot with the next quest in the queue.
@@ -144,7 +143,7 @@
     traffic.post = mods.api.post.bind(mods.api);
     state.mods = mods;
     state.key = streamKey(mods); state.chosen = false; // re-evaluate once a call can be keyed
-    syncAccount();
+    syncAccount(); pausedLoad(); // a pause belongs to its account
     patchRunStore(mods);
     state.quests = allQuests(mods);
     render();

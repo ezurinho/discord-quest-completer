@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.3.22
+
+A pause belongs to the account that made it.
+
+- The paused set was the only saved state stored under one global key: pausing
+  a quest on one account paused the same quest on every other account in the
+  same browser. It is now stored as `dqc-paused:<account>`, like the opt-outs,
+  the claims and the failed claims; the old global list is adopted once so the
+  pauses already made are not lost.
+- The smoke suite pauses a quest as `u1`, opens the run as `u2` and checks the
+  pause does not follow, then switches back and checks it is still there.
+
 ## 4.3.21
 
 The banner names the version that is running.
