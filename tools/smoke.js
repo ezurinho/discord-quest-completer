@@ -421,7 +421,8 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     press(start);
     await new Promise((r) => setTimeout(r, 900));
     if (loggedNow().indexOf('cooldown from a previous paste') < 0) failures.push('a saved cooldown was not restored on a reload');
-    finish('retry', 'no request timed out behind a 429');
+    if (loggedNow().indexOf('request timed out') >= 0) failures.push('a request timed out while it waited for a rate limit that had not expired');
+    finish('retry', 'a 429 cooldown was saved for its account and survives a reload');
   }
   press(start);
   await new Promise((r) => setTimeout(r, 1200));
@@ -658,6 +659,24 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   if (!window.__dqc || window.__dqc.lanes().paused.indexOf('q-act-long') < 0) failures.push('a pause did not survive the account round-trip');
   if (JSON.parse(store.get('dqc-paused:u1') || '[]').indexOf('q-legacy') < 0) failures.push('the old global pause list was not adopted');
   if (store.get('dqc-paused') !== '[]') failures.push('the old global pause list was replayed for the next account');
+  press(stop);
+  // A cooldown belongs to its account: u2 must not wait out u1's 34 minutes.
+  const clearLog = () => { const node = panel && panel.querySelector('[data-log]'); if (node) node.textContent = ''; };
+  store.set('dqc-pause:u1', String(Date.now() + 34 * 60000));
+  userAccount = 'u2';
+  calls.length = 0;
+  clearLog();
+  press(start);
+  await new Promise((r) => setTimeout(r, 1200));
+  if (loggedNow().indexOf('cooldown from a previous paste') >= 0) failures.push('a new account inherited the previous cooldown');
+  press(stop);
+  // Back on u1 the saved cooldown is read again at the start of the run.
+  userAccount = 'u1';
+  calls.length = 0;
+  clearLog();
+  press(start);
+  await new Promise((r) => setTimeout(r, 1200));
+  if (loggedNow().indexOf('cooldown from a previous paste') < 0) failures.push('a saved cooldown was not restored for its account');
   press(stop);
   finish(useName ? 'displayName' : 'prototype', calls.length + ' requests, ' + video.length + ' video, ' + enrol.length + ' enrol, ' + claim.length + ' claim, lanes game ' + (lanes ? lanes.game + '/' + lanes.gameLimit + ' video ' + lanes.video + '/' + lanes.videoLimit : 'none'));
 })();

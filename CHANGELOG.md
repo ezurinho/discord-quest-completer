@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.3.25
+
+A cooldown belongs to the account that earned it.
+
+- The cooldown was loaded only when its deadline was still ahead, so the
+  previous account's deadline stayed live after a switch: the next account
+  waited out it and then saved it as its own. The account's own value now
+  always replaces it, and the switch reloads it like the other saved state.
+- The smoke suite seeds a 34-minute cooldown for u1, opens the run as u2 and
+  checks the panel does not report it, then switches back and checks it does.
+
 ## 4.3.24
 
 The saved cooldown is read once the account is known.
