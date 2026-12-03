@@ -415,6 +415,12 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     if (loggedNow().indexOf('request timed out') >= 0) failures.push('a request timed out while it waited for a rate limit that had not expired');
     if (store.get('dqc-pause') !== undefined) failures.push('the cooldown was saved under one global key');
     if (!store.get('dqc-pause:u1')) failures.push('the cooldown was not saved for its account');
+    // The saved cooldown is read again once the account is known: a reload must
+    // not restart the 34-minute limit from zero and earn another one.
+    press(stop);
+    press(start);
+    await new Promise((r) => setTimeout(r, 900));
+    if (loggedNow().indexOf('cooldown from a previous paste') < 0) failures.push('a saved cooldown was not restored on a reload');
     finish('retry', 'no request timed out behind a 429');
   }
   press(start);
