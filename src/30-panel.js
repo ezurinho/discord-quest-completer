@@ -53,9 +53,11 @@
     game: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M7 8h10a5 5 0 0 1 0 10H7A5 5 0 0 1 7 8zm1 3v1.5H6.5V14H8v1.5h1.5V14H11v-1.5H9.5V11zm6.5.8a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm2 2.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>',
     clock: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v5.6l4 2.3-1 1.7-5-2.9V7z"/></svg>'
   };
+
   function esc(text) {
     return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
+
   function log(text, kind) {
     state.lines.push({ text, kind: kind || '' });
     if (state.lines.length > 140) state.lines.shift();
@@ -72,6 +74,7 @@
     while (box.childElementCount > 140) box.removeChild(box.firstChild);
     box.scrollTop = box.scrollHeight;
   }
+
   function mount() {
     if (state.ui) return state.ui;
     const style = document.createElement('style');
@@ -136,6 +139,7 @@
     drag(panel, panel.querySelector('[data-drag]'));
     return panel;
   }
+
   // Hiding used to leave a re-paste as the only way back. A small chip in the corner
   // brings the same panel back, so there is still exactly one copy running.
   function bubble() {
@@ -151,12 +155,14 @@
     });
     document.body.appendChild(chip);
   }
+
   function hide() {
     const panel = state.ui;
     if (!panel) return;
     panel.style.display = 'none';
     bubble();
   }
+
   function drag(panel, handle) {
     let ox = 0, oy = 0, moving = false;
     handle.addEventListener('pointerdown', (event) => {
@@ -177,3 +183,4 @@
       try { localStorage.setItem('dqc-pos', JSON.stringify({ left: panel.offsetLeft, top: panel.offsetTop })); } catch (err) { /* private mode */ }
     });
   }
+

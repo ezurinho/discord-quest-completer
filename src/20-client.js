@@ -71,6 +71,7 @@
     const at = raw ? new Date(raw).getTime() : 0;
     return Number.isFinite(at) && at > Date.now() ? at : 0;
   }
+
   // Orbs are what most of these quests pay, and the sum is the only number worth putting
   // on a card next to the progress.
   function orbsOf(quest) {
@@ -79,6 +80,7 @@
     const list = Array.isArray(rewards) ? rewards : (rewards && rewards.rewards) || [];
     return list.reduce((sum, reward) => sum + (Number(reward && (reward.orbQuantity || reward.orb_quantity)) || 0), 0);
   }
+
   // Discord returns this beside questEnrollmentBlockedUntil and its own client refuses to
   // start anything while it is set. Enrolment being blocked stops new quests; access being
   // suspended stops every task type, video included. Reading only the first hammered a
@@ -90,6 +92,7 @@
     if (Number.isFinite(at) && at > Date.now()) return new Date(at);
     return store.isQuestAccessSuspended === true ? new Date(0) : null;
   }
+
   function allQuests(mods) {
     const raw = mods.questStore && mods.questStore.quests;
     if (!raw) return [];
@@ -99,9 +102,11 @@
   function taskKeysOf(tasks) {
     return tasks instanceof Map ? Array.from(tasks.keys()) : Object.keys(tasks || {});
   }
+
   function taskAt(tasks, key) {
     return tasks instanceof Map ? tasks.get(key) : tasks && tasks[key];
   }
+
   // Discord hands the same payload back as a Map on some builds; Object.keys on a Map
   // is empty, which read as "quest without tasks" and skipped every one of them.
   function configOf(quest) {
