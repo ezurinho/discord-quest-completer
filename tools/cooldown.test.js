@@ -31,7 +31,7 @@ function grab(name) {
   throw new Error('unbalanced ' + name);
 }
 
-const block = ['coolDownRead', 'coolDownSave', 'coolDownClear', 'coolDown', 'coolDownLeft', 'coolDownStrike']
+const block = ['coolDownRead', 'coolDownSave', 'coolDownClear', 'coolDown', 'coolDownLeft', 'coolDownStrike', 'coolDownClock']
   .map(grab)
   .join('\n');
 
@@ -148,4 +148,11 @@ const KEY = 'dqc-pause:u1';
   assert.equal(store.has(KEY), false, 'the same guard clears an expired window');
 }
 
-console.log('cooldown: 8/8 checks passed');
+// El plazo tambien se lee como hora local, no solo como cuenta atras.
+{
+  const { context } = sandbox();
+  assert.equal(context.coolDownClock(new Date(2026, 0, 15, 4, 12).getTime()), '04:12', 'the deadline renders as a 24 h clock');
+  assert.equal(context.coolDownClock(new Date(2026, 0, 15, 0, 5).getTime()), '00:05', 'with two digits');
+}
+
+console.log('cooldown: 9/9 checks passed');

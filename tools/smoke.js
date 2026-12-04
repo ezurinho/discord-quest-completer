@@ -564,6 +564,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     for (let i = 0; i < 30 && !/rate limited, 5:00 left/.test(footer()); i += 1) await new Promise((r) => setTimeout(r, 100));
     if (loggedNow().indexOf('cooldown from a previous paste') < 0) failures.push('a saved cooldown was not restored on a reload');
     if (!/rate limited, 5:00 left/.test(footer())) failures.push('the footer does not show the saved five-minute countdown: ' + footer());
+    if (!/ · until \d\d:\d\d( ·|$)/.test(footer())) failures.push('the footer does not show the local deadline clock: ' + footer());
     if (footer().indexOf('· strike 2') < 0) failures.push('the saved strike count is not shown: ' + footer());
     if (calls.length !== sentBefore) failures.push('a saved cooldown still sent a request');
     await new Promise((r) => setTimeout(r, 1200));
