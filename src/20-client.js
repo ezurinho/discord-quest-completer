@@ -172,7 +172,7 @@
       const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject({ status: 0, message: 'request timed out' }), 12000); });
       try {
         req.resolve(await Promise.race([traffic.post({ url: req.url, body: req.body }), deadline])); clearTimeout(timer);
-        limits = 0; // a clean request means the site recovered; stop over-waiting
+        if (Date.now() >= pauseUntil) coolDownClear(); // a claim must not wipe a saved 429 window
       } catch (err) {
         const transient = err && (err.status === 500 || err.status === 502 || err.status === 503 || err.status === 504);
         if (transient && !req.retried) {

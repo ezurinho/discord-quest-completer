@@ -96,7 +96,7 @@
     state.selected.clear(); state.seen.clear(); state.chosen = false;
     if (state.account) state.optedOut.clear(); state.account = next;
     blocked.clear();
-    hydrateSaved(); coolDownLoad();
+    hydrateSaved(); coolDownRead();
   }
   // The boxes must mean something before Start: checked means "drive this one".
   function chooseDefaults() {
@@ -112,23 +112,23 @@
     }
     render();
   }
-  // A quest that answers 404 will answer 404 on every retry: remember it instead of
-  // burning the queue. A 429 pauses every video, not just the one that hit it.
+  // 404 is permanent; a 429 pauses every video, and its cooldown and strikes are saved per account.
   const blocked = new Set();
-  let pauseUntil = 0, limits = 0;
-  let enrollClosed = false;
-  // The cooldown belongs to the account: a reload must not restart the limit,
-  // and an account without one must not inherit the previous account's.
-  function coolDownLoad() {
-    const key = accountKey('dqc-pause');
-    const saved = key ? Number(localStorage.getItem(key) || 0) : 0;
-    pauseUntil = Number.isFinite(saved) && saved > Date.now() ? saved : 0;
+  let pauseUntil = 0, limits = 0, enrollClosed = false;
+  function coolDownRead() {
+    const key = accountKey('dqc-pause'), raw = key ? localStorage.getItem(key) : null;
+    let saved = null; try { saved = raw ? JSON.parse(raw) : null; } catch (err) { saved = raw ? Number(raw) : null; }
+    const until = Number(saved && saved.until !== undefined ? saved.until : saved) || 0;
+    pauseUntil = until > Date.now() ? until : 0; limits = pauseUntil ? Math.max(0, Math.floor(Number(saved && saved.strikes) || 0)) : 0;
+    if (!pauseUntil && key) { try { localStorage.removeItem(key); } catch (err) { /* private */ } }
   }
+  function coolDownSave() { try { const key = accountKey('dqc-pause'); if (key) localStorage.setItem(key, JSON.stringify({ until: pauseUntil, strikes: limits })); } catch (err) { /* private */ } }
+  function coolDownClear() { pauseUntil = 0; limits = 0; try { const key = accountKey('dqc-pause'); if (key) localStorage.removeItem(key); } catch (err) { /* private */ } }
   function coolDown(waitMs) {
     limits += 1;
     const factor = limits > 1 ? Math.min(8, Math.pow(2, limits - 1)) : 1;
     pauseUntil = Math.max(pauseUntil, Date.now() + waitMs * factor);
-    try { const key = accountKey('dqc-pause'); if (key) localStorage.setItem(key, String(pauseUntil)); } catch (err) { /* private mode */ }
+    coolDownSave();
   }
   // Discord sends seconds in both the body and the headers; clamp to one hour.
   function retryAfterMs(err) {
@@ -322,7 +322,7 @@
       const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject({ status: 0, message: 'request timed out' }), 12000); });
       try {
         req.resolve(await Promise.race([traffic.post({ url: req.url, body: req.body }), deadline])); clearTimeout(timer);
-        limits = 0; // a clean request means the site recovered; stop over-waiting
+        if (Date.now() >= pauseUntil) coolDownClear(); // a claim must not wipe a saved 429 window
       } catch (err) {
         const transient = err && (err.status === 500 || err.status === 502 || err.status === 503 || err.status === 504);
         if (transient && !req.retried) {
@@ -1122,7 +1122,7 @@
     const panel = mount();
     panel.querySelector('#dqc-start').disabled = true;
     panel.querySelector('#dqc-stop').disabled = false;
-    coolDownLoad(); if (pauseUntil > Date.now()) log('cooldown from a previous paste: ' + Math.round((pauseUntil - Date.now()) / 60000) + ' min left', 'err');
+    coolDownRead(); if (pauseUntil > Date.now()) log('cooldown from a previous paste: ' + Math.round((pauseUntil - Date.now()) / 60000) + ' min left', 'err');
     log('reading the client modules');
     const mods = modules();
     blocked.clear();
