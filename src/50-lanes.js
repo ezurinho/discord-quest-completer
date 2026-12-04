@@ -159,7 +159,6 @@
     const blockedUntil = mods.questStore && mods.questStore.questEnrollmentBlockedUntil;
     enrollClosed = Boolean(blockedUntil && new Date(blockedUntil).getTime() > Date.now());
     if (enrollClosed) log('Discord blocked enrolment until ' + new Date(blockedUntil).toLocaleString() + ' · driving joined quests only', 'err');
-    // El enrolamiento es fire-and-forget: la tienda recoge el resultado.
     chooseDefaults();
     for (const quest of state.quests) {
       if (quest.userStatus && quest.userStatus.completedAt) {

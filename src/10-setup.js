@@ -111,6 +111,7 @@
   let pauseUntil = 0, limits = 0, enrollClosed = false;
   // The deadline, its strikes and the key have one owner: callers only ask here.
   function coolDownLeft() { return Math.max(0, pauseUntil - Date.now()); }
+  function coolDownStrike() { return limits; }
   function coolDownRead() {
     const key = accountKey('dqc-pause'), raw = key ? localStorage.getItem(key) : null;
     let saved = null; try { saved = raw ? JSON.parse(raw) : null; } catch (err) { saved = raw ? Number(raw) : null; }
