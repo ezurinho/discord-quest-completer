@@ -554,10 +554,14 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   const claim = calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf('/claim-reward') >= 0);
   if (!claim.length) failures.push('the completed quest was never claimed');
   if (claim.length && claim[0].body && claim[0].body.traffic_metadata_sealed === undefined) failures.push('the claim body is missing the sealed blob');
-  const savedClaimed = JSON.parse(localStorage.getItem('dqc-claimed:u1') || '[]');
-  if (savedClaimed.indexOf('q-claim') < 0) failures.push('a successful claim was not saved');
-  const savedFailed = JSON.parse(localStorage.getItem('dqc-claim-failed:u1') || '[]');
-  if (savedFailed.indexOf('q-claimfail') < 0) failures.push('a failed claim was not saved');
+  // One journal owns the outcome: the old done/failed lists are imported once and
+  // retired, so a new claim is saved there and nowhere else.
+  const journal = JSON.parse(localStorage.getItem('dqc-journal:u1') || '{}');
+  if (!journal['q-claim'] || journal['q-claim'].state !== 'done') failures.push('a successful claim was not saved');
+  if (!journal['q-claimfail'] || journal['q-claimfail'].state !== 'failed') failures.push('a failed claim was not saved');
+  if (!journal['q-claimed'] || journal['q-claimed'].state !== 'done') failures.push('a saved done quest was not imported');
+  if (JSON.parse(localStorage.getItem('dqc-claimed:u1') || '[]').length) failures.push('the old done list was not retired');
+  if (JSON.parse(localStorage.getItem('dqc-claim-failed:u1') || '[]').length) failures.push('the old failed list was not retired');
   const beats = calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf('/heartbeat') >= 0);
   if (!beats.length) failures.push('the activity quest never sent a heartbeat');
   else if (beats[0].body && beats[0].body.stream_key !== 'call:dm1:u1') failures.push('the heartbeat carried the wrong stream key');

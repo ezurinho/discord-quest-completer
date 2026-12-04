@@ -30,33 +30,40 @@
     if (!key) return;
     try { localStorage.setItem(key, JSON.stringify(Array.from(ids).slice(-SAVED_LIMIT))); } catch (err) { /* private mode */ }
   }
-  // A refresh or a re-paste must not redo what the previous copy already
-  // settled: one journal per account keeps the outcome and the attempt time of
-  // each quest. A done or failed quest is never claimed again; a fresh skip is
-  // not retried, and a stale one is (the site may have changed since).
+  // One journal per account is the only saved outcome (done, failed, skipped,
+  // each with its attempt time). A done or failed quest is never claimed again;
+  // a fresh skip is not retried. It keeps the 200 most recent entries.
+  const JOURNAL_KEY = 'dqc-journal';
   const JOURNAL_STATES = ['done', 'skipped', 'failed'];
   const JOURNAL_TTL_MS = 12 * 60 * 60 * 1000;
+  const journalRecent = (list) => list.sort((a, b) => b[1].at - a[1].at).slice(0, SAVED_LIMIT);
   function journalLoad() {
     state.journal = new Map();
-    const key = accountKey('dqc-journal');
+    const key = accountKey(JOURNAL_KEY);
     if (!key) return;
-    try {
-      const raw = JSON.parse(localStorage.getItem(key) || '{}');
-      if (!raw || typeof raw !== 'object') return;
-      for (const id of Object.keys(raw).slice(-SAVED_LIMIT)) {
-        const entry = raw[id];
-        if (!entry || JOURNAL_STATES.indexOf(entry.state) < 0) continue;
-        const at = Number(entry.at);
-        if (!Number.isFinite(at) || at <= 0) continue;
-        state.journal.set(id, { state: entry.state, at });
-      }
-    } catch (err) { /* a corrupt journal is not worth a broken panel */ }
+    let raw = {};
+    try { raw = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (err) { raw = {}; }
+    const saved = journalRecent(Object.keys(raw).map((id) => [id, raw[id]])
+      .filter(([, entry]) => entry && JOURNAL_STATES.indexOf(entry.state) >= 0 && Number(entry.at) > 0));
+    saved.forEach(([id, entry]) => state.journal.set(id, { state: entry.state, at: Number(entry.at) }));
+    // The old done/failed lists are imported once and retired; the journal owns
+    // the outcome from here on.
+    let imported = false;
+    for (const [base, stateName] of [['dqc-claimed', 'done'], ['dqc-claim-failed', 'failed']]) {
+      const legacy = accountKey(base); const ids = loadIds(legacy);
+      if (!ids.size) continue;
+      imported = true;
+      ids.forEach((id) => state.journal.set(id, { state: stateName, at: Date.now() }));
+      saveIds(legacy, new Set());
+    }
+    if (imported) journalSave();
   }
   function journalSave() {
-    const key = accountKey('dqc-journal');
+    const key = accountKey(JOURNAL_KEY);
     if (!key) return;
     const out = {};
-    for (const [id, entry] of state.journal) out[id] = { state: entry.state, at: entry.at };
+    journalRecent(Array.from(state.journal.entries()))
+      .forEach(([id, entry]) => { out[id] = { state: entry.state, at: entry.at }; });
     try { localStorage.setItem(key, JSON.stringify(out)); } catch (err) { /* private mode */ }
   }
   function journalMark(id, stateName) {
@@ -64,22 +71,14 @@
     state.journal.set(id, { state: stateName, at: Date.now() });
     journalSave();
   }
-  function journalFresh(entry) {
-    return Boolean(entry) && Date.now() - entry.at < JOURNAL_TTL_MS;
-  }
+  function journalFresh(entry) { return Boolean(entry) && Date.now() - entry.at < JOURNAL_TTL_MS; }
   function journalNote() {
     const live = new Set(state.quests.map((quest) => quest.id));
-    let done = 0, skipped = 0, failed = 0;
+    const counts = { done: 0, skipped: 0, failed: 0 };
     for (const [id, entry] of state.journal) {
-      if (!live.has(id)) continue;
-      if (entry.state === 'done') done += 1;
-      else if (entry.state === 'skipped' && journalFresh(entry)) skipped += 1;
-      else if (entry.state === 'failed') failed += 1;
+      if (live.has(id) && (entry.state !== 'skipped' || journalFresh(entry))) counts[entry.state] += 1;
     }
-    const parts = [];
-    if (done) parts.push(done + ' done');
-    if (skipped) parts.push(skipped + ' skipped');
-    if (failed) parts.push(failed + ' failed');
+    const parts = JOURNAL_STATES.filter((name) => counts[name]).map((name) => counts[name] + ' ' + name);
     return parts.length ? 'resumed ' + parts.join(', ') : '';
   }
   // Resolve the account before Start too: the checkbox can be used while the
@@ -121,7 +120,6 @@
   let pauseUntil = 0;
   let limits = 0;
   let enrollClosed = false;
-
   // The cooldown belongs to the account: a reload must not restart the limit,
   // and an account without one must not inherit the previous account's.
   function coolDownLoad() {
@@ -129,14 +127,12 @@
     const saved = key ? Number(localStorage.getItem(key) || 0) : 0;
     pauseUntil = Number.isFinite(saved) && saved > Date.now() ? saved : 0;
   }
-
   function coolDown(waitMs) {
     limits += 1;
     const factor = limits > 1 ? Math.min(8, Math.pow(2, limits - 1)) : 1;
     pauseUntil = Math.max(pauseUntil, Date.now() + waitMs * factor);
     try { const key = accountKey('dqc-pause'); if (key) localStorage.setItem(key, String(pauseUntil)); } catch (err) { /* private mode */ }
   }
-
   // Discord answers 429 in seconds; an older route can answer in milliseconds.
   function retryAfterMs(err) {
     const body = (err && err.body) || {};
@@ -144,7 +140,6 @@
     if (!Number.isFinite(raw) || raw <= 0) return 5000;
     return raw > 120 ? raw : raw * 1000;
   }
-
   function errorText(err) {
     if (!err) return 'unknown error';
     if (err.body && err.body.message) return err.body.message;

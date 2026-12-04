@@ -45,7 +45,7 @@ const invariants = [
   ['the stand-in fills unknown string fields', 'new Proxy(game'],
   ['a quest access suspension stops the run', 'questAccessSuspendedUntil'],
   ['a quest that has not started is left alone', 'startsAt'],
-  ['a failed claim is manual, not a loop', 'claimFailed'],
+  ['a failed claim is manual, not a loop', "journalMark(id, 'failed')"],
   ['the game lane is bounded', 'pumpGames'],
   ['one quest can be paused on its own', 'togglePause'],
   ['a pause belongs to its account', "accountKey('dqc-paused')"],
@@ -60,9 +60,9 @@ const invariants = [
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);
 }
-// The journal added a feature, not padding; the paste file keeps headroom while
-// staying a single readable paste (still under 1,400 short lines).
-if (lines.length > 1400) failures.push('grew past 1400 lines: keep it pasteable and readable');
+// One feature must not grow the paste file: the journal replaced the separate
+// done/failed lists instead of adding a second copy, and this stays at 1,300.
+if (lines.length > 1300) failures.push('grew past 1300 lines: keep it pasteable and readable');
 
 try {
   execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
