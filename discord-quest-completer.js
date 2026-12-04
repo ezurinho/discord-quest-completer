@@ -22,7 +22,7 @@
     try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ }
   }
 
-  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), chosen: false };
+  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), chosen: false, park: null };
   // Saved ids are scoped to the account and capped; a new account inherits none.
   const SAVED_LIMIT = 200;
   function loadIds(key) {
@@ -1123,15 +1123,15 @@
     panel.querySelector('#dqc-start').disabled = true;
     panel.querySelector('#dqc-stop').disabled = false;
     coolDownRead(); const left = coolDownLeft(); if (left) log('cooldown from a previous paste: ' + Math.round(left / 60000) + ' min left', 'err');
-    // A saved window parks the whole run: no enrol and no heartbeat until it ends,
-    // then the run starts itself instead of leaving Start disabled forever.
+    // Una ventana guardada aparca todo el arranque hasta que expira.
     if (left) {
       state.running = true;
       const parked = modules();
       if (parked && parked.questStore) state.quests = allQuests(parked);
       if (parked && parked.api) traffic.post = parked.api.post.bind(parked.api);
       render();
-      setTimeout(() => { if (state.running) { stop(); run(); } }, left + 100);
+      // Un solo temporizador de su ventana: Stop lo cancela y Start lo rearma.
+      state.park = setTimeout(() => { state.park = null; if (state.running) { stop(); run(); } }, left + 100);
       return;
     }
     log('reading the client modules');
@@ -1248,9 +1248,10 @@
   function stop() {
     state.running = false;
     state.key = null;
+    if (state.park) clearTimeout(state.park);
+    state.park = null;
     traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' }));
-    // Withdraw the stand-ins before restoring the store, so the client stops scheduling
-    // heartbeats for a process that no longer exists.
+    // Los stand-ins se retiran antes de restaurar la tienda: nadie late por un proceso muerto.
     if (state.mods && standIns.size) dispatchGames(state.mods, [], Array.from(standIns.values()));
     activeGames.clear();
     gameApp.clear();

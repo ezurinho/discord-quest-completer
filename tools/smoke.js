@@ -570,6 +570,19 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     await new Promise((r) => setTimeout(r, 900));
     if (videoCalls() !== first) failures.push('the queue retried inside the saved cooldown');
     press(stop);
+    // Stop dentro de la ventana cancela el rearme: un Start posterior no duplica.
+    store.set('dqc-pause:u1', JSON.stringify({ until: Date.now() + 1400, strikes: 1 }));
+    press(start);
+    await new Promise((r) => setTimeout(r, 300));
+    press(stop);
+    const stoppedAt = calls.length;
+    await new Promise((r) => setTimeout(r, 2200));
+    if (calls.length !== stoppedAt) failures.push('a stopped paste resumed on its own after the saved window');
+    press(start);
+    const resumedFrom = videoCalls();
+    await new Promise((r) => setTimeout(r, 2500));
+    if (videoCalls() <= resumedFrom) failures.push('a restarted paste did not run after the saved window');
+    press(stop);
     // A passed cooldown is cleared at boot, so the next paste is not parked.
     store.set('dqc-pause:u1', JSON.stringify({ until: Date.now() - 1000, strikes: 2 }));
     press(start);
