@@ -36,28 +36,20 @@
     if (!key) return;
     try { localStorage.setItem(key, JSON.stringify(Array.from(ids).slice(-SAVED_LIMIT))); } catch (err) { /* private mode */ }
   }
-  // One journal per account is the only saved outcome (done, failed, skipped,
-  // each with its attempt time). A done or failed quest is never claimed again;
-  // a fresh skip is not retried. It keeps the 200 most recent entries.
-  const JOURNAL_KEY = 'dqc-journal';
-  const JOURNAL_STATES = ['done', 'skipped', 'failed'];
-  const JOURNAL_TTL_MS = 12 * 60 * 60 * 1000;
+  // One journal per account owns done/failed/skipped and keeps the 200 newest.
+  const JOURNAL_KEY = 'dqc-journal', JOURNAL_STATES = ['done', 'skipped', 'failed'], JOURNAL_TTL_MS = 12 * 60 * 60 * 1000;
   const journalRecent = (list) => list.sort((a, b) => b[1].at - a[1].at).slice(0, SAVED_LIMIT);
   function journalLoad() {
     state.journal = new Map();
-    const key = accountKey(JOURNAL_KEY);
-    if (!key) return;
+    const key = accountKey(JOURNAL_KEY); if (!key) return;
     let raw = {};
     try { raw = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (err) { raw = {}; }
-    const saved = journalRecent(Object.keys(raw).map((id) => [id, raw[id]])
-      .filter(([, entry]) => entry && JOURNAL_STATES.indexOf(entry.state) >= 0 && Number(entry.at) > 0));
+    const saved = journalRecent(Object.keys(raw).map((id) => [id, raw[id]]).filter(([, entry]) => entry && JOURNAL_STATES.indexOf(entry.state) >= 0 && Number(entry.at) > 0));
     saved.forEach(([id, entry]) => state.journal.set(id, { state: entry.state, at: Number(entry.at) }));
-    // The old done/failed lists are imported once and retired; the journal owns
-    // the outcome from here on.
+    // The old done/failed lists are imported once and retired.
     let imported = false;
     for (const [base, stateName] of [['dqc-claimed', 'done'], ['dqc-claim-failed', 'failed']]) {
-      const legacy = accountKey(base); const ids = loadIds(legacy);
-      if (!ids.size) continue;
+      const legacy = accountKey(base), ids = loadIds(legacy); if (!ids.size) continue;
       imported = true;
       ids.forEach((id) => state.journal.set(id, { state: stateName, at: Date.now() }));
       saveIds(legacy, new Set());
@@ -67,9 +59,7 @@
   function journalSave() {
     const key = accountKey(JOURNAL_KEY);
     if (!key) return;
-    const out = {};
-    journalRecent(Array.from(state.journal.entries()))
-      .forEach(([id, entry]) => { out[id] = { state: entry.state, at: entry.at }; });
+    const out = {}; journalRecent(Array.from(state.journal.entries())).forEach(([id, entry]) => { out[id] = { state: entry.state, at: entry.at }; });
     try { localStorage.setItem(key, JSON.stringify(out)); } catch (err) { /* private mode */ }
   }
   function journalMark(id, stateName) {
@@ -225,6 +215,7 @@
     const at = raw ? new Date(raw).getTime() : 0;
     return Number.isFinite(at) && at > Date.now() ? at : 0;
   }
+
   // Orbs are what most of these quests pay, and the sum is the only number worth putting
   // on a card next to the progress.
   function orbsOf(quest) {
@@ -233,6 +224,7 @@
     const list = Array.isArray(rewards) ? rewards : (rewards && rewards.rewards) || [];
     return list.reduce((sum, reward) => sum + (Number(reward && (reward.orbQuantity || reward.orb_quantity)) || 0), 0);
   }
+
   // Discord returns this beside questEnrollmentBlockedUntil and its own client refuses to
   // start anything while it is set. Enrolment being blocked stops new quests; access being
   // suspended stops every task type, video included. Reading only the first hammered a
@@ -244,6 +236,7 @@
     if (Number.isFinite(at) && at > Date.now()) return new Date(at);
     return store.isQuestAccessSuspended === true ? new Date(0) : null;
   }
+
   function allQuests(mods) {
     const raw = mods.questStore && mods.questStore.quests;
     if (!raw) return [];
@@ -253,9 +246,11 @@
   function taskKeysOf(tasks) {
     return tasks instanceof Map ? Array.from(tasks.keys()) : Object.keys(tasks || {});
   }
+
   function taskAt(tasks, key) {
     return tasks instanceof Map ? tasks.get(key) : tasks && tasks[key];
   }
+
   // Discord hands the same payload back as a Map on some builds; Object.keys on a Map
   // is empty, which read as "quest without tasks" and skipped every one of them.
   function configOf(quest) {
@@ -348,7 +343,8 @@
       await sleep(250 + Math.random() * 250);
     }
     traffic.busy = false;
-  }  // ---- panel ------------------------------------------------------------
+  }
+  // ---- panel ------------------------------------------------------------
   const CSS = [
     '#dqc-panel{position:fixed;right:20px;top:64px;width:344px;z-index:2147483000;color:#e7e9ee;font:13px/1.45 "Inter",system-ui,sans-serif;border-radius:16px;border:1px solid rgba(255,255,255,.09);background:linear-gradient(180deg,rgba(32,34,40,.97),rgba(22,23,28,.98));box-shadow:0 24px 60px -12px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.4);overflow:hidden;backdrop-filter:blur(14px)}',
     '#dqc-panel header{display:flex;align-items:center;gap:10px;padding:14px 14px 12px;background:linear-gradient(120deg,#6d4bff 0%,#4468ff 55%,#2f9dff 100%);cursor:grab;user-select:none}',
@@ -403,9 +399,11 @@
     game: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M7 8h10a5 5 0 0 1 0 10H7A5 5 0 0 1 7 8zm1 3v1.5H6.5V14H8v1.5h1.5V14H11v-1.5H9.5V11zm6.5.8a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm2 2.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>',
     clock: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v5.6l4 2.3-1 1.7-5-2.9V7z"/></svg>'
   };
+
   function esc(text) {
     return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
+
   function log(text, kind) {
     state.lines.push({ text, kind: kind || '' });
     if (state.lines.length > 140) state.lines.shift();
@@ -422,6 +420,7 @@
     while (box.childElementCount > 140) box.removeChild(box.firstChild);
     box.scrollTop = box.scrollHeight;
   }
+
   function mount() {
     if (state.ui) return state.ui;
     const style = document.createElement('style');
@@ -486,6 +485,7 @@
     drag(panel, panel.querySelector('[data-drag]'));
     return panel;
   }
+
   // Hiding used to leave a re-paste as the only way back. A small chip in the corner
   // brings the same panel back, so there is still exactly one copy running.
   function bubble() {
@@ -501,12 +501,14 @@
     });
     document.body.appendChild(chip);
   }
+
   function hide() {
     const panel = state.ui;
     if (!panel) return;
     panel.style.display = 'none';
     bubble();
   }
+
   function drag(panel, handle) {
     let ox = 0, oy = 0, moving = false;
     handle.addEventListener('pointerdown', (event) => {
@@ -526,7 +528,9 @@
       moving = false;
       try { localStorage.setItem('dqc-pos', JSON.stringify({ left: panel.offsetLeft, top: panel.offsetTop })); } catch (err) { /* private mode */ }
     });
-  }  // ---- work ------------------------------------------------------------
+  }
+
+  // ---- work ------------------------------------------------------------
   // 5 s of video per 900 ms: the only honest ETA is that ratio, not a guess.
   const SPEED = 1;
   function etaText(value, target) {

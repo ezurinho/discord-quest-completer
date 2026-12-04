@@ -30,28 +30,20 @@
     if (!key) return;
     try { localStorage.setItem(key, JSON.stringify(Array.from(ids).slice(-SAVED_LIMIT))); } catch (err) { /* private mode */ }
   }
-  // One journal per account is the only saved outcome (done, failed, skipped,
-  // each with its attempt time). A done or failed quest is never claimed again;
-  // a fresh skip is not retried. It keeps the 200 most recent entries.
-  const JOURNAL_KEY = 'dqc-journal';
-  const JOURNAL_STATES = ['done', 'skipped', 'failed'];
-  const JOURNAL_TTL_MS = 12 * 60 * 60 * 1000;
+  // One journal per account owns done/failed/skipped and keeps the 200 newest.
+  const JOURNAL_KEY = 'dqc-journal', JOURNAL_STATES = ['done', 'skipped', 'failed'], JOURNAL_TTL_MS = 12 * 60 * 60 * 1000;
   const journalRecent = (list) => list.sort((a, b) => b[1].at - a[1].at).slice(0, SAVED_LIMIT);
   function journalLoad() {
     state.journal = new Map();
-    const key = accountKey(JOURNAL_KEY);
-    if (!key) return;
+    const key = accountKey(JOURNAL_KEY); if (!key) return;
     let raw = {};
     try { raw = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (err) { raw = {}; }
-    const saved = journalRecent(Object.keys(raw).map((id) => [id, raw[id]])
-      .filter(([, entry]) => entry && JOURNAL_STATES.indexOf(entry.state) >= 0 && Number(entry.at) > 0));
+    const saved = journalRecent(Object.keys(raw).map((id) => [id, raw[id]]).filter(([, entry]) => entry && JOURNAL_STATES.indexOf(entry.state) >= 0 && Number(entry.at) > 0));
     saved.forEach(([id, entry]) => state.journal.set(id, { state: entry.state, at: Number(entry.at) }));
-    // The old done/failed lists are imported once and retired; the journal owns
-    // the outcome from here on.
+    // The old done/failed lists are imported once and retired.
     let imported = false;
     for (const [base, stateName] of [['dqc-claimed', 'done'], ['dqc-claim-failed', 'failed']]) {
-      const legacy = accountKey(base); const ids = loadIds(legacy);
-      if (!ids.size) continue;
+      const legacy = accountKey(base), ids = loadIds(legacy); if (!ids.size) continue;
       imported = true;
       ids.forEach((id) => state.journal.set(id, { state: stateName, at: Date.now() }));
       saveIds(legacy, new Set());
@@ -61,9 +53,7 @@
   function journalSave() {
     const key = accountKey(JOURNAL_KEY);
     if (!key) return;
-    const out = {};
-    journalRecent(Array.from(state.journal.entries()))
-      .forEach(([id, entry]) => { out[id] = { state: entry.state, at: entry.at }; });
+    const out = {}; journalRecent(Array.from(state.journal.entries())).forEach(([id, entry]) => { out[id] = { state: entry.state, at: entry.at }; });
     try { localStorage.setItem(key, JSON.stringify(out)); } catch (err) { /* private mode */ }
   }
   function journalMark(id, stateName) {
