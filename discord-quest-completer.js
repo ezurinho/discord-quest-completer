@@ -136,8 +136,7 @@
     const body = (err && err.body) || {}, headers = (err && err.headers) || {};
     const raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter), header = Number(headers['retry-after'] !== undefined ? headers['retry-after'] : headers['x-ratelimit-reset-after']);
     const bodyMs = Number.isFinite(raw) && raw > 0 ? (raw > 120 ? raw : raw * 1000) : 0;
-    const headerMs = Number.isFinite(header) && header > 0 ? Math.min(header * 1000, 3600000) : 0;
-    return Math.max(bodyMs, headerMs) || 5000;
+    return Math.max(bodyMs, Number.isFinite(header) && header > 0 ? Math.min(header * 1000, 3600000) : 0) || 5000;
   }
   // A scaled or coarse timer can fire early; the cooldown ends on the clock.
   async function waitCooldown() {
