@@ -584,10 +584,11 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     if (videoCalls() <= resumedFrom) failures.push('a restarted paste did not run after the saved window');
     press(stop);
     // A passed cooldown is cleared at boot, so the next paste is not parked.
+    const expiredFrom = videoCalls();
     store.set('dqc-pause:u1', JSON.stringify({ until: Date.now() - 1000, strikes: 2 }));
     press(start);
     await new Promise((r) => setTimeout(r, 2500));
-    if (videoCalls() <= first) failures.push('an expired cooldown parked the queue');
+    if (videoCalls() <= expiredFrom) failures.push('an expired cooldown parked the queue');
     if (store.get('dqc-pause:u1') !== undefined) failures.push('the expired cooldown was left on disk');
     finish('cooldown-reload', 'a saved cooldown parks a fresh paste and a clean request clears it');
   }
