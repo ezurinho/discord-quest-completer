@@ -31,7 +31,7 @@ function grab(name) {
   throw new Error('unbalanced ' + name);
 }
 
-const block = ['coolDownRead', 'coolDownSave', 'coolDownClear', 'coolDown']
+const block = ['coolDownRead', 'coolDownSave', 'coolDownClear', 'coolDown', 'coolDownLeft']
   .map(grab)
   .join('\n');
 
@@ -109,4 +109,34 @@ const KEY = 'dqc-pause:u1';
   assert.equal(JSON.parse(store.get(KEY)).strikes, 2, 'and both are saved');
 }
 
-console.log('cooldown: 5/5 checks passed');
+// The key, the deadline and its serialization live in one fragment: every caller
+// asks the owner instead of reading the state or touching the storage.
+{
+  const keyRefs = source.split("'dqc-pause'").length - 1;
+  assert.equal(keyRefs, 3, 'the key is built only in the owner read/save/clear');
+  for (const name of ['drain', 'runOnce', 'tally', 'videoTick', 'startVideos']) {
+    const caller = grab(name);
+    assert.ok(caller.indexOf('pauseUntil') < 0, name + ' must not touch the owner state');
+    assert.ok(caller.indexOf('localStorage') < 0, name + ' must not touch the storage');
+  }
+  assert.ok(grab('drain').indexOf('coolDownLeft()') >= 0, 'the client asks the owner');
+  assert.ok(grab('runOnce').indexOf('coolDownLeft()') >= 0, 'the boot read asks the owner');
+}
+
+// The client cannot wipe a live window: the same guard only clears one the owner
+// already reports as expired.
+{
+  const { context, store } = sandbox();
+  context.coolDown(60000);
+  assert.ok(context.coolDownLeft() > 0, 'a fresh 429 still has time left');
+  if (!context.coolDownLeft()) context.coolDownClear();
+  assert.ok(store.has(KEY), 'a clean-looking client request did not wipe a live cooldown');
+  assert.ok(context.pauseUntil > Date.now());
+  context.pauseUntil = Date.now() - 1;
+  assert.equal(context.coolDownLeft(), 0, 'a passed deadline has no time left');
+  if (!context.coolDownLeft()) context.coolDownClear();
+  assert.equal(context.pauseUntil, 0);
+  assert.equal(store.has(KEY), false, 'the same guard clears an expired window');
+}
+
+console.log('cooldown: 7/7 checks passed');
