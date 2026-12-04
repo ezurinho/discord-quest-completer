@@ -102,7 +102,8 @@
     count.textContent = done + ' / ' + state.quests.length + ' claimed'
       + (orbs ? ' · ' + orbs + ' Orbs' : '')
       + (wait ? ' · rate limited, ' + mmss + ' left' : '')
-      + (suspended ? ' · QUEST ACCESS SUSPENDED' : '');
+      + (suspended ? ' · QUEST ACCESS SUSPENDED' : '')
+      + (journalNote() ? ' · ' + journalNote() : '');
     const laneBox = state.ui.querySelector('[data-lanes]');
     if (laneBox) {
       laneBox.textContent = 'video ' + (state.video ? 1 : 0) + '/1 · game ' + activeGames.size + '/' + gameLimit()
@@ -157,6 +158,7 @@
       // or already claimed elsewhere. Retrying would only burn the queue.
       if (err && err.status === 404) {
         blocked.add(quest.id);
+        journalMark(quest.id, 'skipped');
         log('cannot join: ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'err');
         return true;
       }
@@ -214,6 +216,7 @@
     } catch (err) {
       if (err && err.status === 404) {
         blocked.add(quest.id);
+        journalMark(quest.id, 'skipped');
         stopVideo(quest.id);
         log(task.name + ': not available on this account', 'err');
       } else {
@@ -234,6 +237,15 @@
     if (saved) state.optedOut = new Set([...state.optedOut, ...loadIds(saved)]);
     claimed.clear(); loadIds(accountKey('dqc-claimed')).forEach((id) => claimed.add(id));
     claimFailed.clear(); loadIds(accountKey('dqc-claim-failed')).forEach((id) => claimFailed.add(id));
+    // The journal survives a reload: a done or failed quest is not claimed
+    // again, and a fresh skip is not retried (a stale one is).
+    journalLoad();
+    blocked.clear();
+    for (const [id, entry] of state.journal) {
+      if (entry.state === 'done') claimed.add(id);
+      else if (entry.state === 'failed') claimFailed.add(id);
+      else if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
+    }
   }
 
   function rememberClaimed(id) {
@@ -241,11 +253,13 @@
     claimFailed.delete(id);
     saveIds(accountKey('dqc-claimed'), claimed);
     saveIds(accountKey('dqc-claim-failed'), claimFailed);
+    journalMark(id, 'done');
   }
 
   function rememberClaimFailed(id) {
     claimFailed.add(id);
     saveIds(accountKey('dqc-claim-failed'), claimFailed);
+    journalMark(id, 'failed');
   }
 
   // Answers the only question worth asking when a panel looks idle: what does the

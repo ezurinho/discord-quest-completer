@@ -121,6 +121,10 @@
     log('reading the client modules');
     const mods = modules();
     blocked.clear();
+    // The journal's fresh skips survive the new run: a reload must not retry one.
+    for (const [id, entry] of state.journal) {
+      if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
+    }
     if (!mods.questStore || !mods.api) {
       log('modules not found: reload (Ctrl+R) and paste again', 'err');
       stop();
@@ -148,6 +152,8 @@
     state.quests = allQuests(mods);
     render();
     log(state.quests.length + ' quests on this account');
+    const resumedNote = journalNote();
+    if (resumedNote) log(resumedNote + ' from the saved journal', 'ok');
     // While the block is live every enrolment answers the same refusal. Asking once per
     // quest anyway is how a warning turns into a longer block; joined quests still run.
     const blockedUntil = mods.questStore && mods.questStore.questEnrollmentBlockedUntil;
@@ -166,6 +172,8 @@
       const task = taskOf(quest);
       if (!task) continue;
       if (!state.selected.has(quest.id)) continue;
+      // A fresh skip from the journal is not retried; the card still says why.
+      if (blocked.has(quest.id)) continue;
       // A quest that has not started (or has nothing to drive it) is never enrolled: the
       // request only comes back 404 and puts the quest on the block list.
       if (!isSupported(task, quest)) continue;
@@ -198,6 +206,10 @@
           continue;
         }
         if (state.optedOut.has(quest.id)) {
+          state.seen.add(quest.id);
+          continue;
+        }
+        if (blocked.has(quest.id)) {
           state.seen.add(quest.id);
           continue;
         }

@@ -78,6 +78,11 @@ No progress claim is ever ahead of the player: a video timestamp is capped at th
 run started from plus the seconds elapsed since, so a lagging store cannot make the script
 report more video than the clock allows.
 
+A refresh or a re-paste resumes what the previous copy settled: done and failed quests are
+never redone or claimed twice, a quest skipped in the last 12 hours is not retried, and the
+footer says what was resumed. A skip older than that is tried again, because the site may
+have changed since.
+
 Modules are found by a prototype method (`getQuest`, `flushWaitQueue`, `getRunningGames`,
 `.post`) instead of by name, so a renamed export does not break the run.
 
