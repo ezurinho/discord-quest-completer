@@ -1,7 +1,6 @@
   const NAME = 'Quest Completer';
   const VERSION = '4.3.25';
-  // A real player posts fractional media time every 7-9.5 s; 5 s of video every
-  // 900 ms was five times faster than the player it pretends to be.
+  // Un jugador real postea cada 7-9.5 s; 5 s cada 900 ms era cinco veces mas rapido.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
   // Progress may never outrun the clock. A store that lags a climbing `sent` is how a
@@ -112,6 +111,7 @@
   // The deadline, its strikes and the key have one owner: callers only ask here.
   function coolDownLeft() { return Math.max(0, pauseUntil - Date.now()); }
   function coolDownStrike() { return limits; }
+  function coolDownClock(until) { const d = new Date(until); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function coolDownRead() {
     const key = accountKey('dqc-pause'), raw = key ? localStorage.getItem(key) : null;
     let saved = null; try { saved = raw ? JSON.parse(raw) : null; } catch (err) { saved = raw ? Number(raw) : null; }
