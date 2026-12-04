@@ -109,10 +109,11 @@ Read it in this order:
 4. **`Discord is not accepting progress`** - four posts in a row did not move the
    stored value. The endpoint is refusing them without saying so.
 
-Rate limits: a 429 (in the body or a `Retry-After` header) pauses every request and
-the footer counts the window down (`rate limited, 0:42 left`); the cooldown is saved,
-so reloading during one does not restart the punishment, and the queue never retries
-inside it.
+Rate limits: a 429 pauses every request and the footer counts the window down
+(`rate limited, 0:42 left`). The window is seconds in both the body `retry_after`
+and a `Retry-After` header (clamped to one hour; a five-minute limit shows
+`5:00 left`), the cooldown is saved, so reloading during one does not restart the
+punishment, and the queue never retries inside it.
 
 Claims: a claim is attempted twice, then the card grows a **CLAIM** pill. Pressing it is
 the only thing that retries, because the usual reason a claim fails is a captcha and a
