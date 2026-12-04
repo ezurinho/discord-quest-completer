@@ -56,7 +56,8 @@ const document = {
 const store = new Map();
 const localStorage = {
   getItem: (k) => (store.has(k) ? store.get(k) : null),
-  setItem: (k, v) => store.set(k, String(v))
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: (k) => store.delete(k)
 };
 
 const calls = [];
@@ -192,6 +193,8 @@ const ratelimitMode = process.argv.indexOf('--ratelimit') >= 0;
 const ratelimitLongMode = process.argv.indexOf('--ratelimit-long') >= 0;
 // A 300-second body retry_after is five minutes too: the body is seconds, not ms.
 const ratelimitLongBodyMode = process.argv.indexOf('--ratelimit-long-body') >= 0;
+// A saved cooldown must park a fresh paste and a clean request must clear it.
+const cooldownReloadMode = process.argv.indexOf('--cooldown-reload') >= 0;
 // A post that never settles used to wedge the whole queue behind it.
 const hangMode = process.argv.indexOf('--hang') >= 0;
 const stopMode = process.argv.indexOf('--stop') >= 0;
@@ -548,6 +551,30 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     if (loggedNow().indexOf('cooldown from a previous paste') < 0) failures.push('a saved cooldown was not restored on a reload');
     if (loggedNow().indexOf('request timed out') >= 0) failures.push('a request timed out while it waited for a rate limit that had not expired');
     finish('retry', 'a 429 cooldown was saved for its account and survives a reload');
+  }
+  if (cooldownReloadMode) {
+    // A reload reads the saved cooldown before any request: the queue starts
+    // parked with its five-minute countdown.
+    const count = panel && panel.querySelector('[data-count]');
+    const videoCalls = () => calls.filter((c) => String((c && c.url) || '').indexOf('/video-progress') >= 0).length;
+    store.set('dqc-pause:u1', JSON.stringify({ until: Date.now() + 300000, strikes: 2 }));
+    press(start);
+    const footer = () => String((count && count.textContent) || '');
+    for (let i = 0; i < 30 && !/rate limited, 5:00 left/.test(footer()); i += 1) await new Promise((r) => setTimeout(r, 100));
+    if (loggedNow().indexOf('cooldown from a previous paste') < 0) failures.push('a saved cooldown was not restored on a reload');
+    if (!/rate limited, 5:00 left/.test(footer())) failures.push('the footer does not show the saved five-minute countdown: ' + footer());
+    await new Promise((r) => setTimeout(r, 1200));
+    const first = videoCalls();
+    await new Promise((r) => setTimeout(r, 900));
+    if (videoCalls() !== first) failures.push('the queue retried inside the saved cooldown');
+    press(stop);
+    // A passed cooldown is cleared at boot, so the next paste is not parked.
+    store.set('dqc-pause:u1', JSON.stringify({ until: Date.now() - 1000, strikes: 2 }));
+    press(start);
+    await new Promise((r) => setTimeout(r, 2500));
+    if (videoCalls() <= first) failures.push('an expired cooldown parked the queue');
+    if (store.get('dqc-pause:u1') !== undefined) failures.push('the expired cooldown was left on disk');
+    finish('cooldown-reload', 'a saved cooldown parks a fresh paste and a clean request clears it');
   }
   press(start);
   await new Promise((r) => setTimeout(r, 1200));
