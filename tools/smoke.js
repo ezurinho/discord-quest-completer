@@ -184,6 +184,9 @@ const suspendedMode = process.argv.indexOf('--suspended') >= 0;
 // The retry mode parks the queue behind a real 429 longer than the scaled
 // request deadline, the one interleaving the 40x clock cannot otherwise reach.
 const retryMode = process.argv.indexOf('--retry') >= 0;
+// A 429 that carries only the Retry-After header must pause the queue, show the
+// countdown and resume after it; a scaled clock must not retry inside it.
+const ratelimitMode = process.argv.indexOf('--ratelimit') >= 0;
 // A post that never settles used to wedge the whole queue behind it.
 const hangMode = process.argv.indexOf('--hang') >= 0;
 const stopMode = process.argv.indexOf('--stop') >= 0;
@@ -233,6 +236,13 @@ const api = {
       return new Promise(() => {});
     }
     if (url.indexOf('/video-progress') >= 0 && !limited) {
+      if (ratelimitMode) {
+        limited = true;
+        const headerErr = new Error('rate limited');
+        headerErr.status = 429;
+        headerErr.headers = { 'retry-after': '6' };
+        throw headerErr;
+      }
       limited = true;
       const err = new Error('rate limited');
       err.status = 429;
@@ -460,6 +470,25 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     for (let i = 0; i < 30 && videoCalls() < 2; i += 1) await new Promise((r) => setTimeout(r, 200));
     if (videoCalls() < 2) failures.push('a hung video post wedged the queue; calls=' + videoCalls());
     finish('hang', 'a hung post does not wedge the queue');
+  }
+  if (ratelimitMode) {
+    press(start);
+    const count = panel && panel.querySelector('[data-count]');
+    const videoCalls = () => calls.filter((c) => String((c && c.url) || '').indexOf('/video-progress') >= 0).length;
+    for (let i = 0; i < 40 && loggedNow().indexOf('rate limited') < 0; i += 1) await new Promise((r) => setTimeout(r, 100));
+    if (loggedNow().indexOf('rate limited: waiting 6.0s') < 0) failures.push('the Retry-After header was not read');
+    const footer = () => String((count && count.textContent) || '');
+    for (let i = 0; i < 30 && !/rate limited, \d+:\d\d left/.test(footer()); i += 1) await new Promise((r) => setTimeout(r, 100));
+    if (!/rate limited, \d+:\d\d left/.test(footer())) failures.push('the footer has no countdown');
+    const first = videoCalls();
+    await new Promise((r) => setTimeout(r, 1500));
+    if (videoCalls() !== first) failures.push('the queue retried inside the cooldown');
+    for (let i = 0; i < 80 && videoCalls() === first; i += 1) await new Promise((r) => setTimeout(r, 100));
+    if (videoCalls() <= first) failures.push('the queue did not resume after the cooldown');
+    for (let i = 0; i < 60 && /rate limited/.test(footer()); i += 1) await new Promise((r) => setTimeout(r, 100));
+    if (/rate limited/.test(footer())) failures.push('the countdown did not clear');
+    press(stop);
+    finish('ratelimit', 'a Retry-After 429 pauses, counts down and resumes');
   }
   if (retryMode) {
     press(start);

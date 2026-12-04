@@ -64,8 +64,7 @@
       '<div class="dqc-meta">' + (target ? value + ' / ' + target + ' s' + (pct ? ' · ' + pct + '%' : '') + (showEta ? ' ' + etaText(value, target) : '') : 'waiting for a task config') + (orbs ? ' · ' + orbs + ' Orbs' : '') + '</div></div>';
     return card;
   }
-  // Rebuilding an unchanged list every eight seconds steals the checkbox focus and jumps
-  // the scroll; a signature of what is already on screen decides whether to touch it.
+  // A signature of what is already on screen decides whether to touch the list.
   function signature() {
     return state.quests.map((quest) => {
       const task = taskOf(quest);
@@ -322,9 +321,8 @@
       if (Date.now() >= pauseUntil) {
         state.quests = allQuests(state.mods);
         const quest = nextVideoQuest();
-        if (quest) await videoTick(quest, taskOf(quest));
-      }
-      render();
+        render(); if (quest) await videoTick(quest, taskOf(quest));
+      } else { render(); }
       if (state.running) state.video = setTimeout(loop, VIDEO_MIN_MS + Math.random() * (VIDEO_MAX_MS - VIDEO_MIN_MS));
     };
     state.video = setTimeout(loop, 500);

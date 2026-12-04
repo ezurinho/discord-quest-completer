@@ -12,8 +12,7 @@
     });
     return hit ? hit.exports : null;
   }
-  // Minified keys change between builds; the class name survives. Orion matches
-  // stores by `constructor.displayName` for the same reason.
+  // Minified keys change between builds; the class name survives.
   function byDisplayName(exports, name) {
     if (!exports) return null;
     return Object.keys(exports).map((key) => exports[key]).find((value) => {
@@ -53,9 +52,8 @@
       guildChanStore: pick(guilds, ['A', 'Z'], 'getAllGuilds')
     };
   }
-  // An expired quest answers 404 on every endpoint, so it never enters the list: one dead
-  // id used to become a card that logged "cannot join" and never moved. A completed quest
-  // keeps its place even past its expiry, because the reward is still claimable.
+  // An expired quest answers 404 on every endpoint, so it never enters the list; a
+  // completed quest keeps its place even past its expiry, because the reward is claimable.
   function isExpired(quest) {
     if (quest && quest.userStatus && quest.userStatus.completedAt) return false;
     const config = (quest && quest.config) || {};
@@ -81,10 +79,8 @@
     return list.reduce((sum, reward) => sum + (Number(reward && (reward.orbQuantity || reward.orb_quantity)) || 0), 0);
   }
 
-  // Discord returns this beside questEnrollmentBlockedUntil and its own client refuses to
-  // start anything while it is set. Enrolment being blocked stops new quests; access being
-  // suspended stops every task type, video included. Reading only the first hammered a
-  // suspended account with heartbeats it had already been told to stop sending.
+  // Enrolment being blocked stops new quests; access being suspended stops every task
+  // type, video included. Reading only the first hammered a suspended account.
   function suspendedUntil(store) {
     if (!store) return null;
     const raw = store.questAccessSuspendedUntil;
@@ -186,11 +182,11 @@
           continue;
         }
         if (err && err.status === 429) {
-          const waitMs = retryAfterMs(err);
-          coolDown(waitMs + 500);
+          const waitMs = retryAfterMs(err); coolDown(waitMs + 500);
           traffic.queue.unshift(req); clearTimeout(timer);
           log('rate limited: waiting ' + (waitMs / 1000).toFixed(1) + 's (strike ' + limits + ')', 'err');
-          await sleep(Math.max(0, pauseUntil - Date.now()));
+          render(); // the countdown has to be visible while the request waits
+          await waitCooldown();
         } else {
           req.reject(err); clearTimeout(timer);
         }
