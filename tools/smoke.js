@@ -558,11 +558,13 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     const count = panel && panel.querySelector('[data-count]');
     const videoCalls = () => calls.filter((c) => String((c && c.url) || '').indexOf('/video-progress') >= 0).length;
     store.set('dqc-pause:u1', JSON.stringify({ until: Date.now() + 300000, strikes: 2 }));
+    const sentBefore = calls.length;
     press(start);
     const footer = () => String((count && count.textContent) || '');
     for (let i = 0; i < 30 && !/rate limited, 5:00 left/.test(footer()); i += 1) await new Promise((r) => setTimeout(r, 100));
     if (loggedNow().indexOf('cooldown from a previous paste') < 0) failures.push('a saved cooldown was not restored on a reload');
     if (!/rate limited, 5:00 left/.test(footer())) failures.push('the footer does not show the saved five-minute countdown: ' + footer());
+    if (calls.length !== sentBefore) failures.push('a saved cooldown still sent a request');
     await new Promise((r) => setTimeout(r, 1200));
     const first = videoCalls();
     await new Promise((r) => setTimeout(r, 900));

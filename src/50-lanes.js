@@ -110,10 +110,21 @@
     panel.querySelector('#dqc-start').disabled = true;
     panel.querySelector('#dqc-stop').disabled = false;
     coolDownRead(); const left = coolDownLeft(); if (left) log('cooldown from a previous paste: ' + Math.round(left / 60000) + ' min left', 'err');
+    // A saved window parks the whole run: no enrol and no heartbeat until it ends,
+    // then the run starts itself instead of leaving Start disabled forever.
+    if (left) {
+      state.running = true;
+      const parked = modules();
+      if (parked && parked.questStore) state.quests = allQuests(parked);
+      if (parked && parked.api) traffic.post = parked.api.post.bind(parked.api);
+      render();
+      setTimeout(() => { if (state.running) { stop(); run(); } }, left + 100);
+      return;
+    }
     log('reading the client modules');
     const mods = modules();
     blocked.clear();
-    // The journal's fresh skips survive the new run: a reload must not retry one.
+    // Los saltos frescos del diario sobreviven: una recarga no los reintenta.
     for (const [id, entry] of state.journal) {
       if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
     }
@@ -122,9 +133,7 @@
       stop();
       return;
     }
-    // Suspended access is the harsher of the two states and it locks every task type. The
-    // client refuses to start a quest in it; sending heartbeats anyway is the loudest
-    // thing this script could do with an account Discord already flagged.
+    // El acceso suspendido bloquea todo tipo de tarea: no se late en esa cuenta.
     const suspended = suspendedUntil(mods.questStore);
     if (suspended) {
       log('Discord suspended quest access ' + (suspended.getTime() === 0 ? 'on this account' : 'until ' + suspended.toLocaleString()) + ' · not starting', 'err');
@@ -146,15 +155,11 @@
     log(state.quests.length + ' quests on this account');
     const resumedNote = journalNote();
     if (resumedNote) log(resumedNote + ' from the saved journal', 'ok');
-    // While the block is live every enrolment answers the same refusal. Asking once per
-    // quest anyway is how a warning turns into a longer block; joined quests still run.
+    // Con el bloqueo vivo, cada matricula responde lo mismo: se pregunta una vez.
     const blockedUntil = mods.questStore && mods.questStore.questEnrollmentBlockedUntil;
     enrollClosed = Boolean(blockedUntil && new Date(blockedUntil).getTime() > Date.now());
     if (enrollClosed) log('Discord blocked enrolment until ' + new Date(blockedUntil).toLocaleString() + ' · driving joined quests only', 'err');
-    // Nothing here waits for the network. The old version enrolled every quest first
-    // and only then logged anything, so one request the client never settled hid the
-    // whole run behind an empty panel. Enrolment is now fire-and-forget and the
-    // store refresh picks up the result.
+    // El enrolamiento es fire-and-forget: la tienda recoge el resultado.
     chooseDefaults();
     for (const quest of state.quests) {
       if (quest.userStatus && quest.userStatus.completedAt) {
@@ -166,8 +171,7 @@
       if (!state.selected.has(quest.id)) continue;
       // A fresh skip from the journal is not retried; the card still says why.
       if (blocked.has(quest.id)) continue;
-      // A quest that has not started (or has nothing to drive it) is never enrolled: the
-      // request only comes back 404 and puts the quest on the block list.
+      // Sin tarea o sin soporte no se matricula: solo vuelve 404 y bloquea.
       if (!isSupported(task, quest)) continue;
       const value = questValue(quest, task.key);
       const joined = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
@@ -183,13 +187,10 @@
     function pulse() {
       if (!state.running) return;
       state.quests = allQuests(mods);
-      // The block can lift while the run is alive; read it again instead of trusting
-      // the value captured when Start was pressed.
+      // El bloqueo puede levantarse: se lee de nuevo en cada latido.
       const blockedUntil = mods.questStore && mods.questStore.questEnrollmentBlockedUntil;
       enrollClosed = Boolean(blockedUntil && new Date(blockedUntil).getTime() > Date.now());
-      // Adopt every quest not handled yet, not only the ids absent from the previous
-      // list: a future quest or one waiting for an application id becomes eligible
-      // in place, and a quest discovered mid-run must be enrolled as well as ticked.
+      // Se adopta cada quest nueva, no solo las ausentes de la lista anterior.
       for (const quest of state.quests) {
         if (state.seen.has(quest.id)) continue;
         const task = taskOf(quest);
@@ -207,8 +208,7 @@
         }
         if (!isSupported(task, quest)) continue;
         const joined = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
-        // Enrolment is blocked: leave it unseen so the first pulse after the block
-        // lifts can still join it, instead of dropping it forever.
+        // Bloqueado: queda sin ver para que el primer latido tras el bloqueo lo una.
         if (!joined && enrollClosed) continue;
         state.seen.add(quest.id);
         state.selected.add(quest.id);
@@ -219,8 +219,7 @@
       for (const quest of pending) beatIfDriven(mods, quest);
       pumpGames(mods);
       startVideos();
-      // A quest that completes while the run is live has to be claimed here: the
-      // old loop iterated `pending`, which excludes exactly those quests.
+      // Una quest que termina en vivo se reclama aqui: `pending` la excluye.
       for (const quest of state.quests) {
         if (!quest.userStatus || !quest.userStatus.completedAt || quest.userStatus.claimedAt) continue;
         if (journalSettled(quest.id)) continue;
