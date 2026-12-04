@@ -15,14 +15,12 @@
     } catch (err) { /* private mode */ }
     return 1;
   }
-
   function setGameLimit(next) {
     try { localStorage.setItem(GAME_LIMIT_KEY, String(next)); } catch (err) { /* private mode */ }
     if (state.mods) pumpGames(state.mods);
     state.sig = '';
     render();
   }
-
   function pausedLoad() {
     paused.clear();
     const key = accountKey('dqc-paused');
@@ -32,7 +30,6 @@
     loadIds(key).forEach((id) => paused.add(id));
   }
   function pausedSave() { saveIds(accountKey('dqc-paused'), paused); }
-
   // Pausing one quest is not stopping the run: the other lane keeps its cadence and the
   // game lane backfills the freed slot with the next quest in the queue.
   function togglePause(id) {
@@ -52,7 +49,6 @@
     state.sig = '';
     render();
   }
-
   function releaseGame(mods, id) {
     const appId = gameApp.get(id);
     gameApp.delete(id);
@@ -66,7 +62,6 @@
     standIns.delete(appId);
     dispatchGames(mods, [], [game]);
   }
-
   function activateGame(mods, quest, task) {
     if (!task.appId) return;
     const game = fakeGame(task.appId);
@@ -76,7 +71,6 @@
     game.__dqcLive = true;
     dispatchGames(mods, [game], []);
   }
-
   // Retire what no longer belongs on the lane, then fill the free slots up to the limit.
   function pumpGames(mods) {
     if (!mods) return;
@@ -101,7 +95,6 @@
       activateGame(mods, quest, task);
     }
   }
-
   async function run() {
     try {
       await runOnce();
@@ -111,7 +104,6 @@
       stop();
     }
   }
-
   async function runOnce() {
     if (state.running) return;
     const panel = mount();
@@ -166,7 +158,7 @@
     chooseDefaults();
     for (const quest of state.quests) {
       if (quest.userStatus && quest.userStatus.completedAt) {
-        if (!quest.userStatus.claimedAt && !claimed.has(quest.id) && !claimFailed.has(quest.id)) claim(quest).catch(() => {});
+        if (!quest.userStatus.claimedAt && !journalSettled(quest.id)) claim(quest).catch(() => {});
         continue;
       }
       const task = taskOf(quest);
@@ -231,8 +223,7 @@
       // old loop iterated `pending`, which excludes exactly those quests.
       for (const quest of state.quests) {
         if (!quest.userStatus || !quest.userStatus.completedAt || quest.userStatus.claimedAt) continue;
-        if (claimed.has(quest.id) || claimFailed.has(quest.id)) continue;
-        claimed.add(quest.id);
+        if (journalSettled(quest.id)) continue;
         claim(quest).catch(() => {});
       }
       render();
@@ -242,7 +233,6 @@
     state.pulse = setInterval(pulse, 60000);
     log('running: leave the app open', 'ok');
   }
-
   function stop() {
     state.running = false;
     state.key = null;
@@ -267,12 +257,10 @@
     }
     log('stopped');
   }
-
   window.addEventListener('unhandledrejection', (event) => {
     log('unhandled: ' + errorText(event.reason), 'err');
     console.error('[dqc]', event.reason);
   });
-
   window.__dqcStop = stop;
   // The console is the interface here, so the lanes are readable and drivable from it too.
   window.__dqc = {

@@ -23,7 +23,6 @@
     // only when that key can be built right now.
     return task.type === 'ACTIVITY' && Boolean(state.key);
   }
-
   // Active first by progress, then the ones this script cannot drive, then the finished.
   function orderKey(quest) {
     if (quest.userStatus && quest.userStatus.completedAt) return 3;
@@ -31,22 +30,19 @@
     if (!task || blocked.has(quest.id) || !isSupported(task, quest)) return 2;
     return 1;
   }
-
   function pctOf(quest) {
     const task = taskOf(quest);
     if (!task || !task.target) return 0;
     return Math.min(100, (questValue(quest, task.key) / task.target) * 100);
   }
-
   // Etiqueta, tooltip, data-id, ETA y clase del pill salen de la misma decision.
   function pillState(quest, task = taskOf(quest)) {
     const done = Boolean(quest.userStatus && quest.userStatus.completedAt), ok = isSupported(task, quest), later = startsAt(quest) > 0;
-    const off = paused.has(quest.id), claim = claimFailed.has(quest.id), no = blocked.has(quest.id), pick = state.selected.has(quest.id), enrolled = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
+    const off = paused.has(quest.id), claim = journalState(quest.id) === 'failed', no = blocked.has(quest.id), pick = state.selected.has(quest.id), enrolled = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
     const live = state.running && !done && task && task.type === 'VIDEO' && pick;
     const label = off ? 'PAUSED' : claim ? 'CLAIM' : no ? 'UNAVAILABLE' : later ? 'SOON' : task && task.type === 'ACTIVITY' && !state.key ? 'NEEDS VOICE' : !ok && !done ? 'NOT AUTOMATABLE' : done ? 'DONE' : live ? 'RUNNING' : enrolled ? 'QUEUE' : 'NOT JOINED';
     return { label, title: off ? 'Resume this quest' : claim ? 'Claim the reward again' : done ? 'Done' : later ? 'Not started yet' : label === 'NEEDS VOICE' ? 'Join a voice channel first' : !ok ? (task && task.type === 'CONSOLE' ? 'Needs a linked console' : task && task.type === 'ACHIEVEMENT' ? 'Credited by the game' : 'Not automatable') : !pick ? 'Not selected' : 'Pause this quest', usable: off || claim || (pick && !done && !later && ok && !no), done, supported: ok, later, showEta: (label === 'RUNNING' || (state.running && !done && !no && enrolled)) && Math.round(pctOf(quest)) < 100, kind: off ? ' dqc-pause' : claim ? ' dqc-claim' : '' };
   }
-
   function cardFor(quest) {
     const task = taskOf(quest);
     const value = task ? questValue(quest, task.key) : 0;
@@ -68,7 +64,6 @@
       '<div class="dqc-meta">' + (target ? value + ' / ' + target + ' s' + (pct ? ' · ' + pct + '%' : '') + (showEta ? ' ' + etaText(value, target) : '') : 'waiting for a task config') + (orbs ? ' · ' + orbs + ' Orbs' : '') + '</div></div>';
     return card;
   }
-
   // Rebuilding an unchanged list every eight seconds steals the checkbox focus and jumps
   // the scroll; a signature of what is already on screen decides whether to touch it.
   function signature() {
@@ -82,7 +77,7 @@
         quest.userStatus && quest.userStatus.completedAt ? 1 : 0,
         blocked.has(quest.id) ? 1 : 0,
         state.selected.has(quest.id) ? 1 : 0,
-        claimFailed.has(quest.id) ? 1 : 0,
+        journalState(quest.id) === 'failed' ? 1 : 0,
         paused.has(quest.id) ? 1 : 0,
         startsAt(quest) ? 1 : 0,
         state.running ? 1 : 0,
@@ -90,7 +85,6 @@
       ].join('|');
     }).join(',');
   }
-
   function tally() {
     const count = state.ui && state.ui.querySelector('[data-count]');
     if (!count) return;
@@ -110,7 +104,6 @@
         + (paused.size ? ' · ' + paused.size + ' paused' : '');
     }
   }
-
   function render() {
     const list = state.ui && state.ui.querySelector('[data-list]');
     if (!list) return;
@@ -133,18 +126,15 @@
     }
     tally();
   }
-
   // Discord seals an attribution blob per quest and echoes it back on every enroll and
   // claim. Our old body sent `{ location: 1 }` and nothing else, which is why every
   // enroll answered 404 on a quest the client would have accepted.
   function sealedFor(quest) {
     return (quest && quest.trafficMetadataSealed) || null;
   }
-
   function enrollBody(quest) {
     return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) };
   }
-
   async function enroll(quest) {
     if (quest.userStatus && quest.userStatus.enrolledAt) return true;
     if (enrollClosed) return false;
@@ -166,7 +156,6 @@
       return false;
     }
   }
-
   // A quest is marked seen before the request settles, so a timeout or an
   // exhausted 5xx must undo that mark; otherwise every later pulse skips it and
   // the quest stays NOT JOINED until a reload.
@@ -182,7 +171,6 @@
       state.selected.delete(quest.id);
     });
   }
-
   async function videoTick(quest, task) {
     if (Date.now() < pauseUntil || blocked.has(quest.id)) return;
     const current = Math.max(questValue(quest, task.key), sent.get(quest.id) || 0);
@@ -224,44 +212,22 @@
       }
     }
   }
-
-  const claimed = new Set();
-  // A claim that keeps failing is not retried on a timer: a captcha does not clear on its
-  // own, and a loop of POSTs against it is exactly the traffic that gets an account looked
-  // at. The card keeps a CLAIM pill and the user decides.
-  const claimFailed = new Set();
   const claimBusy = new Set();
-
+  // One journal owns the outcome (done, failed, skipped): these two read it, so no
+  // second list can disagree with the saved state.
+  function journalState(id) { const entry = state.journal.get(id); return entry ? entry.state : ''; }
+  function journalSettled(id) { const stateName = journalState(id); return stateName === 'done' || stateName === 'failed'; }
   function hydrateSaved() {
     const saved = accountKey('dqc-opted-out');
     if (saved) state.optedOut = new Set([...state.optedOut, ...loadIds(saved)]);
-    claimed.clear(); loadIds(accountKey('dqc-claimed')).forEach((id) => claimed.add(id));
-    claimFailed.clear(); loadIds(accountKey('dqc-claim-failed')).forEach((id) => claimFailed.add(id));
-    // The journal survives a reload: a done or failed quest is not claimed
-    // again, and a fresh skip is not retried (a stale one is).
     journalLoad();
     blocked.clear();
-    for (const [id, entry] of state.journal) {
-      if (entry.state === 'done') claimed.add(id);
-      else if (entry.state === 'failed') claimFailed.add(id);
-      else if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
-    }
+    state.journal.forEach((entry, id) => {
+      if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
+    });
   }
-
-  function rememberClaimed(id) {
-    claimed.add(id);
-    claimFailed.delete(id);
-    saveIds(accountKey('dqc-claimed'), claimed);
-    saveIds(accountKey('dqc-claim-failed'), claimFailed);
-    journalMark(id, 'done');
-  }
-
-  function rememberClaimFailed(id) {
-    claimFailed.add(id);
-    saveIds(accountKey('dqc-claim-failed'), claimFailed);
-    journalMark(id, 'failed');
-  }
-
+  function rememberClaimed(id) { journalMark(id, 'done'); }
+  function rememberClaimFailed(id) { journalMark(id, 'failed'); }
   // Answers the only question worth asking when a panel looks idle: what does the
   // client actually hold for these quests?
   function diagnose() {
@@ -290,9 +256,7 @@
       log('diagnose: ' + task.name + ' · keys ' + taskKeysOf(configOf(sample).tasks).join('|') + ' · app ' + (task.appId || 'none') + ' · ' + orbsOf(sample) + ' orbs');
     }
   }
-
   const stalls = new Map();
-
   async function claim(quest, manual) {
     if (!quest || claimBusy.has(quest.id)) return;
     claimBusy.add(quest.id);
@@ -325,13 +289,11 @@
       render();
     }
   }
-
   function stopVideo(id) {
     const timer = state.timers.get(id);
     if (timer) clearInterval(timer);
     state.timers.delete(id);
   }
-
   // One cadence for the whole account, not one per quest: five parallel loops are
   // five times the request rate against the same bucket, which is exactly what
   // earns a 34-minute 429.
@@ -339,7 +301,6 @@
   // Per quest: the stored value and the moment this run started driving it. The ceiling
   // for every timestamp is that base plus the wall clock.
   const videoClock = new Map();
-
   function nextVideoQuest() {
     const waiting = state.quests.filter((quest) => {
       if (quest.userStatus && quest.userStatus.completedAt) return false;
@@ -354,7 +315,6 @@
     if (!waiting.length) return null;
     return waiting[state.cursor++ % waiting.length];
   }
-
   function startVideos() {
     if (state.video) return;
     const loop = async () => {
@@ -369,7 +329,6 @@
     };
     state.video = setTimeout(loop, 500);
   }
-
   // The client believes a game is running when the store says so and the running
   // games event fired; both are needed, the event alone gets ignored by some quests.
   // One stand-in per app, kept alive: Discord's own heartbeat reports progress every
@@ -379,7 +338,6 @@
   // from getRunningGames: a game missing from those never gets a heartbeat scheduled,
   // which is why patching two methods parked every play quest at 0 %.
   const PATCHED = ['getRunningGames', 'getGameForPID', 'getVisibleGame', 'getVisibleRunningGames', 'getRunningDiscordApplicationIds', 'getCandidateGames'];
-
   function fakeGame(appId) {
     const id = appId || '000000000000000000';
     if (standIns.has(id)) return standIns.get(id);
@@ -423,7 +381,6 @@
     standIns.set(id, stand);
     return stand;
   }
-
   function dispatchGames(mods, added, removed) {
     const dispatcher = mods && mods.dispatcher;
     const store = mods && mods.runStore;
@@ -436,7 +393,6 @@
       log('the client refused the game event: ' + errorText(err), 'err');
     }
   }
-
   function unpatchRunStore(mods) {
     const store = mods && mods.runStore;
     if (!store || !store.__dqcPatched) return;
@@ -447,7 +403,6 @@
     delete store.__dqcReal;
     standIns.clear();
   }
-
   function patchRunStore(mods) {
     const store = mods.runStore;
     if (!store || store.__dqcPatched || typeof store.getRunningGames !== 'function') return;
@@ -467,7 +422,6 @@
     store.__dqcReal = real;
     store.__dqcPatched = true;
   }
-
   // PLAY_ACTIVITY is credited by heartbeat, not by a store: the request needs the call
   // stream key the client itself builds (`call:` for a DM, `guild:` for a channel).
   function streamKey(mods) {
@@ -486,15 +440,12 @@
     } catch (err) { /* a build without the voice stores */ }
     return null;
   }
-
   const beating = new Set();
-
   const activityDriven = (quest, task) => task && state.running && state.selected.has(quest.id) && !paused.has(quest.id) && !blocked.has(quest.id) && questValue(quest, task.key) < task.target;
   function beatIfDriven(mods, quest) {
     const task = taskOf(quest);
     if (task && task.type === 'ACTIVITY' && activityDriven(quest, task)) beat(mods, quest, task).catch(() => {});
   }
-
   async function beat(mods, quest, task) {
     if (beating.has(quest.id) || !state.running) return;
     const key = streamKey(mods);
@@ -528,4 +479,3 @@
       beating.delete(quest.id);
     }
   }
-
