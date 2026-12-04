@@ -89,8 +89,7 @@
     if (!count) return;
     const done = state.quests.filter((q) => q.userStatus && q.userStatus.completedAt).length;
     const orbs = state.quests.reduce((sum, quest) => sum + orbsOf(quest), 0);
-    const wait = Math.max(0, Math.round((pauseUntil - Date.now()) / 1000));
-    const mmss = Math.floor(wait / 60) + ':' + String(wait % 60).padStart(2, '0');
+    const wait = Math.round(coolDownLeft() / 1000), mmss = Math.floor(wait / 60) + ':' + String(wait % 60).padStart(2, '0');
     const suspended = suspendedUntil(state.mods && state.mods.questStore);
     count.textContent = done + ' / ' + state.quests.length + ' claimed'
       + (orbs ? ' · ' + orbs + ' Orbs' : '')
@@ -171,7 +170,7 @@
     });
   }
   async function videoTick(quest, task) {
-    if (Date.now() < pauseUntil || blocked.has(quest.id)) return;
+    if (coolDownLeft() || blocked.has(quest.id)) return; // a window left is a parked lane
     const current = Math.max(questValue(quest, task.key), sent.get(quest.id) || 0);
     if (current >= task.target) {
       log('done ' + task.name, 'ok');
@@ -318,7 +317,7 @@
     if (state.video) return;
     const loop = async () => {
       if (!state.running) return;
-      if (Date.now() >= pauseUntil) {
+      if (!coolDownLeft()) {
         state.quests = allQuests(state.mods);
         const quest = nextVideoQuest();
         render(); if (quest) await videoTick(quest, taskOf(quest));

@@ -109,20 +109,21 @@
   // 404 is permanent; a 429 pauses every video, and its cooldown and strikes are saved per account.
   const blocked = new Set();
   let pauseUntil = 0, limits = 0, enrollClosed = false;
+  // The deadline, its strikes and the key have one owner: callers only ask here.
+  function coolDownLeft() { return Math.max(0, pauseUntil - Date.now()); }
   function coolDownRead() {
     const key = accountKey('dqc-pause'), raw = key ? localStorage.getItem(key) : null;
     let saved = null; try { saved = raw ? JSON.parse(raw) : null; } catch (err) { saved = raw ? Number(raw) : null; }
     const until = Number(saved && saved.until !== undefined ? saved.until : saved) || 0;
     pauseUntil = until > Date.now() ? until : 0; limits = pauseUntil ? Math.max(0, Math.floor(Number(saved && saved.strikes) || 0)) : 0;
-    if (!pauseUntil && key) { try { localStorage.removeItem(key); } catch (err) { /* private */ } }
+    if (!pauseUntil) coolDownClear(); // the same owner drops a stale key
   }
   function coolDownSave() { try { const key = accountKey('dqc-pause'); if (key) localStorage.setItem(key, JSON.stringify({ until: pauseUntil, strikes: limits })); } catch (err) { /* private */ } }
   function coolDownClear() { pauseUntil = 0; limits = 0; try { const key = accountKey('dqc-pause'); if (key) localStorage.removeItem(key); } catch (err) { /* private */ } }
   function coolDown(waitMs) {
     limits += 1;
-    const factor = limits > 1 ? Math.min(8, Math.pow(2, limits - 1)) : 1;
-    pauseUntil = Math.max(pauseUntil, Date.now() + waitMs * factor);
-    coolDownSave();
+    pauseUntil = Math.max(pauseUntil, Date.now() + waitMs * (limits > 1 ? Math.min(8, Math.pow(2, limits - 1)) : 1));
+    coolDownSave(); return limits;
   }
   // Discord sends seconds in both the body and the headers; clamp to one hour.
   function retryAfterMs(err) {

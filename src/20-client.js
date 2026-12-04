@@ -172,7 +172,7 @@
       const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject({ status: 0, message: 'request timed out' }), 12000); });
       try {
         req.resolve(await Promise.race([traffic.post({ url: req.url, body: req.body }), deadline])); clearTimeout(timer);
-        if (Date.now() >= pauseUntil) coolDownClear(); // a claim must not wipe a saved 429 window
+        if (!coolDownLeft()) coolDownClear(); // a claim must not wipe a saved 429 window
       } catch (err) {
         const transient = err && (err.status === 500 || err.status === 502 || err.status === 503 || err.status === 504);
         if (transient && !req.retried) {
@@ -183,9 +183,9 @@
           continue;
         }
         if (err && err.status === 429) {
-          const waitMs = retryAfterMs(err); coolDown(waitMs + 500);
+          const waitMs = retryAfterMs(err), strike = coolDown(waitMs + 500);
           traffic.queue.unshift(req); clearTimeout(timer);
-          log('rate limited: waiting ' + (waitMs / 1000).toFixed(1) + 's (strike ' + limits + ')', 'err');
+          log('rate limited: waiting ' + (waitMs / 1000).toFixed(1) + 's (strike ' + strike + ')', 'err');
           render(); // the countdown has to be visible while the request waits
           await waitCooldown();
         } else {

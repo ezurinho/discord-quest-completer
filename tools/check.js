@@ -50,6 +50,7 @@ const invariants = [
   ['one quest can be paused on its own', 'togglePause'],
   ['a pause belongs to its account', "accountKey('dqc-paused')"],
   ['the cooldown belongs to its account', "accountKey('dqc-pause')"],
+  ['the cooldown has one owner', 'coolDownLeft'],
   ['the video lane stays single-cadence', 'videoLimit: 1'],
   ['one guarded entry for an activity beat', 'function beatIfDriven'],
   ['a quest discovered mid-run is adopted', 'state.optedOut'],
