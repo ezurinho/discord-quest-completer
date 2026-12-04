@@ -16,7 +16,7 @@
     try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ }
   }
 
-  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), chosen: false };
+  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), chosen: false };
   // Saved ids are scoped to the account and capped; a new account inherits none.
   const SAVED_LIMIT = 200;
   function loadIds(key) {
@@ -29,6 +29,58 @@
   function saveIds(key, ids) {
     if (!key) return;
     try { localStorage.setItem(key, JSON.stringify(Array.from(ids).slice(-SAVED_LIMIT))); } catch (err) { /* private mode */ }
+  }
+  // A refresh or a re-paste must not redo what the previous copy already
+  // settled: one journal per account keeps the outcome and the attempt time of
+  // each quest. A done or failed quest is never claimed again; a fresh skip is
+  // not retried, and a stale one is (the site may have changed since).
+  const JOURNAL_STATES = ['done', 'skipped', 'failed'];
+  const JOURNAL_TTL_MS = 12 * 60 * 60 * 1000;
+  function journalLoad() {
+    state.journal = new Map();
+    const key = accountKey('dqc-journal');
+    if (!key) return;
+    try {
+      const raw = JSON.parse(localStorage.getItem(key) || '{}');
+      if (!raw || typeof raw !== 'object') return;
+      for (const id of Object.keys(raw).slice(-SAVED_LIMIT)) {
+        const entry = raw[id];
+        if (!entry || JOURNAL_STATES.indexOf(entry.state) < 0) continue;
+        const at = Number(entry.at);
+        if (!Number.isFinite(at) || at <= 0) continue;
+        state.journal.set(id, { state: entry.state, at });
+      }
+    } catch (err) { /* a corrupt journal is not worth a broken panel */ }
+  }
+  function journalSave() {
+    const key = accountKey('dqc-journal');
+    if (!key) return;
+    const out = {};
+    for (const [id, entry] of state.journal) out[id] = { state: entry.state, at: entry.at };
+    try { localStorage.setItem(key, JSON.stringify(out)); } catch (err) { /* private mode */ }
+  }
+  function journalMark(id, stateName) {
+    if (!id || JOURNAL_STATES.indexOf(stateName) < 0) return;
+    state.journal.set(id, { state: stateName, at: Date.now() });
+    journalSave();
+  }
+  function journalFresh(entry) {
+    return Boolean(entry) && Date.now() - entry.at < JOURNAL_TTL_MS;
+  }
+  function journalNote() {
+    const live = new Set(state.quests.map((quest) => quest.id));
+    let done = 0, skipped = 0, failed = 0;
+    for (const [id, entry] of state.journal) {
+      if (!live.has(id)) continue;
+      if (entry.state === 'done') done += 1;
+      else if (entry.state === 'skipped' && journalFresh(entry)) skipped += 1;
+      else if (entry.state === 'failed') failed += 1;
+    }
+    const parts = [];
+    if (done) parts.push(done + ' done');
+    if (skipped) parts.push(skipped + ' skipped');
+    if (failed) parts.push(failed + ' failed');
+    return parts.length ? 'resumed ' + parts.join(', ') : '';
   }
   // Resolve the account before Start too: the checkbox can be used while the
   // panel is only being configured, and that choice still needs an owner.
@@ -46,6 +98,7 @@
     const next = resolveAccount(); if (next === state.account) return;
     state.selected.clear(); state.seen.clear(); state.chosen = false;
     if (state.account) state.optedOut.clear(); state.account = next;
+    blocked.clear();
     hydrateSaved(); coolDownLoad();
   }
   // The boxes must mean something before Start: checked means "drive this one".

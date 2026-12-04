@@ -77,6 +77,13 @@ const quests = new Map([
     config: { messages: { questName: 'Gone quest' }, taskConfigV2: { tasks: { PLAY_ON_DESKTOP: { target: 15, applications: [{ id: '888' }] } } } },
     userStatus: {}
   }],
+  // Unjoined but not part of the journal: the stale skip in the resume mode
+  // has to be retried, so it needs a quest the fresh skip is not using.
+  ['q-404b', {
+    id: 'q-404b',
+    config: { messages: { questName: 'Gone quest again' }, taskConfigV2: { tasks: { PLAY_ON_DESKTOP: { target: 15, applications: [{ id: '887' }] } } } },
+    userStatus: {}
+  }],
   ['q-act', {
     id: 'q-act',
     config: { messages: { questName: 'Join the activity' }, taskConfigV2: { tasks: { PLAY_ACTIVITY: { target: 100, applications: [{ id: '777' }] } } } },
@@ -182,6 +189,9 @@ const hangMode = process.argv.indexOf('--hang') >= 0;
 const stopMode = process.argv.indexOf('--stop') >= 0;
 // A POST already on the wire cannot be recalled; Stop must not send a second one.
 const inflightMode = process.argv.indexOf('--inflight') >= 0;
+// A reload with a journal on disk: done and failed are not redone, a fresh
+// skip is not retried, and a stale one is.
+const resumeMode = process.argv.indexOf('--resume') >= 0;
 let releaseHang = null;
 let hung = false;
 const questStore = useName
@@ -332,6 +342,19 @@ vm.createContext(context);
 store.set('dqc-opted-out:u1', JSON.stringify(['q-opt']));
 store.set('dqc-claimed:u1', JSON.stringify(['q-claimed']));
 store.set('dqc-claim-failed:u1', JSON.stringify(['q-claimfail-hist']));
+if (resumeMode) {
+  // The journal alone has to carry the outcome: the older lists are gone.
+  store.delete('dqc-claimed:u1');
+  store.delete('dqc-claim-failed:u1');
+  const now = Date.now();
+  store.set('dqc-journal:u1', JSON.stringify({
+    'q-claim': { state: 'done', at: now },
+    'q-claimed': { state: 'done', at: now },
+    'q-claimfail-hist': { state: 'failed', at: now },
+    'q-404': { state: 'skipped', at: now },
+    'q-404b': { state: 'skipped', at: now - 13 * 60 * 60 * 1000 }
+  }));
+}
 // An installation from the old version saved its pauses under one global key.
 store.set('dqc-paused', JSON.stringify(['q-legacy']));
 const bundle = fs.readFileSync(path.join(__dirname, '..', 'discord-quest-completer.js'), 'utf8');
@@ -388,6 +411,37 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     await new Promise((r) => setTimeout(r, 500));
     if (videoPosted() !== 1) failures.push('a stopped run posted the video again (' + videoPosted() + ')');
     finish('inflight', 'stop leaves an in-flight post alone');
+  }
+  if (resumeMode) {
+    press(start);
+    const sent = (needle) => calls.some((c) => String((c && c.url) || '').indexOf(needle) >= 0);
+    for (let i = 0; i < 30 && !sent('/quests/q-404b/enroll'); i += 1) await new Promise((r) => setTimeout(r, 100));
+    if (!sent('/quests/q-404b/enroll')) failures.push('a stale skip was not retried');
+    if (sent('/quests/q-404/enroll')) failures.push('a fresh skip was retried');
+    if (sent('/quests/q-claim/claim-reward')) failures.push('a done quest was claimed again');
+    if (sent('/quests/q-claimed/claim-reward')) failures.push('a saved done quest was claimed again');
+    if (sent('/quests/q-claimfail-hist/claim-reward')) failures.push('a failed quest was claimed again');
+    const count = panel && panel.querySelector('[data-count]');
+    const note = 'resumed 2 done, ';
+    if (!count || String(count.textContent || '').indexOf(note) < 0) {
+      failures.push('the panel does not show the journal note: ' + JSON.stringify({
+        count: count && count.textContent,
+        selected: window.__dqc.selected(),
+        lanes: window.__dqc.lanes(),
+        urls: calls.map((c) => String(c.url || '')).slice(-12)
+      }));
+    }
+    if (loggedNow().indexOf('resumed 2 done, 1 skipped, 1 failed') < 0) failures.push('the log does not show the journal note');
+    if (!/resumed 2 done, [12] skipped, [12] failed/.test(String(count && count.textContent || ''))) {
+      failures.push('the panel note lacks the skipped and failed counts');
+    }
+    const listNow = panel && panel.querySelector('[data-list]');
+    const skipped = listNow && listNow.children
+      ? listNow.children.find((card) => (card.html || '').indexOf('data-id="q-404"') >= 0)
+      : null;
+    if (!skipped || (skipped.html || '').indexOf('UNAVAILABLE') < 0) failures.push('a fresh skip was not left unavailable');
+    press(stop);
+    finish('resume', 'a journal survives a reload without redoing a quest');
   }
   if (stopMode) {
     press(start);
@@ -537,7 +591,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   await new Promise((r) => setTimeout(r, 200));
   const after = logBox ? logBox.textContent : '';
   if (after.indexOf('blocked until') < 0) failures.push('the diagnosis printed nothing about the block');
-  if (after.indexOf('17 quests') < 0) failures.push('the diagnosis miscounted the quests');
+  if (after.indexOf('18 quests') < 0) failures.push('the diagnosis miscounted the quests');
   // A quest discovered after Start is adopted by the next pulse, not the next paste.
   quests.set('q-late', {
     id: 'q-late',
