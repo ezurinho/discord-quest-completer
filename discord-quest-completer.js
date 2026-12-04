@@ -131,13 +131,13 @@
     pauseUntil = Math.max(pauseUntil, Date.now() + waitMs * factor);
     try { const key = accountKey('dqc-pause'); if (key) localStorage.setItem(key, String(pauseUntil)); } catch (err) { /* private mode */ }
   }
-  // Discord answers 429 in seconds (body or Retry-After header); above 120 is already ms.
+  // The headers are always seconds; only a legacy body field above 120 is ms.
   function retryAfterMs(err) {
     const body = (err && err.body) || {}, headers = (err && err.headers) || {};
     const raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter), header = Number(headers['retry-after'] !== undefined ? headers['retry-after'] : headers['x-ratelimit-reset-after']);
-    const wait = Number.isFinite(raw) && raw > 0 ? raw : header;
-    if (!Number.isFinite(wait) || wait <= 0) return 5000;
-    return wait > 120 ? wait : wait * 1000;
+    const bodyMs = Number.isFinite(raw) && raw > 0 ? (raw > 120 ? raw : raw * 1000) : 0;
+    const headerMs = Number.isFinite(header) && header > 0 ? Math.min(header * 1000, 3600000) : 0;
+    return Math.max(bodyMs, headerMs) || 5000;
   }
   // A scaled or coarse timer can fire early; the cooldown ends on the clock.
   async function waitCooldown() {
@@ -323,6 +323,7 @@
       const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject({ status: 0, message: 'request timed out' }), 12000); });
       try {
         req.resolve(await Promise.race([traffic.post({ url: req.url, body: req.body }), deadline])); clearTimeout(timer);
+        limits = 0; // a clean request means the site recovered; stop over-waiting
       } catch (err) {
         const transient = err && (err.status === 500 || err.status === 502 || err.status === 503 || err.status === 504);
         if (transient && !req.retried) {
