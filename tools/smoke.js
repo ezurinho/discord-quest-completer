@@ -190,6 +190,8 @@ const ratelimitMode = process.argv.indexOf('--ratelimit') >= 0;
 // A Retry-After of 300 is five minutes in seconds, not 300 ms: the countdown
 // must show minutes and nothing may be sent before it.
 const ratelimitLongMode = process.argv.indexOf('--ratelimit-long') >= 0;
+// A 300-second body retry_after is five minutes too: the body is seconds, not ms.
+const ratelimitLongBodyMode = process.argv.indexOf('--ratelimit-long-body') >= 0;
 // A post that never settles used to wedge the whole queue behind it.
 const hangMode = process.argv.indexOf('--hang') >= 0;
 const stopMode = process.argv.indexOf('--stop') >= 0;
@@ -239,6 +241,13 @@ const api = {
       return new Promise(() => {});
     }
     if (url.indexOf('/video-progress') >= 0 && !limited) {
+      if (ratelimitLongBodyMode) {
+        limited = true;
+        const bodyErr = new Error('rate limited');
+        bodyErr.status = 429;
+        bodyErr.body = { retry_after: 300, global: false };
+        throw bodyErr;
+      }
       if (ratelimitMode || ratelimitLongMode) {
         limited = true;
         const headerErr = new Error('rate limited');
@@ -249,7 +258,7 @@ const api = {
       limited = true;
       const err = new Error('rate limited');
       err.status = 429;
-      err.body = { retry_after: stopMode ? 80000 : retryMode ? 12000 : 1 };
+      err.body = { retry_after: stopMode ? 80 : retryMode ? 10 : 1 };
       throw err;
     }
     if (url.indexOf('/heartbeat') >= 0) {
@@ -507,6 +516,21 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     if (videoCalls() !== first) failures.push('the queue retried a five-minute cooldown');
     press(stop);
     finish('ratelimit-long', 'a five-minute Retry-After is seconds, not milliseconds');
+  }
+  if (ratelimitLongBodyMode) {
+    press(start);
+    const count = panel && panel.querySelector('[data-count]');
+    const videoCalls = () => calls.filter((c) => String((c && c.url) || '').indexOf('/video-progress') >= 0).length;
+    for (let i = 0; i < 40 && loggedNow().indexOf('rate limited') < 0; i += 1) await new Promise((r) => setTimeout(r, 100));
+    if (loggedNow().indexOf('rate limited: waiting 300.0s') < 0) failures.push('a 300-second retry_after body was not read as seconds');
+    const footer = () => String((count && count.textContent) || '');
+    for (let i = 0; i < 30 && !/rate limited, 5:00 left/.test(footer()); i += 1) await new Promise((r) => setTimeout(r, 100));
+    if (!/rate limited, 5:00 left/.test(footer())) failures.push('the footer does not show a five-minute countdown: ' + footer());
+    const first = videoCalls();
+    await new Promise((r) => setTimeout(r, 1500));
+    if (videoCalls() !== first) failures.push('the queue retried a five-minute body cooldown');
+    press(stop);
+    finish('ratelimit-long-body', 'a five-minute body retry_after is seconds too');
   }
   if (retryMode) {
     press(start);

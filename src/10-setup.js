@@ -109,8 +109,7 @@
   // A quest that answers 404 will answer 404 on every retry: remember it instead of
   // burning the queue. A 429 pauses every video, not just the one that hit it.
   const blocked = new Set();
-  let pauseUntil = 0;
-  let limits = 0;
+  let pauseUntil = 0, limits = 0;
   let enrollClosed = false;
   // The cooldown belongs to the account: a reload must not restart the limit,
   // and an account without one must not inherit the previous account's.
@@ -125,12 +124,13 @@
     pauseUntil = Math.max(pauseUntil, Date.now() + waitMs * factor);
     try { const key = accountKey('dqc-pause'); if (key) localStorage.setItem(key, String(pauseUntil)); } catch (err) { /* private mode */ }
   }
-  // The headers are always seconds; only a legacy body field above 120 is ms.
+  // Discord sends seconds in both the body and the headers; clamp to one hour.
   function retryAfterMs(err) {
     const body = (err && err.body) || {}, headers = (err && err.headers) || {};
     const raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter), header = Number(headers['retry-after'] !== undefined ? headers['retry-after'] : headers['x-ratelimit-reset-after']);
-    const bodyMs = Number.isFinite(raw) && raw > 0 ? (raw > 120 ? raw : raw * 1000) : 0;
-    return Math.max(bodyMs, Number.isFinite(header) && header > 0 ? Math.min(header * 1000, 3600000) : 0) || 5000;
+    const bodyMs = Number.isFinite(raw) && raw > 0 ? raw * 1000 : 0;
+    const headerMs = Number.isFinite(header) && header > 0 ? header * 1000 : 0;
+    return Math.min(Math.max(bodyMs, headerMs) || 5000, 3600000);
   }
   // A scaled or coarse timer can fire early; the cooldown ends on the clock.
   async function waitCooldown() {
