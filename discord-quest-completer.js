@@ -37,7 +37,9 @@
     try { localStorage.setItem(key, JSON.stringify(Array.from(ids).slice(-SAVED_LIMIT))); } catch (err) { /* private mode */ }
   }
   // One journal per account owns done/failed/skipped and keeps the 200 newest.
-  const JOURNAL_KEY = 'dqc-journal', JOURNAL_STATES = ['done', 'skipped', 'failed'], JOURNAL_TTL_MS = 12 * 60 * 60 * 1000;
+  const JOURNAL_KEY = 'dqc-journal';
+  const JOURNAL_STATES = ['done', 'skipped', 'failed'];
+  const JOURNAL_TTL_MS = 12 * 60 * 60 * 1000;
   const journalRecent = (list) => list.sort((a, b) => b[1].at - a[1].at).slice(0, SAVED_LIMIT);
   function journalLoad() {
     state.journal = new Map();
@@ -129,12 +131,17 @@
     pauseUntil = Math.max(pauseUntil, Date.now() + waitMs * factor);
     try { const key = accountKey('dqc-pause'); if (key) localStorage.setItem(key, String(pauseUntil)); } catch (err) { /* private mode */ }
   }
-  // Discord answers 429 in seconds; an older route can answer in milliseconds.
+  // Discord answers 429 in seconds (body or Retry-After header); above 120 is already ms.
   function retryAfterMs(err) {
-    const body = (err && err.body) || {};
-    const raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter);
-    if (!Number.isFinite(raw) || raw <= 0) return 5000;
-    return raw > 120 ? raw : raw * 1000;
+    const body = (err && err.body) || {}, headers = (err && err.headers) || {};
+    const raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter), header = Number(headers['retry-after'] !== undefined ? headers['retry-after'] : headers['x-ratelimit-reset-after']);
+    const wait = Number.isFinite(raw) && raw > 0 ? raw : header;
+    if (!Number.isFinite(wait) || wait <= 0) return 5000;
+    return wait > 120 ? wait : wait * 1000;
+  }
+  // A scaled or coarse timer can fire early; the cooldown ends on the clock.
+  async function waitCooldown() {
+    while (Date.now() < pauseUntil) await sleep(Math.max(16, Math.min(1000, pauseUntil - Date.now())));
   }
   function errorText(err) {
     if (!err) return 'unknown error';
@@ -156,8 +163,7 @@
     });
     return hit ? hit.exports : null;
   }
-  // Minified keys change between builds; the class name survives. Orion matches
-  // stores by `constructor.displayName` for the same reason.
+  // Minified keys change between builds; the class name survives.
   function byDisplayName(exports, name) {
     if (!exports) return null;
     return Object.keys(exports).map((key) => exports[key]).find((value) => {
@@ -197,9 +203,8 @@
       guildChanStore: pick(guilds, ['A', 'Z'], 'getAllGuilds')
     };
   }
-  // An expired quest answers 404 on every endpoint, so it never enters the list: one dead
-  // id used to become a card that logged "cannot join" and never moved. A completed quest
-  // keeps its place even past its expiry, because the reward is still claimable.
+  // An expired quest answers 404 on every endpoint, so it never enters the list; a
+  // completed quest keeps its place even past its expiry, because the reward is claimable.
   function isExpired(quest) {
     if (quest && quest.userStatus && quest.userStatus.completedAt) return false;
     const config = (quest && quest.config) || {};
@@ -225,10 +230,8 @@
     return list.reduce((sum, reward) => sum + (Number(reward && (reward.orbQuantity || reward.orb_quantity)) || 0), 0);
   }
 
-  // Discord returns this beside questEnrollmentBlockedUntil and its own client refuses to
-  // start anything while it is set. Enrolment being blocked stops new quests; access being
-  // suspended stops every task type, video included. Reading only the first hammered a
-  // suspended account with heartbeats it had already been told to stop sending.
+  // Enrolment being blocked stops new quests; access being suspended stops every task
+  // type, video included. Reading only the first hammered a suspended account.
   function suspendedUntil(store) {
     if (!store) return null;
     const raw = store.questAccessSuspendedUntil;
@@ -330,11 +333,11 @@
           continue;
         }
         if (err && err.status === 429) {
-          const waitMs = retryAfterMs(err);
-          coolDown(waitMs + 500);
+          const waitMs = retryAfterMs(err); coolDown(waitMs + 500);
           traffic.queue.unshift(req); clearTimeout(timer);
           log('rate limited: waiting ' + (waitMs / 1000).toFixed(1) + 's (strike ' + limits + ')', 'err');
-          await sleep(Math.max(0, pauseUntil - Date.now()));
+          render(); // the countdown has to be visible while the request waits
+          await waitCooldown();
         } else {
           req.reject(err); clearTimeout(timer);
         }
@@ -596,8 +599,7 @@
       '<div class="dqc-meta">' + (target ? value + ' / ' + target + ' s' + (pct ? ' · ' + pct + '%' : '') + (showEta ? ' ' + etaText(value, target) : '') : 'waiting for a task config') + (orbs ? ' · ' + orbs + ' Orbs' : '') + '</div></div>';
     return card;
   }
-  // Rebuilding an unchanged list every eight seconds steals the checkbox focus and jumps
-  // the scroll; a signature of what is already on screen decides whether to touch it.
+  // A signature of what is already on screen decides whether to touch the list.
   function signature() {
     return state.quests.map((quest) => {
       const task = taskOf(quest);
@@ -854,9 +856,8 @@
       if (Date.now() >= pauseUntil) {
         state.quests = allQuests(state.mods);
         const quest = nextVideoQuest();
-        if (quest) await videoTick(quest, taskOf(quest));
-      }
-      render();
+        render(); if (quest) await videoTick(quest, taskOf(quest));
+      } else { render(); }
       if (state.running) state.video = setTimeout(loop, VIDEO_MIN_MS + Math.random() * (VIDEO_MAX_MS - VIDEO_MIN_MS));
     };
     state.video = setTimeout(loop, 500);

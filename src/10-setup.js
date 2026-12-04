@@ -31,7 +31,9 @@
     try { localStorage.setItem(key, JSON.stringify(Array.from(ids).slice(-SAVED_LIMIT))); } catch (err) { /* private mode */ }
   }
   // One journal per account owns done/failed/skipped and keeps the 200 newest.
-  const JOURNAL_KEY = 'dqc-journal', JOURNAL_STATES = ['done', 'skipped', 'failed'], JOURNAL_TTL_MS = 12 * 60 * 60 * 1000;
+  const JOURNAL_KEY = 'dqc-journal';
+  const JOURNAL_STATES = ['done', 'skipped', 'failed'];
+  const JOURNAL_TTL_MS = 12 * 60 * 60 * 1000;
   const journalRecent = (list) => list.sort((a, b) => b[1].at - a[1].at).slice(0, SAVED_LIMIT);
   function journalLoad() {
     state.journal = new Map();
@@ -123,12 +125,17 @@
     pauseUntil = Math.max(pauseUntil, Date.now() + waitMs * factor);
     try { const key = accountKey('dqc-pause'); if (key) localStorage.setItem(key, String(pauseUntil)); } catch (err) { /* private mode */ }
   }
-  // Discord answers 429 in seconds; an older route can answer in milliseconds.
+  // Discord answers 429 in seconds (body or Retry-After header); above 120 is already ms.
   function retryAfterMs(err) {
-    const body = (err && err.body) || {};
-    const raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter);
-    if (!Number.isFinite(raw) || raw <= 0) return 5000;
-    return raw > 120 ? raw : raw * 1000;
+    const body = (err && err.body) || {}, headers = (err && err.headers) || {};
+    const raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter), header = Number(headers['retry-after'] !== undefined ? headers['retry-after'] : headers['x-ratelimit-reset-after']);
+    const wait = Number.isFinite(raw) && raw > 0 ? raw : header;
+    if (!Number.isFinite(wait) || wait <= 0) return 5000;
+    return wait > 120 ? wait : wait * 1000;
+  }
+  // A scaled or coarse timer can fire early; the cooldown ends on the clock.
+  async function waitCooldown() {
+    while (Date.now() < pauseUntil) await sleep(Math.max(16, Math.min(1000, pauseUntil - Date.now())));
   }
   function errorText(err) {
     if (!err) return 'unknown error';
