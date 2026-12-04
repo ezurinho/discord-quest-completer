@@ -117,6 +117,7 @@
   let pauseUntil = 0, limits = 0, enrollClosed = false;
   // The deadline, its strikes and the key have one owner: callers only ask here.
   function coolDownLeft() { return Math.max(0, pauseUntil - Date.now()); }
+  function coolDownStrike() { return limits; }
   function coolDownRead() {
     const key = accountKey('dqc-pause'), raw = key ? localStorage.getItem(key) : null;
     let saved = null; try { saved = raw ? JSON.parse(raw) : null; } catch (err) { saved = raw ? Number(raw) : null; }
@@ -629,7 +630,7 @@
     const suspended = suspendedUntil(state.mods && state.mods.questStore);
     count.textContent = done + ' / ' + state.quests.length + ' claimed'
       + (orbs ? ' · ' + orbs + ' Orbs' : '')
-      + (wait ? ' · rate limited, ' + mmss + ' left' : '')
+      + (wait ? ' · rate limited, ' + mmss + ' left' + (coolDownStrike() ? ' · strike ' + coolDownStrike() : '') : '')
       + (suspended ? ' · QUEST ACCESS SUSPENDED' : '')
       + (journalNote() ? ' · ' + journalNote() : '');
     const laneBox = state.ui.querySelector('[data-lanes]');
@@ -1172,7 +1173,6 @@
     const blockedUntil = mods.questStore && mods.questStore.questEnrollmentBlockedUntil;
     enrollClosed = Boolean(blockedUntil && new Date(blockedUntil).getTime() > Date.now());
     if (enrollClosed) log('Discord blocked enrolment until ' + new Date(blockedUntil).toLocaleString() + ' · driving joined quests only', 'err');
-    // El enrolamiento es fire-and-forget: la tienda recoge el resultado.
     chooseDefaults();
     for (const quest of state.quests) {
       if (quest.userStatus && quest.userStatus.completedAt) {

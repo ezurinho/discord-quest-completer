@@ -31,7 +31,7 @@ function grab(name) {
   throw new Error('unbalanced ' + name);
 }
 
-const block = ['coolDownRead', 'coolDownSave', 'coolDownClear', 'coolDown', 'coolDownLeft']
+const block = ['coolDownRead', 'coolDownSave', 'coolDownClear', 'coolDown', 'coolDownLeft', 'coolDownStrike']
   .map(grab)
   .join('\n');
 
@@ -67,6 +67,7 @@ const KEY = 'dqc-pause:u1';
   context.coolDownRead();
   assert.ok(context.pauseUntil > Date.now(), 'the saved deadline is restored');
   assert.equal(context.limits, 1, 'and its strike count');
+  assert.equal(context.coolDownStrike(), 1, 'the owner reports the strike');
 }
 
 // El formato viejo (solo el numero) se sigue leyendo: nadie queda sin espera.
@@ -96,6 +97,14 @@ const KEY = 'dqc-pause:u1';
   assert.equal(context.pauseUntil, 0);
   assert.equal(context.limits, 0);
   assert.equal(store.has(KEY), false, 'a clean request clears the saved cooldown');
+}
+
+// Un plazo guardado con dos strikes los expone por el mismo dueno del plazo.
+{
+  const { context, store } = sandbox();
+  store.set(KEY, JSON.stringify({ until: Date.now() + 60000, strikes: 2 }));
+  context.coolDownRead();
+  assert.equal(context.coolDownStrike(), 2, 'two saved strikes are readable');
 }
 
 // Los strikes persisten y escalan el proximo plazo: el limite no vuelve a uno.
@@ -139,4 +148,4 @@ const KEY = 'dqc-pause:u1';
   assert.equal(store.has(KEY), false, 'the same guard clears an expired window');
 }
 
-console.log('cooldown: 7/7 checks passed');
+console.log('cooldown: 8/8 checks passed');

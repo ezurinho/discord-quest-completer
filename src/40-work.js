@@ -93,7 +93,7 @@
     const suspended = suspendedUntil(state.mods && state.mods.questStore);
     count.textContent = done + ' / ' + state.quests.length + ' claimed'
       + (orbs ? ' · ' + orbs + ' Orbs' : '')
-      + (wait ? ' · rate limited, ' + mmss + ' left' : '')
+      + (wait ? ' · rate limited, ' + mmss + ' left' + (coolDownStrike() ? ' · strike ' + coolDownStrike() : '') : '')
       + (suspended ? ' · QUEST ACCESS SUSPENDED' : '')
       + (journalNote() ? ' · ' + journalNote() : '');
     const laneBox = state.ui.querySelector('[data-lanes]');
