@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.31 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.32 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.31';
+  const VERSION = '4.3.32';
   // Un jugador real postea cada 7-9.5 s; 5 s cada 900 ms era cinco veces mas rapido.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -49,7 +49,10 @@
     for (const [base, stateName] of [['dqc-claimed', 'done'], ['dqc-claim-failed', 'failed']]) {
       const legacy = accountKey(base), ids = loadIds(legacy); if (!ids.size) continue;
       imported = true;
-      ids.forEach((id) => state.journal.set(id, { state: stateName, at: Date.now() }));
+      // Una lista vieja no puede pisar un resultado mas nuevo del journal.
+      ids.forEach((id) => {
+        if (!state.journal.has(id)) state.journal.set(id, { state: stateName, at: Date.now() });
+      });
       saveIds(legacy, new Set());
     }
     if (imported) journalSave();

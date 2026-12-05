@@ -123,6 +123,17 @@ ok('the old done/failed lists are imported once and retired', () => {
   assert.equal(JSON.parse(store.get('dqc-claimed')).length, 0, 'a second load imports nothing');
 });
 
+ok('a legacy list does not overwrite a newer journal entry', () => {
+  const { store, state, api } = sandbox();
+  const now = Date.now();
+  store.set('dqc-journal', JSON.stringify({ a: { state: 'skipped', at: now } }));
+  store.set('dqc-claimed', JSON.stringify(['a']));
+  api.journalLoad();
+  assert.equal(state.journal.get('a').state, 'skipped', 'the journal keeps the newer state');
+  assert.equal(JSON.parse(store.get('dqc-journal')).a.state, 'skipped');
+});
+
+
 ok('a new outcome is written once, not to a second list', () => {
   const { store, state, api } = sandbox();
   store.set('dqc-claimed', JSON.stringify(['old']));
