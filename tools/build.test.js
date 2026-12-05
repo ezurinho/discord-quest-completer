@@ -2,7 +2,8 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
+const BUDGET = require('./budget');
 
 // The check mode is the one CI runs; this exercises the other half of the tool:
 // `npm run build` must actually rewrite a stale artifact, not just report it.
@@ -12,12 +13,18 @@ try {
   fs.mkdirSync(path.join(temp, 'tools'), { recursive: true });
   fs.cpSync(path.join(root, 'src'), path.join(temp, 'src'), { recursive: true });
   fs.copyFileSync(path.join(__dirname, 'build.js'), path.join(temp, 'tools', 'build.js'));
+  fs.copyFileSync(path.join(__dirname, 'budget.js'), path.join(temp, 'tools', 'budget.js'));
   fs.writeFileSync(path.join(temp, 'discord-quest-completer.js'), 'stale\n');
-  const output = execFileSync(process.execPath, [path.join(temp, 'tools', 'build.js')], { encoding: 'utf8' });
+  const run = spawnSync(process.execPath, [path.join(temp, 'tools', 'build.js')], { encoding: 'utf8' });
+  if (run.status !== 0) throw new Error(run.stderr || run.stdout);
+  const output = run.stdout;
   const expectedLines = fs.readFileSync(path.join(root, 'discord-quest-completer.js'), 'utf8').split('\n').length - 1;
-  const left = 1300 - expectedLines;
+  const left = BUDGET - expectedLines;
   if (!output.includes(' lines, ' + left + ' left')) {
     throw new Error('build did not report the remaining budget: ' + output.trim());
+  }
+  if (!run.stderr.includes('only ' + left + ' lines left')) {
+    throw new Error('build did not warn about the thinning budget: ' + run.stderr.trim());
   }
   const written = fs.readFileSync(path.join(temp, 'discord-quest-completer.js'), 'utf8');
   const expected = fs.readFileSync(path.join(root, 'discord-quest-completer.js'), 'utf8');

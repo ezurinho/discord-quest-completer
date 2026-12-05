@@ -17,7 +17,7 @@ const fragments = [
   '50-lanes.js'
 ];
 
-const BUDGET = 1300;
+const BUDGET = require('./budget');
 const built = fragments.map((name) => fs.readFileSync(path.join(src, name), 'utf8')).join('');
 const lines = built.split('\n').length - 1;
 const left = BUDGET - lines;
@@ -44,5 +44,6 @@ if (process.argv.includes('--check')) {
 } else {
   fs.writeFileSync(artifact, built);
   console.log('build: wrote discord-quest-completer.js ' + budget);
-  if (left < 50) console.warn('build: only ' + left + ' lines left before the ' + BUDGET + '-line wall');
 }
+// La advertencia vale en los dos modos: `--check` tambien tiene que avisar.
+if (left < 50) console.warn('build: only ' + left + ' lines left before the ' + BUDGET + '-line wall');
