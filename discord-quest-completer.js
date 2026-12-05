@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.26 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.27 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.26';
+  const VERSION = '4.3.27';
   // Un jugador real postea cada 7-9.5 s; 5 s cada 900 ms era cinco veces mas rapido.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -363,8 +363,7 @@
     '.dqc-btn:disabled{opacity:.45;cursor:default;filter:grayscale(.3)}',
     '#dqc-start{background:#fff;color:#2a2c33}',
     '#dqc-stop{background:rgba(0,0,0,.22);color:#fff}',
-    '#dqc-hide{background:transparent;color:rgba(255,255,255,.8);padding:6px 6px}',
-    '#dqc-copy{background:transparent;color:rgba(255,255,255,.8);padding:6px 6px}',
+    '#dqc-hide,#dqc-copy{background:transparent;color:rgba(255,255,255,.8);padding:6px 6px}',
     '#dqc-body{padding:10px 10px 4px;max-height:340px;overflow:auto}',
     '.dqc-pick{accent-color:#5865f2;margin:2px 0 0;cursor:pointer}',
     '.dqc-pick:disabled{cursor:not-allowed;opacity:.35}',
@@ -437,13 +436,15 @@
     return ['quest journal: ' + rows.length + ' entries'].concat(rows).join('\n');
   }
 
-  function copyJournal() {
+  async function copyJournal() {
     const text = journalText();
-    const rows = text.split('\n').length - 1;
+    const rows = Math.min(state.journal.size, SAVED_LIMIT);
     let copied = false;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text);
+        // writeText devuelve una promesa: sin await se registraba "copiado"
+        // aunque el portapapeles dijera que no.
+        await navigator.clipboard.writeText(text);
         copied = true;
       }
     } catch (err) { copied = false; }
