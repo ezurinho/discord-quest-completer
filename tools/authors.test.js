@@ -37,6 +37,9 @@ function commit(cwd, message, env) {
   const dependabot = record('dependabot[bot]',
     '49699333+dependabot[bot]@users.noreply.github.com',
     'GitHub', 'noreply@github.com', 'Bump c8 from 10.1.3 to 12.0.0');
+  // The suite also runs on a pull request, where GitHub already sets the ref.
+  const real = process.env.GITHUB_BASE_REF;
+  delete process.env.GITHUB_BASE_REF;
   assert.ok(inspectLog(dependabot).length, 'a bot commit fails the default branch');
   process.env.GITHUB_BASE_REF = 'main';
   try {
@@ -45,7 +48,8 @@ function commit(cwd, message, env) {
       'GitHub', 'noreply@github.com', 'A change');
     assert.ok(inspectLog(person).length, 'a person still may not');
   } finally {
-    delete process.env.GITHUB_BASE_REF;
+    if (real === undefined) delete process.env.GITHUB_BASE_REF;
+    else process.env.GITHUB_BASE_REF = real;
   }
 })();
 
