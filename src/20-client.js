@@ -1,5 +1,6 @@
+
   // ---- client internals -------------------------------------------------
-  The mangled export keys (A, Bo, h, Ay) change between Discord builds, so each module is found by a method that cannot be anything else, and the key is read from the object that actually has it.
+  // The mangled export keys (A, Bo, h, Ay) change between Discord builds, so each module is found by a method that cannot be anything else, and the key is read from the object that actually has it.
   function findModule(predicate) {
     const chunk = window.webpackChunkdiscord_app;
     if (!chunk) return null;
