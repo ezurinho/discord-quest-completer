@@ -19,6 +19,9 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
+      # El tag puede apuntar a un artifact viejo: la misma puerta que CI
+      # (`build.js --check` + invariants) corre antes de subirlo.
+      - run: npm run check
       - name: Attach the paste-in script
         env:
           GH_TOKEN: ${{ github.token }}
