@@ -420,6 +420,14 @@ const earlySaved = JSON.parse(store.get('dqc-opted-out:u1') || '[]');
 if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was not saved');
 
 (async () => {
+  // El boton Copy tiene que reportar el journal tambien cuando el portapapeles
+  // no existe (el caso del harness): se prueba el camino de respaldo.
+  if (copyBtn && copyBtn.handlers.click) {
+    copyBtn.handlers.click[0]();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    if (loggedNow().indexOf('journal') < 0) failures.push('Copy did not report the journal');
+  }
+
   if (suspendedMode) {
     press(start);
     await new Promise((r) => setTimeout(r, 700));
