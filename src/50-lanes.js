@@ -1,8 +1,4 @@
-  // ---- lanes -----------------------------------------------------------
-  // Two lanes, the way the client itself splits these tasks. Video is a single cadence for
-  // the whole account and stays at one: five parallel loops are five times the request rate
-  // against the same bucket, which is what earns a 34-minute 429. Game is bounded by how
-  // many stand-ins are alive at once, because the client schedules a heartbeat per process.
+  // ---- lanes ----------------------------------------------------------- Two lanes, the way the client itself splits these tasks. Video is a single cadence for the whole account and stays at one: five parallel loops are five times the request rate against the same bucket, which is what earns a 34-minute 429. Game is bounded by how many stand-ins are alive at once, because the client schedules a heartbeat per process.
   const activeGames = new Set();
   const gameApp = new Map();
   const paused = new Set();
@@ -30,8 +26,7 @@
     loadIds(key).forEach((id) => paused.add(id));
   }
   function pausedSave() { saveIds(accountKey('dqc-paused'), paused); }
-  // Pausing one quest is not stopping the run: the other lane keeps its cadence and the
-  // game lane backfills the freed slot with the next quest in the queue.
+  // Pausing one quest is not stopping the run: the other lane keeps its cadence and the game lane backfills the freed slot with the next quest in the queue.
   function togglePause(id) {
     const quest = state.quests.find((q) => q.id === id);
     if (!quest) return;
@@ -54,8 +49,7 @@
     gameApp.delete(id);
     activeGames.delete(id);
     if (!appId || !mods) return;
-    // Two quests can name the same application; the process stays while another quest on
-    // this lane still wants it.
+    // Two quests can name the same application; the process stays while another quest on this lane still wants it.
     if (Array.from(gameApp.values()).indexOf(appId) >= 0) return;
     const game = standIns.get(appId);
     if (!game) return;

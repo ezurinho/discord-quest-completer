@@ -62,9 +62,8 @@ for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);
 }
 // One feature must not grow the paste file: the journal replaced the separate
-// done/failed lists instead of adding a second copy. The journal copy button
-// earned +28 lines, so the bound is 1,340 (still one readable paste).
-if (lines.length > 1340) failures.push('grew past 1340 lines: keep it pasteable and readable');
+// done/failed lists instead of adding a second copy, and this stays at 1,300.
+if (lines.length > 1300) failures.push('grew past 1300 lines: keep it pasteable and readable');
 
 try {
   execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
