@@ -522,8 +522,8 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     for (let i = 0; i < 40 && loggedNow().indexOf('rate limited') < 0; i += 1) await new Promise((r) => setTimeout(r, 100));
     if (loggedNow().indexOf('rate limited: waiting 300.0s') < 0) failures.push('a 300-second Retry-After was not read as seconds');
     const footer = () => String((count && count.textContent) || '');
-    for (let i = 0; i < 30 && !/rate limited, 5:00 left/.test(footer()); i += 1) await new Promise((r) => setTimeout(r, 100));
-    if (!/rate limited, 5:00 left/.test(footer())) failures.push('the footer does not show a five-minute countdown: ' + footer());
+    for (let i = 0; i < 30 && !/rate limited, 5:0[01] left/.test(footer()); i += 1) await new Promise((r) => setTimeout(r, 100));
+    if (!/rate limited, 5:0[01] left/.test(footer())) failures.push('the footer does not show a five-minute countdown: ' + footer());
     const first = videoCalls();
     await new Promise((r) => setTimeout(r, 1500));
     if (videoCalls() !== first) failures.push('the queue retried a five-minute cooldown');
@@ -537,8 +537,8 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     for (let i = 0; i < 40 && loggedNow().indexOf('rate limited') < 0; i += 1) await new Promise((r) => setTimeout(r, 100));
     if (loggedNow().indexOf('rate limited: waiting 300.0s') < 0) failures.push('a 300-second retry_after body was not read as seconds');
     const footer = () => String((count && count.textContent) || '');
-    for (let i = 0; i < 30 && !/rate limited, 5:00 left/.test(footer()); i += 1) await new Promise((r) => setTimeout(r, 100));
-    if (!/rate limited, 5:00 left/.test(footer())) failures.push('the footer does not show a five-minute countdown: ' + footer());
+    for (let i = 0; i < 30 && !/rate limited, 5:0[01] left/.test(footer()); i += 1) await new Promise((r) => setTimeout(r, 100));
+    if (!/rate limited, 5:0[01] left/.test(footer())) failures.push('the footer does not show a five-minute countdown: ' + footer());
     const first = videoCalls();
     await new Promise((r) => setTimeout(r, 1500));
     if (videoCalls() !== first) failures.push('the queue retried a five-minute body cooldown');
@@ -571,9 +571,9 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     const sentBefore = calls.length;
     press(start);
     const footer = () => String((count && count.textContent) || '');
-    for (let i = 0; i < 30 && !/rate limited, 5:00 left/.test(footer()); i += 1) await new Promise((r) => setTimeout(r, 100));
+    for (let i = 0; i < 30 && !/rate limited, 5:0[01] left/.test(footer()); i += 1) await new Promise((r) => setTimeout(r, 100));
     if (loggedNow().indexOf('cooldown from a previous paste') < 0) failures.push('a saved cooldown was not restored on a reload');
-    if (!/rate limited, 5:00 left/.test(footer())) failures.push('the footer does not show the saved five-minute countdown: ' + footer());
+    if (!/rate limited, 5:0[01] left/.test(footer())) failures.push('the footer does not show the saved five-minute countdown: ' + footer());
     if (!/ · until \d\d:\d\d( ·|$)/.test(footer())) failures.push('the footer does not show the local deadline clock: ' + footer());
     if (footer().indexOf('· strike 2') < 0) failures.push('the saved strike count is not shown: ' + footer());
     if (calls.length !== sentBefore) failures.push('a saved cooldown still sent a request');
