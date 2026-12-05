@@ -24,6 +24,7 @@ function sameOwner(name, email) {
 // commit, so a body cannot hide a co-author from the scan.
 function inspectLog(text) {
   const failures = [];
+  const proposal = isProposal();
   for (const record of String(text || '').split(RECORD)) {
     const clean = record.replace(/^\n+/, '');
     if (!clean) continue;
@@ -33,7 +34,6 @@ function inspectLog(text) {
     const committer = fields[2] || '';
     const committerEmail = fields[3] || '';
     const body = fields.slice(4).join(FIELD);
-    const proposal = isProposal();
     if (!sameOwner(author, authorEmail)
       && !(proposal && isAutomation(author, authorEmail))) {
       failures.push('a commit author is not ' + OWNER + ': ' + author + ' <' + authorEmail + '>');
