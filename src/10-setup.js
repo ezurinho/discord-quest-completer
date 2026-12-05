@@ -1,5 +1,5 @@
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.26';
+  const VERSION = '4.3.27';
   // Un jugador real postea cada 7-9.5 s; 5 s cada 900 ms era cinco veces mas rapido.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;

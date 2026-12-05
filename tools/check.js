@@ -63,7 +63,7 @@ for (const [name, needle] of invariants) {
 }
 // One feature must not grow the paste file: the journal replaced the separate
 // done/failed lists instead of adding a second copy. The journal copy button
-// earned +20 lines, so the bound is 1,320 (still one readable paste).
+// earned +28 lines, so the bound is 1,340 (still one readable paste).
 if (lines.length > 1340) failures.push('grew past 1340 lines: keep it pasteable and readable');
 
 try {
