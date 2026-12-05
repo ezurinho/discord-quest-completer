@@ -75,8 +75,7 @@
     box.scrollTop = box.scrollHeight;
   }
 
-  // Un journal por cuenta guarda done/skipped/failed y conserva los 200 mas
-  // recientes; copiarlo es lo que hace util el panel cuando algo falla.
+  // Un journal por cuenta guarda done/skipped/failed y conserva los 200 mas recientes; copiarlo es lo que hace util el panel cuando algo falla.
   function journalText() {
     const rows = Array.from(state.journal.entries())
       .sort((a, b) => b[1].at - a[1].at)
@@ -169,8 +168,7 @@
     return panel;
   }
 
-  // Hiding used to leave a re-paste as the only way back. A small chip in the corner
-  // brings the same panel back, so there is still exactly one copy running.
+  // Hiding used to leave a re-paste as the only way back. A small chip in the corner brings the same panel back, so there is still exactly one copy running.
   function bubble() {
     if (document.getElementById('dqc-bubble')) return;
     const chip = document.createElement('button');

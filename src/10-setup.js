@@ -1,14 +1,11 @@
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.27';
+  const VERSION = '4.3.28';
   // Un jugador real postea cada 7-9.5 s; 5 s cada 900 ms era cinco veces mas rapido.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
-  // Progress may never outrun the clock. A store that lags a climbing `sent` is how a
-  // timestamp ends up ahead of the player it claims to be, which is what the endpoint
-  // answers with "not accepting progress".
+  // Progress may never outrun the clock. A store that lags a climbing `sent` is how a timestamp ends up ahead of the player it claims to be, which is what the endpoint answers with "not accepting progress".
   const VIDEO_SLACK_S = 3;
-  // Pasted twice? The old panel goes, not a second one: two copies would double
-  // every progress request and its timers (two video loops, two queues).
+  // Pasted twice? The old panel goes, not a second one: two copies would double every progress request and its timers (two video loops, two queues).
   const previous = document.getElementById('dqc-panel');
   if (previous) previous.remove();
   if (typeof window.__dqcStop === 'function') {
@@ -72,8 +69,7 @@
     const parts = JOURNAL_STATES.filter((name) => counts[name]).map((name) => counts[name] + ' ' + name);
     return parts.length ? 'resumed ' + parts.join(', ') : '';
   }
-  // Resolve the account before Start too: the checkbox can be used while the
-  // panel is only being configured, and that choice still needs an owner.
+  // Resolve the account before Start too: the checkbox can be used while the panel is only being configured, and that choice still needs an owner.
   function resolveAccount() {
     try {
       const mods = state.mods || modules();
