@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const BUDGET = require('./budget');
 
 const root = path.join(__dirname, '..');
 const file = path.join(root, 'discord-quest-completer.js');
@@ -63,7 +64,7 @@ for (const [name, needle] of invariants) {
 }
 // One feature must not grow the paste file: the journal replaced the separate
 // done/failed lists instead of adding a second copy, and this stays at 1,300.
-if (lines.length > 1300) failures.push('grew past 1300 lines: keep it pasteable and readable');
+if (lines.length > BUDGET) failures.push('grew past ' + BUDGET + ' lines: keep it pasteable and readable');
 
 try {
   execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });
