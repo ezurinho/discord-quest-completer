@@ -39,7 +39,8 @@ function inspectLog(text) {
       failures.push('a commit author is not ' + OWNER + ': ' + author + ' <' + authorEmail + '>');
     }
     if (!sameOwner(committer, committerEmail)
-      && !(proposal && isAutomation(committer, committerEmail))) {
+      && !(proposal && isAutomation(committer, committerEmail))
+      && !isGitHub(committer, committerEmail)) {
       failures.push('a commit committer is not ' + OWNER + ': ' + committer + ' <' + committerEmail + '>');
     }
     for (const line of body.split('\n')) {
@@ -74,8 +75,16 @@ const AUTOMATION = new Set([
   'github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>'
 ]);
 
+// GitHub commits a web edit, and the dependency bot's pull-request commit,
+// as the platform: it is a committer, never a contributor.
+const GITHUB_COMMITTER = 'github <noreply@github.com>';
+
 function isAutomation(name, email) {
   return AUTOMATION.has(`${name} <${email}>`.toLowerCase());
+}
+
+function isGitHub(name, email) {
+  return `${name} <${email}>`.trim().toLowerCase() === GITHUB_COMMITTER;
 }
 
 // GitHub sets GITHUB_BASE_REF on a pull request: a dependency bot may open
@@ -85,5 +94,6 @@ function isProposal() {
 }
 
 module.exports = {
-  OWNER, OWNER_EMAILS, AUTOMATION, inspectLog, gitLog, isAutomation, isProposal
+  OWNER, OWNER_EMAILS, AUTOMATION, inspectLog, gitLog, isAutomation,
+  isGitHub, isProposal
 };
