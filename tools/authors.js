@@ -33,10 +33,13 @@ function inspectLog(text) {
     const committer = fields[2] || '';
     const committerEmail = fields[3] || '';
     const body = fields.slice(4).join(FIELD);
-    if (!sameOwner(author, authorEmail)) {
+    const proposal = isProposal();
+    if (!sameOwner(author, authorEmail)
+      && !(proposal && isAutomation(author, authorEmail))) {
       failures.push('a commit author is not ' + OWNER + ': ' + author + ' <' + authorEmail + '>');
     }
-    if (!sameOwner(committer, committerEmail)) {
+    if (!sameOwner(committer, committerEmail)
+      && !(proposal && isAutomation(committer, committerEmail))) {
       failures.push('a commit committer is not ' + OWNER + ': ' + committer + ' <' + committerEmail + '>');
     }
     for (const line of body.split('\n')) {
@@ -54,30 +57,33 @@ function inspectLog(text) {
 
 const { execFileSync } = require('node:child_process');
 
-// The page shows the base branch of a pull request, not the proposal: a
-// dependency bot's commit must not fail a gate over history the page never
-// lists. GitHub sets GITHUB_BASE_REF for a pull_request, and the workflow
-// checks out with the base branch, so `origin/<base>` is here.
-function historyRef(cwd) {
-  const base = String(process.env.GITHUB_BASE_REF || '').trim();
-  if (!base) return '';
-  const remote = `origin/${base}`;
-  try {
-    execFileSync('git', ['rev-parse', '--verify', '--quiet', remote],
-      { cwd, stdio: 'ignore' });
-  } catch {
-    return '';
-  }
-  return remote;
-}
-
-function gitLog(cwd, ref = historyRef(cwd)) {
+function gitLog(cwd) {
   return execFileSync(
     'git',
-    // The shipped history, not someone's unmerged proposal branch.
-    ['log', ...(ref ? [ref] : []), '--format=%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e'],
+    // The branch under test, not someone's unmerged proposal branches.
+    ['log', '--format=%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e'],
     { cwd, encoding: 'utf8', stdio: 'pipe' }
   );
 }
 
-module.exports = { OWNER, OWNER_EMAILS, inspectLog, historyRef, gitLog };
+// The dependency bots: GitHub signs their pull-request commits with a `[bot]`
+// account and its noreply address.
+const AUTOMATION = new Set([
+  'dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>',
+  'renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>',
+  'github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>'
+]);
+
+function isAutomation(name, email) {
+  return AUTOMATION.has(`${name} <${email}>`.toLowerCase());
+}
+
+// GitHub sets GITHUB_BASE_REF on a pull request: a dependency bot may open
+// one, a person still may not. The default branch keeps the strict rule.
+function isProposal() {
+  return Boolean(String(process.env.GITHUB_BASE_REF || '').trim());
+}
+
+module.exports = {
+  OWNER, OWNER_EMAILS, AUTOMATION, inspectLog, gitLog, isAutomation, isProposal
+};
