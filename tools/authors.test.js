@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { OWNER, inspectLog, gitLog, isAutomation, isProposal } = require('./authors');
+const { OWNER, inspectLog, gitLog } = require('./authors');
 
 // The owner passes. A fake author, a fake co-author and an AI footer are the
 // three ways a stranger reaches the public contributors list; each one has to
@@ -29,15 +29,21 @@ function commit(cwd, message, env) {
   });
 }
 
-// A dependency bot may open a pull request; a person still may not.
+// A dependency bot may open a pull request; a person still may not. The
+// commit shape is the one GitHub writes: the bot author, GitHub the committer.
 (() => {
-  const bot = ['dependabot[bot]', '49699333+dependabot[bot]@users.noreply.github.com'];
-  assert.ok(isAutomation(...bot), 'the bot is a known automation identity');
-  assert.ok(!isAutomation(fake.GIT_AUTHOR_NAME, fake.GIT_AUTHOR_EMAIL));
-  assert.ok(!isProposal(), 'a local run is not a proposal');
+  const record = (author, address, committer, committerEmail, body) =>
+    `${author}\x1f${address}\x1f${committer}\x1f${committerEmail}\x1f${body}\x1e`;
+  const dependabot = record('dependabot[bot]',
+    '49699333+dependabot[bot]@users.noreply.github.com',
+    'GitHub', 'noreply@github.com', 'Bump c8 from 10.1.3 to 12.0.0');
+  assert.ok(inspectLog(dependabot).length, 'a bot commit fails the default branch');
   process.env.GITHUB_BASE_REF = 'main';
   try {
-    assert.ok(isProposal(), 'a pull request is a proposal');
+    assert.deepEqual(inspectLog(dependabot), [], 'a bot may open a pull request');
+    const person = record('Someone', 'someone@example.com',
+      'GitHub', 'noreply@github.com', 'A change');
+    assert.ok(inspectLog(person).length, 'a person still may not');
   } finally {
     delete process.env.GITHUB_BASE_REF;
   }
