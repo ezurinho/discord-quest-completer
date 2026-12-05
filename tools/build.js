@@ -17,8 +17,12 @@ const fragments = [
   '50-lanes.js'
 ];
 
+const BUDGET = 1300;
 const built = fragments.map((name) => fs.readFileSync(path.join(src, name), 'utf8')).join('');
 const lines = built.split('\n').length - 1;
+const left = BUDGET - lines;
+// La pared es 1,300 lineas: sin este aviso se descubre cuando el build falla.
+const budget = `(${lines} lines, ${left} left)`;
 
 if (process.argv.includes('--check')) {
   const current = fs.readFileSync(artifact, 'utf8');
@@ -36,8 +40,9 @@ if (process.argv.includes('--check')) {
     console.error('build: src/README.md fragments do not match: ' + (missing.join(', ') || '-') + ' missing, ' + (extra.join(', ') || '-') + ' extra');
     process.exit(1);
   }
-  console.log('build: artifact in sync (' + lines + ' lines)');
+  console.log('build: artifact in sync ' + budget);
 } else {
   fs.writeFileSync(artifact, built);
-  console.log('build: wrote discord-quest-completer.js (' + lines + ' lines)');
+  console.log('build: wrote discord-quest-completer.js ' + budget);
+  if (left < 50) console.warn('build: only ' + left + ' lines left before the ' + BUDGET + '-line wall');
 }

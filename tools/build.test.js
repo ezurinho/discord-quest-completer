@@ -13,7 +13,12 @@ try {
   fs.cpSync(path.join(root, 'src'), path.join(temp, 'src'), { recursive: true });
   fs.copyFileSync(path.join(__dirname, 'build.js'), path.join(temp, 'tools', 'build.js'));
   fs.writeFileSync(path.join(temp, 'discord-quest-completer.js'), 'stale\n');
-  execFileSync(process.execPath, [path.join(temp, 'tools', 'build.js')], { stdio: 'pipe' });
+  const output = execFileSync(process.execPath, [path.join(temp, 'tools', 'build.js')], { encoding: 'utf8' });
+  const expectedLines = fs.readFileSync(path.join(root, 'discord-quest-completer.js'), 'utf8').split('\n').length - 1;
+  const left = 1300 - expectedLines;
+  if (!output.includes(' lines, ' + left + ' left')) {
+    throw new Error('build did not report the remaining budget: ' + output.trim());
+  }
   const written = fs.readFileSync(path.join(temp, 'discord-quest-completer.js'), 'utf8');
   const expected = fs.readFileSync(path.join(root, 'discord-quest-completer.js'), 'utf8');
   if (written !== expected) throw new Error('build did not rewrite the artifact');
