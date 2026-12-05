@@ -29,29 +29,27 @@ function commit(cwd, message, env) {
   });
 }
 
-// A proposal branch is not the shipped history: the base branch is.
+// A dependency bot may open a pull request; a person still may not. The
+// commit shape is the one GitHub writes: the bot author, GitHub the committer.
 (() => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'authors-'));
-  const git = (...args) => execFileSync('git', ['-C', dir, ...args], { stdio: 'pipe' });
+  const record = (author, address, committer, committerEmail, body) =>
+    `${author}\x1f${address}\x1f${committer}\x1f${committerEmail}\x1f${body}\x1e`;
+  const dependabot = record('dependabot[bot]',
+    '49699333+dependabot[bot]@users.noreply.github.com',
+    'GitHub', 'noreply@github.com', 'Bump c8 from 10.1.3 to 12.0.0');
+  // The suite also runs on a pull request, where GitHub already sets the ref.
+  const real = process.env.GITHUB_BASE_REF;
+  delete process.env.GITHUB_BASE_REF;
+  assert.ok(inspectLog(dependabot).length, 'a bot commit fails the default branch');
+  process.env.GITHUB_BASE_REF = 'main';
   try {
-    git('init', '-q');
-    execFileSync('git', ['-C', dir, 'commit', '--allow-empty', '-m', 'first'], {
-      stdio: 'pipe', env: { ...process.env, ...owner }
-    });
-    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
-    execFileSync('git', ['-C', dir, 'commit', '--allow-empty', '-m', 'second'], {
-      stdio: 'pipe', env: { ...process.env, ...fake }
-    });
-    // Without a pull request the branch under test is the history.
-    assert.ok(inspectLog(gitLog(dir)).length, 'the proposal is audited');
-    process.env.GITHUB_BASE_REF = 'main';
-    try {
-      assert.deepEqual(inspectLog(gitLog(dir)), [], 'the base branch is the history');
-    } finally {
-      delete process.env.GITHUB_BASE_REF;
-    }
+    assert.deepEqual(inspectLog(dependabot), [], 'a bot may open a pull request');
+    const person = record('Someone', 'someone@example.com',
+      'GitHub', 'noreply@github.com', 'A change');
+    assert.ok(inspectLog(person).length, 'a person still may not');
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    if (real === undefined) delete process.env.GITHUB_BASE_REF;
+    else process.env.GITHUB_BASE_REF = real;
   }
 })();
 
