@@ -405,6 +405,8 @@ const diag = panel && panel.querySelector('#dqc-diag');
 // wait for, not in how they click a button.
 const press = (button) => { if (button && button.handlers.click) button.handlers.click[0](); };
 if (!diag || !diag.handlers.click || !diag.handlers.click.length) failures.push('the ? button has no handler');
+const copyBtn = panel && panel.querySelector('#dqc-copy');
+if (!copyBtn || !copyBtn.handlers.click || !copyBtn.handlers.click.length) failures.push('the Copy button has no handler');
 if (!start || !start.handlers.click || !start.handlers.click.length) failures.push('Start has no click handler');
 // Configure the list before Start: the account is already known, so this veto
 // must be saved and honoured by the first selection, not discarded on Start.

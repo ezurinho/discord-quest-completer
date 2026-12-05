@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.25 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.26 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.25';
+  const VERSION = '4.3.26';
   // Un jugador real postea cada 7-9.5 s; 5 s cada 900 ms era cinco veces mas rapido.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -364,6 +364,7 @@
     '#dqc-start{background:#fff;color:#2a2c33}',
     '#dqc-stop{background:rgba(0,0,0,.22);color:#fff}',
     '#dqc-hide{background:transparent;color:rgba(255,255,255,.8);padding:6px 6px}',
+    '#dqc-copy{background:transparent;color:rgba(255,255,255,.8);padding:6px 6px}',
     '#dqc-body{padding:10px 10px 4px;max-height:340px;overflow:auto}',
     '.dqc-pick{accent-color:#5865f2;margin:2px 0 0;cursor:pointer}',
     '.dqc-pick:disabled{cursor:not-allowed;opacity:.35}',
@@ -426,6 +427,31 @@
     box.scrollTop = box.scrollHeight;
   }
 
+  // Un journal por cuenta guarda done/skipped/failed y conserva los 200 mas
+  // recientes; copiarlo es lo que hace util el panel cuando algo falla.
+  function journalText() {
+    const rows = Array.from(state.journal.entries())
+      .sort((a, b) => b[1].at - a[1].at)
+      .slice(0, SAVED_LIMIT)
+      .map(([id, entry]) => new Date(entry.at).toISOString() + ' ' + entry.state + ' ' + id);
+    return ['quest journal: ' + rows.length + ' entries'].concat(rows).join('\n');
+  }
+
+  function copyJournal() {
+    const text = journalText();
+    const rows = text.split('\n').length - 1;
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text);
+        copied = true;
+      }
+    } catch (err) { copied = false; }
+    log(copied
+      ? 'Journal copied to the clipboard: ' + rows + ' entries'
+      : 'Clipboard unavailable; the journal has ' + rows + ' entries');
+  }
+
   function mount() {
     if (state.ui) return state.ui;
     const style = document.createElement('style');
@@ -439,6 +465,7 @@
       '<div id="dqc-actions">',
       '<button class="dqc-btn" id="dqc-start">Start</button>',
       '<button class="dqc-btn" id="dqc-stop" disabled>Stop</button>',
+      '<button class="dqc-btn" id="dqc-copy" title="Copy the quest journal to the clipboard">Copy</button>',
       '<button class="dqc-btn" id="dqc-diag" title="Print what the client sees">?</button>',
     '<button class="dqc-btn" id="dqc-hide" title="Hide (re-paste to reopen)">×</button>',
       '</div></header>',
@@ -450,6 +477,7 @@
     state.ui = panel;
     panel.querySelector('#dqc-start').addEventListener('click', () => run());
     panel.querySelector('#dqc-stop').addEventListener('click', () => stop());
+    panel.querySelector('#dqc-copy').addEventListener('click', () => copyJournal());
     panel.querySelector('#dqc-diag').addEventListener('click', () => diagnose());
     panel.querySelector('#dqc-hide').addEventListener('click', () => hide());
     try {
