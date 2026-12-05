@@ -54,13 +54,30 @@ function inspectLog(text) {
 
 const { execFileSync } = require('node:child_process');
 
-function gitLog(cwd) {
+// The page shows the base branch of a pull request, not the proposal: a
+// dependency bot's commit must not fail a gate over history the page never
+// lists. GitHub sets GITHUB_BASE_REF for a pull_request, and the workflow
+// checks out with the base branch, so `origin/<base>` is here.
+function historyRef(cwd) {
+  const base = String(process.env.GITHUB_BASE_REF || '').trim();
+  if (!base) return '';
+  const remote = `origin/${base}`;
+  try {
+    execFileSync('git', ['rev-parse', '--verify', '--quiet', remote],
+      { cwd, stdio: 'ignore' });
+  } catch {
+    return '';
+  }
+  return remote;
+}
+
+function gitLog(cwd, ref = historyRef(cwd)) {
   return execFileSync(
     'git',
-    // The branch under test, not someone's unmerged proposal branches.
-    ['log', '--format=%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e'],
+    // The shipped history, not someone's unmerged proposal branch.
+    ['log', ...(ref ? [ref] : []), '--format=%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e'],
     { cwd, encoding: 'utf8', stdio: 'pipe' }
   );
 }
 
-module.exports = { OWNER, OWNER_EMAILS, inspectLog, gitLog };
+module.exports = { OWNER, OWNER_EMAILS, inspectLog, historyRef, gitLog };

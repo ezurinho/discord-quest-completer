@@ -29,6 +29,32 @@ function commit(cwd, message, env) {
   });
 }
 
+// A proposal branch is not the shipped history: the base branch is.
+(() => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'authors-'));
+  const git = (...args) => execFileSync('git', ['-C', dir, ...args], { stdio: 'pipe' });
+  try {
+    git('init', '-q');
+    execFileSync('git', ['-C', dir, 'commit', '--allow-empty', '-m', 'first'], {
+      stdio: 'pipe', env: { ...process.env, ...owner }
+    });
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    execFileSync('git', ['-C', dir, 'commit', '--allow-empty', '-m', 'second'], {
+      stdio: 'pipe', env: { ...process.env, ...fake }
+    });
+    // Without a pull request the branch under test is the history.
+    assert.ok(inspectLog(gitLog(dir)).length, 'the proposal is audited');
+    process.env.GITHUB_BASE_REF = 'main';
+    try {
+      assert.deepEqual(inspectLog(gitLog(dir)), [], 'the base branch is the history');
+    } finally {
+      delete process.env.GITHUB_BASE_REF;
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+})();
+
 function check(cwd) {
   try {
     execFileSync(process.execPath, [path.join(cwd, 'tools', 'check.js')], { cwd, stdio: 'pipe' });
