@@ -1,4 +1,5 @@
-  // ---- work ------------------------------------------------------------ 5 s of video per 900 ms: the only honest ETA is that ratio, not a guess.
+  // ---- work ------------------------------------------------------------
+  5 s of video per 900 ms: the only honest ETA is that ratio, not a guess.
   const SPEED = 1;
   function etaText(value, target) {
     const left = Math.max(0, target - value);

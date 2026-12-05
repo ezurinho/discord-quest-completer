@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.28 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.29 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.28';
+  const VERSION = '4.3.29';
   // Un jugador real postea cada 7-9.5 s; 5 s cada 900 ms era cinco veces mas rapido.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -146,7 +146,8 @@
     if (err.message) return err.message;
     return String(err);
   }
-  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));  // ---- client internals ------------------------------------------------- The mangled export keys (A, Bo, h, Ay) change between Discord builds, so each module is found by a method that cannot be anything else, and the key is read from the object that actually has it.
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));  // ---- client internals -------------------------------------------------
+  The mangled export keys (A, Bo, h, Ay) change between Discord builds, so each module is found by a method that cannot be anything else, and the key is read from the object that actually has it.
   function findModule(predicate) {
     const chunk = window.webpackChunkdiscord_app;
     if (!chunk) return null;
@@ -544,7 +545,8 @@
     });
   }
 
-  // ---- work ------------------------------------------------------------ 5 s of video per 900 ms: the only honest ETA is that ratio, not a guess.
+  // ---- work ------------------------------------------------------------
+  5 s of video per 900 ms: the only honest ETA is that ratio, not a guess.
   const SPEED = 1;
   function etaText(value, target) {
     const left = Math.max(0, target - value);
@@ -993,7 +995,8 @@
     } finally {
       beating.delete(quest.id);
     }
-  }  // ---- lanes ----------------------------------------------------------- Two lanes, the way the client itself splits these tasks. Video is a single cadence for the whole account and stays at one: five parallel loops are five times the request rate against the same bucket, which is what earns a 34-minute 429. Game is bounded by how many stand-ins are alive at once, because the client schedules a heartbeat per process.
+  }  // ---- lanes -----------------------------------------------------------
+  Two lanes, the way the client itself splits these tasks. Video is a single cadence for the whole account and stays at one: five parallel loops are five times the request rate against the same bucket, which is what earns a 34-minute 429. Game is bounded by how many stand-ins are alive at once, because the client schedules a heartbeat per process.
   const activeGames = new Set();
   const gameApp = new Map();
   const paused = new Set();
