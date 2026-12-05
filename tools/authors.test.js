@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { OWNER, inspectLog, gitLog } = require('./authors');
+const { OWNER, inspectLog, gitLog, isAutomation, isProposal } = require('./authors');
 
 // The owner passes. A fake author, a fake co-author and an AI footer are the
 // three ways a stranger reaches the public contributors list; each one has to
@@ -29,29 +29,17 @@ function commit(cwd, message, env) {
   });
 }
 
-// A proposal branch is not the shipped history: the base branch is.
+// A dependency bot may open a pull request; a person still may not.
 (() => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'authors-'));
-  const git = (...args) => execFileSync('git', ['-C', dir, ...args], { stdio: 'pipe' });
+  const bot = ['dependabot[bot]', '49699333+dependabot[bot]@users.noreply.github.com'];
+  assert.ok(isAutomation(...bot), 'the bot is a known automation identity');
+  assert.ok(!isAutomation(fake.GIT_AUTHOR_NAME, fake.GIT_AUTHOR_EMAIL));
+  assert.ok(!isProposal(), 'a local run is not a proposal');
+  process.env.GITHUB_BASE_REF = 'main';
   try {
-    git('init', '-q');
-    execFileSync('git', ['-C', dir, 'commit', '--allow-empty', '-m', 'first'], {
-      stdio: 'pipe', env: { ...process.env, ...owner }
-    });
-    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
-    execFileSync('git', ['-C', dir, 'commit', '--allow-empty', '-m', 'second'], {
-      stdio: 'pipe', env: { ...process.env, ...fake }
-    });
-    // Without a pull request the branch under test is the history.
-    assert.ok(inspectLog(gitLog(dir)).length, 'the proposal is audited');
-    process.env.GITHUB_BASE_REF = 'main';
-    try {
-      assert.deepEqual(inspectLog(gitLog(dir)), [], 'the base branch is the history');
-    } finally {
-      delete process.env.GITHUB_BASE_REF;
-    }
+    assert.ok(isProposal(), 'a pull request is a proposal');
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    delete process.env.GITHUB_BASE_REF;
   }
 })();
 
