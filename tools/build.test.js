@@ -30,7 +30,14 @@ try {
   const expected = fs.readFileSync(path.join(root, 'discord-quest-completer.js'), 'utf8');
   if (written !== expected) throw new Error('build did not rewrite the artifact');
   execFileSync(process.execPath, [path.join(temp, 'tools', 'build.js'), '--check'], { stdio: 'pipe' });
-  console.log('build: the write path rewrites a stale artifact');
+  const checkWorkflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'check.yml'), 'utf8');
+const assetWorkflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'release-asset.yml'), 'utf8');
+if (!checkWorkflow.includes('npm run check')) throw new Error('check.yml does not gate the artifact');
+if (!assetWorkflow.includes('npm run check')) throw new Error('release-asset.yml does not gate the tagged artifact');
+if (!assetWorkflow.includes('npm audit --omit=dev --audit-level=high')) {
+  throw new Error('release-asset.yml does not audit the tag');
+}
+console.log('build: the write path rewrites a stale artifact');
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }
