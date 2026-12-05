@@ -57,7 +57,8 @@ const { execFileSync } = require('node:child_process');
 function gitLog(cwd) {
   return execFileSync(
     'git',
-    ['log', '--all', '--format=%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e'],
+    // The branch under test, not someone's unmerged proposal branches.
+    ['log', '--format=%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e'],
     { cwd, encoding: 'utf8', stdio: 'pipe' }
   );
 }
