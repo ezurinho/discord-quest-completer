@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.30 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.31 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.30';
+  const VERSION = '4.3.31';
   // Un jugador real postea cada 7-9.5 s; 5 s cada 900 ms era cinco veces mas rapido.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -411,17 +411,21 @@
   }
 
   // Un journal por cuenta guarda done/skipped/failed y conserva los 200 mas recientes; copiarlo es lo que hace util el panel cuando algo falla.
-  function journalText() {
-    const rows = Array.from(state.journal.entries())
+  function journalRows() {
+    return Array.from(state.journal.entries())
       .sort((a, b) => b[1].at - a[1].at)
-      .slice(0, SAVED_LIMIT)
+      .slice(0, SAVED_LIMIT);
+  }
+
+  function journalText() {
+    const rows = journalRows()
       .map(([id, entry]) => new Date(entry.at).toISOString() + ' ' + entry.state + ' ' + id);
     return ['quest journal: ' + rows.length + ' entries'].concat(rows).join('\n');
   }
 
   async function copyJournal() {
     const text = journalText();
-    const rows = Math.min(state.journal.size, SAVED_LIMIT);
+    const rows = journalRows().length;
     let copied = false;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
