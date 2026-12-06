@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.3.35
+
+A corrupt saved panel position is cleared instead of being reused on the next mount.
+
 ## 4.3.34
 
 Copy cleanup only: the panel diagnostic comment and the README no longer explain
