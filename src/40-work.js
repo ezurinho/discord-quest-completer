@@ -215,7 +215,7 @@
   }
   function rememberClaimed(id) { journalMark(id, 'done'); }
   function rememberClaimFailed(id) { journalMark(id, 'failed'); }
-  // Answers the only question worth asking when a panel looks idle: what does the client actually hold for these quests?
+  // Print what the client holds for these quests.
   function diagnose() {
     const mods = state.mods || modules();
     if (!mods.questStore) { log('diagnose: no quest store', 'err'); return; }

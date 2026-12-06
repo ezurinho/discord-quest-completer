@@ -177,7 +177,7 @@ npm run check   # syntax, invariants, then the bundle runs against a stub client
 npm run test:coverage # tools tests under the 97/76/97 floors
 ```
 
-The checker asserts the lessons this repo paid for: no hand-built game dispatch, the
+The checker asserts the invariants this repo depends on: no hand-built game dispatch, the
 sealed attribution present, a single video cadence, Map-shaped task configs, the moved
 application id, and the re-paste guard.
 

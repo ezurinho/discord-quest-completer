@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.33 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.34 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.33';
+  const VERSION = '4.3.34';
   // Un jugador real postea cada 7-9.5 s; 5 s cada 900 ms era cinco veces mas rapido.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -770,7 +770,7 @@
   }
   function rememberClaimed(id) { journalMark(id, 'done'); }
   function rememberClaimFailed(id) { journalMark(id, 'failed'); }
-  // Answers the only question worth asking when a panel looks idle: what does the client actually hold for these quests?
+  // Print what the client holds for these quests.
   function diagnose() {
     const mods = state.mods || modules();
     if (!mods.questStore) { log('diagnose: no quest store', 'err'); return; }

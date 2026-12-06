@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.3.34
+
+Copy cleanup only: the panel diagnostic comment and the README no longer explain
+what the code already says.
+
 ## 4.3.25
 
 A cooldown belongs to the account that earned it.
