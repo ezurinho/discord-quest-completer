@@ -174,6 +174,7 @@ that must send nothing.
 
 ```sh
 npm run check   # syntax, invariants, then the bundle runs against a stub client
+npm run test:coverage # tools tests under the 97/76/97 floors
 ```
 
 The checker asserts the lessons this repo paid for: no hand-built game dispatch, the
