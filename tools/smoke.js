@@ -200,6 +200,8 @@ const hangMode = process.argv.indexOf('--hang') >= 0;
 const stopMode = process.argv.indexOf('--stop') >= 0;
 // A POST already on the wire cannot be recalled; Stop must not send a second one.
 const inflightMode = process.argv.indexOf('--inflight') >= 0;
+// A call key found after Start must unlock the activity lane without a new paste.
+const lateVoiceMode = process.argv.indexOf('--late-voice') >= 0;
 // A reload with a journal on disk: done and failed are not redone, a fresh
 // skip is not retried, and a stale one is.
 const resumeMode = process.argv.indexOf('--resume') >= 0;
@@ -225,7 +227,8 @@ let limited = false;
 let enrollFailures = 2;
 let userAccount = 'u1';
 const userStore = Object.create(proto({ getCurrentUser: () => ({ id: userAccount }) }));
-const chanStore = Object.create(proto({ getSortedPrivateChannels: () => [{ id: 'dm1' }] }));
+let voiceChannels = lateVoiceMode ? [] : [{ id: 'dm1' }];
+const chanStore = Object.create(proto({ getSortedPrivateChannels: () => voiceChannels }));
 const guildChanStore = Object.create(proto({ getAllGuilds: () => ({}) }));
 
 let longBeats = 0;
@@ -435,6 +438,21 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     if (calls.length) failures.push('a suspended account still sent ' + calls.length + ' request(s)');
     if (logged.indexOf('suspended quest access') < 0) failures.push('the suspension was not reported');
     finish('suspended', '0 requests, run refused');
+  }
+  if (lateVoiceMode) {
+    press(start);
+    await new Promise((r) => setTimeout(r, 1400));
+    const beats = () => calls.filter((c) => String((c && c.url) || '').indexOf('/heartbeat') >= 0).length;
+    if (beats()) failures.push('a heartbeat went out with no call key');
+    if (window.__dqc.selected().indexOf('q-act') >= 0) failures.push('an activity quest was selected with no call key');
+    // The card says "Join a voice channel first": joining must be the remedy.
+    voiceChannels = [{ id: 'dm1' }];
+    if (window.__dqc.pulse) window.__dqc.pulse();
+    for (let i = 0; i < 30 && !beats(); i += 1) await new Promise((r) => setTimeout(r, 100));
+    if (!beats()) failures.push('joining a voice channel mid-run did not unlock the activity heartbeat');
+    if (window.__dqc.selected().indexOf('q-act') < 0) failures.push('the activity quest was not adopted after the call key appeared');
+    press(stop);
+    finish('late-voice', 'a call key found mid-run unlocks activity quests');
   }
   if (inflightMode) {
     press(start);

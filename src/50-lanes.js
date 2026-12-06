@@ -182,6 +182,9 @@
     function pulse() {
       if (!state.running) return;
       state.quests = allQuests(mods);
+      // "Join a voice channel first" is the card's remedy: re-read the key
+      // every pulse so joining after Start unlocks activity quests.
+      state.key = streamKey(mods);
       // El bloqueo puede levantarse: se lee de nuevo en cada latido.
       const blockedUntil = mods.questStore && mods.questStore.questEnrollmentBlockedUntil;
       enrollClosed = Boolean(blockedUntil && new Date(blockedUntil).getTime() > Date.now());
