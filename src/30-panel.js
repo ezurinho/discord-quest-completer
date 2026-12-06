@@ -140,7 +140,7 @@
         panel.style.top = saved.top + 'px';
         panel.style.right = 'auto';
       }
-    } catch (err) { /* a corrupt position is not worth a broken panel */ }
+    } catch (err) { try { localStorage.removeItem('dqc-pos'); } catch (e) { /* private mode */ } }
     panel.querySelector('[data-list]').addEventListener('click', (event) => {
       const closest = event.target && event.target.closest;
       const claimHit = closest && closest('.dqc-claim');

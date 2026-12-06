@@ -202,6 +202,8 @@ const stopMode = process.argv.indexOf('--stop') >= 0;
 const inflightMode = process.argv.indexOf('--inflight') >= 0;
 // A call key found after Start must unlock the activity lane without a new paste.
 const lateVoiceMode = process.argv.indexOf('--late-voice') >= 0;
+// A corrupt saved panel position must not stop the panel from mounting.
+const corruptPosMode = process.argv.indexOf('--corrupt-pos') >= 0;
 // A reload with a journal on disk: done and failed are not redone, a fresh
 // skip is not retried, and a stale one is.
 const resumeMode = process.argv.indexOf('--resume') >= 0;
@@ -385,6 +387,7 @@ if (resumeMode) {
 }
 // An installation from the old version saved its pauses under one global key.
 store.set('dqc-paused', JSON.stringify(['q-legacy']));
+if (corruptPosMode) store.set('dqc-pos', '{bad');
 const bundle = fs.readFileSync(path.join(__dirname, '..', 'discord-quest-completer.js'), 'utf8');
 vm.runInContext(bundle, context, { filename: 'discord-quest-completer.js' });
 
@@ -401,6 +404,8 @@ function finish(mode, ok) {
 }
 const panel = body.children.find((node) => node.id === 'dqc-panel');
 if (!panel) failures.push('the panel was not mounted');
+if (corruptPosMode && store.has('dqc-pos')) failures.push('a corrupt panel position was not cleared');
+if (corruptPosMode && panel && panel.style.left) failures.push('a corrupt panel position moved the panel');
 const start = panel && panel.querySelector('#dqc-start');
 const stop = panel && panel.querySelector('#dqc-stop');
 const diag = panel && panel.querySelector('#dqc-diag');
@@ -880,5 +885,6 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   await new Promise((r) => setTimeout(r, 1200));
   if (loggedNow().indexOf('cooldown from a previous paste') < 0) failures.push('a saved cooldown was not restored for its account');
   press(stop);
-  finish(useName ? 'displayName' : 'prototype', calls.length + ' requests, ' + video.length + ' video, ' + enrol.length + ' enrol, ' + claim.length + ' claim, lanes game ' + (lanes ? lanes.game + '/' + lanes.gameLimit + ' video ' + lanes.video + '/' + lanes.videoLimit : 'none'));
+  const mode = corruptPosMode ? 'corrupt-pos' : (useName ? 'displayName' : 'prototype');
+  finish(mode, calls.length + ' requests, ' + video.length + ' video, ' + enrol.length + ' enrol, ' + claim.length + ' claim, lanes game ' + (lanes ? lanes.game + '/' + lanes.gameLimit + ' video ' + lanes.video + '/' + lanes.videoLimit : 'none'));
 })();
