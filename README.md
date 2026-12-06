@@ -195,4 +195,8 @@ drift apart.
 A release is a tag plus `discord-quest-completer.js`. The version lives in
 `package.json` and the `const VERSION` line; `npm run check` fails when they disagree.
 
+## Docs
+
+- [`docs/LANES.md`](docs/LANES.md): the video and game lanes, pause/resume and the account risk.
+
 MIT.
