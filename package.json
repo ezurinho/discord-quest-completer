@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node tools/build.js",
     "build:check": "node tools/build.js --check",
-    "check": "node tools/check.js && node tools/authors.test.js && node tools/build.test.js && node tools/journal.test.js && node tools/cooldown.test.js && node tools/smoke.js --proto && node tools/smoke.js --name && node tools/smoke.js --resume && node tools/smoke.js --proto --suspended && node tools/smoke.js --retry && node tools/smoke.js --cooldown-reload && node tools/smoke.js --ratelimit && node tools/smoke.js --ratelimit-long && node tools/smoke.js --ratelimit-long-body && node tools/smoke.js --hang && node tools/smoke.js --stop && node tools/smoke.js --inflight"
+    "check": "node tools/check.js && node tools/authors.test.js && node tools/build.test.js && node tools/journal.test.js && node tools/cooldown.test.js && node tools/smoke.js --proto && node tools/smoke.js --name && node tools/smoke.js --resume && node tools/smoke.js --proto --suspended && node tools/smoke.js --retry && node tools/smoke.js --cooldown-reload && node tools/smoke.js --ratelimit && node tools/smoke.js --ratelimit-long && node tools/smoke.js --ratelimit-long-body && node tools/smoke.js --hang && node tools/smoke.js --stop && node tools/smoke.js --inflight",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-exclude=\"tools/*.test.js\" --test-coverage-lines=97 --test-coverage-branches=76 --test-coverage-functions=97 tools/*.test.js"
   },
   "license": "MIT"
 }
