@@ -1,2 +1,6 @@
 node_modules/
 *.log
+
+# Launcher build inputs and output
+launcher/assets/userscript.js
+dist/

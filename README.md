@@ -5,19 +5,23 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
 A script you paste into the Discord desktop app's console to finish Quests. One file,
-no extension, no install.
+no extension, no install. An optional native launcher copies the current script to the
+clipboard and opens Discord for you.
 
 ## Windows
 
-There is no `.exe`. The script runs inside the Discord desktop app's DevTools
-console, so the release asset is `discord-quest-completer.js`, not a Windows
-binary. Discord already supplies the desktop application it attaches to.
+The script runs inside the Discord desktop app's DevTools console. An optional
+`Discord-Quest-Completer-Launcher.exe` writes the current script to
+`%LOCALAPPDATA%\Discord Quest Completer`, copies it to the clipboard, shows the
+console shortcut and opens Discord. It does not inject anything or bypass
+DevTools. Download it from the [latest release](https://github.com/ezurinho/discord-quest-completer/releases/latest/download/Discord-Quest-Completer-Launcher.exe)
+and verify it against `SHA256SUMS.txt`; it is unsigned, so SmartScreen may warn.
 
 ## Use it
 
 1. Open the Discord app and press **Ctrl+Shift+I** (DevTools).
 2. Click the **Console** tab.
-3. Open [`discord-quest-completer.js`](https://github.com/ezurinho/discord-quest-completer/releases/latest/download/discord-quest-completer.js) and copy the whole file.
+3. Open [`discord-quest-completer.js`](https://github.com/ezurinho/discord-quest-completer/releases/latest/download/discord-quest-completer.js) and copy the whole file, or run `Discord-Quest-Completer-Launcher.exe`, which copies the current release to the clipboard and opens Discord.
 4. Paste it into the console and press **Enter**.
 5. The panel appears in the corner: tick what you want and press **Start**.
 
@@ -211,8 +215,9 @@ share one IIFE scope, concatenated by `npm run build`. `npm run check` fails if 
 committed artifact and the fragments differ, so the paste file and its source cannot
 drift apart.
 
-A release is a tag plus `discord-quest-completer.js`. The version lives in
-`package.json` and the `const VERSION` line; `npm run check` fails when they disagree.
+A release is a tag plus `discord-quest-completer.js` and, on Windows, the optional
+launcher with its entry in `SHA256SUMS.txt`. The version lives in `package.json`
+and the `const VERSION` line; `npm run check` fails when they disagree.
 
 ## Docs
 

@@ -25,10 +25,18 @@ jobs:
       - run: npm run check
       - name: Coverage floors
         run: npm run test:coverage
+      - name: Build the Windows launcher
+        run: |
+          go version
+          version=$(node -p "require('./package.json').version")
+          sh launcher/build.sh "$version"
+          test -s dist/Discord-Quest-Completer-Launcher.exe
       - name: Attach the paste-in script and its checksum
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
           sha256sum discord-quest-completer.js > SHA256SUMS.txt
-          gh release upload "$TAG" discord-quest-completer.js SHA256SUMS.txt --clobber
+          (cd dist && sha256sum Discord-Quest-Completer-Launcher.exe >> ../SHA256SUMS.txt)
+          gh release upload "$TAG" discord-quest-completer.js \
+            dist/Discord-Quest-Completer-Launcher.exe SHA256SUMS.txt --clobber
