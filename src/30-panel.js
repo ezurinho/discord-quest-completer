@@ -32,6 +32,7 @@
     '.dqc-card.done .dqc-fill{background:linear-gradient(90deg,#2dbe78,#7fe4b3)}',
     '.dqc-pill[data-id]{cursor:pointer}',
     '.dqc-pill[data-id]:hover{filter:brightness(1.35)}',
+    '.dqc-btn:focus-visible,.dqc-pill[data-id]:focus-visible,.dqc-claim:focus-visible,#dqc-bubble:focus-visible,#dqc-foot [data-lanes]:focus-visible,.dqc-pick:focus-visible{outline:2px solid #9fb0ff;outline-offset:2px}',
     '.dqc-pause{background:rgba(255,255,255,.16)!important;color:#c9d0dd!important}',
     '#dqc-foot [data-lanes]{cursor:pointer;color:#98a1b0}',
     '#dqc-foot [data-lanes]:hover{color:#c3ccff}',
@@ -111,7 +112,7 @@
     style.textContent = CSS;
     document.head.appendChild(style);
     const panel = document.createElement('section');
-    panel.id = 'dqc-panel';
+    panel.id = 'dqc-panel'; panel.setAttribute('aria-label', NAME);
     panel.innerHTML = [
       '<header data-drag><div id="dqc-logo">' + ICON.bolt + '</div>',
       '<div><h1 id="dqc-title">' + NAME + '</h1><div id="dqc-ver">v' + VERSION + '</div></div>',
@@ -119,12 +120,12 @@
       '<button class="dqc-btn" id="dqc-start">Start</button>',
       '<button class="dqc-btn" id="dqc-stop" disabled>Stop</button>',
       '<button class="dqc-btn" id="dqc-copy" title="Copy the quest journal to the clipboard">Copy</button>',
-      '<button class="dqc-btn" id="dqc-diag" title="Print what the client sees">?</button>',
-    '<button class="dqc-btn" id="dqc-hide" title="Hide (re-paste to reopen)">×</button>',
+      '<button class="dqc-btn" id="dqc-diag" title="Print what the client sees" aria-label="Print client diagnostics">?</button>',
+    '<button class="dqc-btn" id="dqc-hide" title="Hide the panel" aria-label="Hide the panel">×</button>',
       '</div></header>',
-      '<div id="dqc-body"><div data-list></div></div>',
-      '<div id="dqc-log" data-log></div>',
-      '<div id="dqc-foot"><span data-count>—</span><span data-lanes title="Click to change the game lane limit"></span><span><b>Ctrl+Shift+I</b> to reopen</span></div>'
+      '<div id="dqc-body"><div data-list aria-label="Quests"></div></div>',
+      '<div id="dqc-log" data-log role="log" aria-live="polite" aria-label="Activity log" tabindex="0"></div>',
+      '<div id="dqc-foot"><span data-count>—</span><span data-lanes role="button" tabindex="0" aria-label="Change the game lane limit" title="Click to change the game lane limit"></span><span><b>Ctrl+Shift+I</b> to reopen</span></div>'
     ].join('');
     document.body.appendChild(panel);
     state.ui = panel;
@@ -153,7 +154,14 @@
       if (pill) togglePause(pill.dataset.id);
     });
     const laneBox = panel.querySelector('[data-lanes]');
-    if (laneBox) laneBox.addEventListener('click', () => setGameLimit(gameLimit() % 3 + 1));
+    if (laneBox) {
+      const nextLimit = () => setGameLimit(gameLimit() % 3 + 1);
+      laneBox.addEventListener('click', nextLimit);
+      laneBox.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); nextLimit(); } });
+    }
+    panel.querySelector('[data-list]').addEventListener('keydown', (event) => {
+      const target = (event.key === 'Enter' || event.key === ' ') && event.target.closest ? event.target.closest('.dqc-pill[data-id], .dqc-claim[data-id]') : null; if (target) { event.preventDefault(); target.click(); }
+    });
     panel.querySelector('[data-list]').addEventListener('change', (event) => {
       const box = event.target;
       if (!box || !box.classList || !box.classList.contains('dqc-pick')) return;

@@ -24,7 +24,8 @@ Pasting a second time stops the previous copy and replaces the panel. Two live c
 would double every progress request.
 
 **×** hides the panel. The small **QC** chip in the corner brings it back — no second paste,
-and no second copy.
+and no second copy. Every control is reachable with **Tab**; **Enter** or **Space** activates
+a status pill, a claim, or the game-lane limit.
 
 ## What it does
 

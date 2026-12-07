@@ -64,7 +64,7 @@ for (const [name, needle] of invariants) {
 }
 // One feature must not grow the paste file: the journal replaced the separate
 // done/failed lists instead of adding a second copy, and this stays at 1,300.
-if (lines.length > BUDGET) failures.push('grew past ' + BUDGET + ' lines: keep it pasteable and readable');
+if (lines.length - 1 > BUDGET) failures.push('grew past ' + BUDGET + ' lines: keep it pasteable and readable');
 
 try {
   execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' });

@@ -13,8 +13,11 @@ function makeNode(tag) {
     dataset: {},
     className: '',
     children: [],
+    attributes: {},
     text: '',
     handlers: {},
+    setAttribute(name, value) { this.attributes[name] = String(value); },
+    getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null; },
     queries: new Map(),
     childElementCount: 0,
     set innerHTML(value) { this.html = String(value); },
@@ -420,6 +423,20 @@ if (!start || !start.handlers.click || !start.handlers.click.length) failures.pu
 // must be saved and honoured by the first selection, not discarded on Start.
 const earlyList = panel && panel.querySelector('[data-list]');
 if (earlyList && !earlyList.children.length) failures.push('quests were not listed before Start');
+if (panel && panel.innerHTML.indexOf('role="log"') < 0) failures.push('the activity log is not announced');
+if (panel && panel.innerHTML.indexOf('role="button" tabindex="0" aria-label="Change the game lane limit"') < 0) {
+  failures.push('the game lane control is not keyboard reachable');
+}
+if (earlyList && !(earlyList.handlers.keydown && earlyList.handlers.keydown.length)) {
+  failures.push('the quest pills have no keyboard handler');
+}
+const earlyCard = earlyList && earlyList.children.find((card) => (card.html || '').indexOf('data-id="q-game2"') >= 0);
+if (earlyCard && (earlyCard.html || '').indexOf('aria-label="Select Second game"') < 0) {
+  failures.push('a quest checkbox has no accessible name');
+}
+if (earlyCard && (earlyCard.html || '').indexOf('role="button" tabindex="0"') < 0) {
+  failures.push('a quest status pill is not keyboard reachable');
+}
 if (!window.__dqc || window.__dqc.selected().indexOf('q-game2') < 0) failures.push('a supported quest was not checked before Start');
 const earlyChange = earlyList && earlyList.handlers.change && earlyList.handlers.change[0];
 if (!earlyChange) failures.push('the quest list has no change handler before Start');

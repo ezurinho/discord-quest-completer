@@ -51,8 +51,10 @@
     const orbs = orbsOf(quest);
     const card = document.createElement('div');
     card.className = 'dqc-card' + (pill.done ? ' done' : pill.label === 'RUNNING' ? ' live' : '');
-    const pillHtml = '<span class="dqc-pill' + pill.kind + '"' + (pill.usable ? ' data-id="' + quest.id + '"' : '') + ' title="' + pill.title + '">' + pill.label + '</span>';
-    card.innerHTML = '<input type="checkbox" class="dqc-pick" data-id="' + quest.id + '"' +
+    const questName = task ? task.name : quest.id;
+    const pillAction = pill.usable ? ' data-id="' + quest.id + '" role="button" tabindex="0" aria-label="' + esc(pill.title + ': ' + questName) + '"' : '';
+    const pillHtml = '<span class="dqc-pill' + pill.kind + '"' + pillAction + ' title="' + pill.title + '">' + pill.label + '</span>';
+    card.innerHTML = '<input type="checkbox" class="dqc-pick" data-id="' + quest.id + '" aria-label="' + esc('Select ' + questName) + '"' +
       (pill.supported ? '' : ' disabled') + (state.selected.has(quest.id) ? ' checked' : '') + '>' +
       '<div class="dqc-icon">' + icon + '</div>' +
       '<div class="dqc-main"><div class="dqc-name">' + pillHtml +
