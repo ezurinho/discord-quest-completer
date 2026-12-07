@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.3.36
+
+The panel is usable without a mouse. Status pills, claims and the game-lane
+limit accept Enter and Space, every switch and icon button has an accessible
+name, focus is visible, and the activity log is announced as it changes.
+
 ## 4.3.35
 
 A corrupt saved panel position is cleared instead of being reused on the next mount.
