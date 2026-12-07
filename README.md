@@ -7,6 +7,12 @@
 A script you paste into the Discord desktop app's console to finish Quests. One file,
 no extension, no install.
 
+## Windows
+
+There is no `.exe`. The script runs inside the Discord desktop app's DevTools
+console, so the release asset is `discord-quest-completer.js`, not a Windows
+binary. Discord already supplies the desktop application it attaches to.
+
 ## Use it
 
 1. Open the Discord app and press **Ctrl+Shift+I** (DevTools).
