@@ -33,6 +33,17 @@ would double every progress request.
 and no second copy. Every control is reachable with **Tab**; **Enter** or **Space** activates
 a status pill, a claim, or the game-lane limit.
 
+### Upgrade and rollback
+
+The script has no updater: to upgrade, download the new release's
+`discord-quest-completer.js` and paste it into the console as above. The new copy
+stops the previous one and resumes the quests the last copy settled; a refresh
+or restart means pasting again. Verify the file against the release's
+`SHA256SUMS.txt` before pasting. To roll back, open the previous release, copy
+its userscript and paste it the same way; the panel keeps no local settings that
+a downgrade needs to migrate. The maintainer does not move a published tag:
+revert the change, run the checks, and publish a new patch release.
+
 ## What it does
 
 | Task | How |
