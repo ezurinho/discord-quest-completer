@@ -1,6 +1,19 @@
 node_modules/
 *.log
 
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Local data and coverage
+*.db
+*.sqlite
+*.sqlite3
+coverage/
+.nyc_output/
+
 # Launcher build inputs and output
 launcher/assets/userscript.js
+launcher/build/
 dist/
