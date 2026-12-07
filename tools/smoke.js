@@ -753,9 +753,22 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     if (held.paused.indexOf(target) < 0) failures.push('the pause did not stick');
     if (held.active.indexOf(target) >= 0) failures.push('a paused quest kept its process');
     if (held.game > held.gameLimit) failures.push('the backfill exceeded the game limit');
+    const pausedLane = panel && panel.querySelector('[data-lanes]');
+    const pausedText = pausedLane ? pausedLane.textContent : '';
+    if (pausedText.indexOf(held.paused.length + ' paused') < 0) failures.push('the lane label dropped the paused count');
+    if (pausedLane && String(pausedLane.getAttribute('aria-label') || '').indexOf(held.paused.length + ' paused') < 0) {
+      failures.push('the lane label hides the paused count from screen readers');
+    }
     window.__dqc.resume(target);
     await new Promise((r) => setTimeout(r, 400));
-    if (window.__dqc.lanes().paused.indexOf(target) >= 0) failures.push('resume did not clear the pause');
+    const resumed = window.__dqc.lanes();
+    if (resumed.paused.indexOf(target) >= 0) failures.push('resume did not clear the pause');
+    const resumedLane = panel && panel.querySelector('[data-lanes]');
+    const resumedText = resumedLane ? resumedLane.textContent : '';
+    const expectedPaused = resumed.paused.length ? resumed.paused.length + ' paused' : '';
+    if (expectedPaused ? resumedText.indexOf(expectedPaused) < 0 : resumedText.indexOf(' paused') >= 0) {
+      failures.push('the lane label kept a stale pause count');
+    }
   }
   press(diag);
   await new Promise((r) => setTimeout(r, 200));

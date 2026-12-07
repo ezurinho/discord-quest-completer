@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.3.37
+
+The game-lane label keeps its paused count. 4.3.36 appended that count to the
+return value of `setAttribute`, so the panel showed the lane limit but dropped
+the pause text; screen readers now receive the count too. The smoke test pauses
+a quest and checks the rendered label, which 4.3.36 did not.
+
 ## 4.3.36
 
 The panel is usable without a mouse. Status pills, claims and the game-lane

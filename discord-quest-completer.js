@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.36 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.37 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.36';
+  const VERSION = '4.3.37';
   // Un jugador real postea cada 7-9.5 s; 5 s cada 900 ms era cinco veces mas rapido.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -660,8 +660,8 @@
       + (journalNote() ? ' · ' + journalNote() : '');
     const laneBox = state.ui.querySelector('[data-lanes]');
     if (laneBox) {
-      laneBox.textContent = 'video ' + (state.video ? 1 : 0) + '/1 · game ' + activeGames.size + '/' + gameLimit(); laneBox.setAttribute('aria-label', 'Game lane limit ' + activeGames.size + ' of ' + gameLimit() + ', video ' + (state.video ? 1 : 0) + ' of 1. Activate to change the game lane limit.')
-        + (paused.size ? ' · ' + paused.size + ' paused' : '');
+      laneBox.textContent = 'video ' + (state.video ? 1 : 0) + '/1 · game ' + activeGames.size + '/' + gameLimit() + (paused.size ? ' · ' + paused.size + ' paused' : '');
+      laneBox.setAttribute('aria-label', 'Game lane limit ' + activeGames.size + ' of ' + gameLimit() + ', video ' + (state.video ? 1 : 0) + ' of 1' + (paused.size ? ', ' + paused.size + ' paused' : '') + '. Activate to change the game lane limit.');
     }
   }
   function render() {

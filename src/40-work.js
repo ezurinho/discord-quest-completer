@@ -97,8 +97,8 @@
       + (journalNote() ? ' · ' + journalNote() : '');
     const laneBox = state.ui.querySelector('[data-lanes]');
     if (laneBox) {
-      laneBox.textContent = 'video ' + (state.video ? 1 : 0) + '/1 · game ' + activeGames.size + '/' + gameLimit(); laneBox.setAttribute('aria-label', 'Game lane limit ' + activeGames.size + ' of ' + gameLimit() + ', video ' + (state.video ? 1 : 0) + ' of 1. Activate to change the game lane limit.')
-        + (paused.size ? ' · ' + paused.size + ' paused' : '');
+      laneBox.textContent = 'video ' + (state.video ? 1 : 0) + '/1 · game ' + activeGames.size + '/' + gameLimit() + (paused.size ? ' · ' + paused.size + ' paused' : '');
+      laneBox.setAttribute('aria-label', 'Game lane limit ' + activeGames.size + ' of ' + gameLimit() + ', video ' + (state.video ? 1 : 0) + ' of 1' + (paused.size ? ', ' + paused.size + ' paused' : '') + '. Activate to change the game lane limit.');
     }
   }
   function render() {
