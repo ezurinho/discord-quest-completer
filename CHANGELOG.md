@@ -165,18 +165,6 @@ A paused card stops its heartbeat.
 
 ## 4.3.13
 
-A paused card stops its heartbeat.
-
-- The video and game lanes honoured the tick, but `beat` kept sending
-  `PLAY_ACTIVITY` heartbeats for a paused or unticked quest until its target, and
-  the pulse restarted one the user had unticked. Both read the tick and the pause
-  now, so a PAUSED pill means what it says and closing the beat sends the final
-  `terminal` one.
-- The smoke suite pauses a long activity and waits past its 15 s beat, so the
-  heartbeat cannot keep running unnoticed.
-
-## 4.3.13
-
 The ETA flag has one owner.
 
 - `pillState` already decided the pill, but the ETA was still re-ANDed with
