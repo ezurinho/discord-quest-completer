@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.3.38
+
+The visible panel, journal and status copy is English-only, and user-facing
+counts are whole numbers. The quest state machine is unchanged.
+
+
 ## 4.3.37
 
 The game-lane label keeps its paused count. 4.3.36 appended that count to the
