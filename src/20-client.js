@@ -138,7 +138,7 @@
   const traffic = { queue: [], busy: false, post: null };
   async function enqueue(url, body) {
     return new Promise((resolve, reject) => {
-      // El plazo es del intento, no de la cola: esperar un 429 no vence al llamador.
+      // The deadline belongs to the attempt, not the queue: waiting on a 429 does not expire the caller.
       traffic.queue.push({ url, body, resolve, reject });
       drain();
     });
@@ -154,7 +154,7 @@
     while (traffic.queue.length) {
       if (!state.running) { traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' })); break; }
       const req = traffic.queue.shift();
-      // Un post colgado no puede dejar la cola esperándolo: el plazo sigue.
+      // A stuck post must not leave the queue waiting for it: the deadline still runs.
       let timer;
       const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject({ status: 0, message: 'request timed out' }), 12000); });
       try {

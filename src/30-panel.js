@@ -76,7 +76,7 @@
     box.scrollTop = box.scrollHeight;
   }
 
-  // Un journal por cuenta guarda done/skipped/failed y conserva los 200 mas recientes; copiarlo es lo que hace util el panel cuando algo falla.
+  // A per-account journal keeps done/skipped/failed and the latest 200; copying it is what makes the panel useful when something fails.
   function journalRows() {
     return Array.from(state.journal.entries())
       .sort((a, b) => b[1].at - a[1].at)
@@ -95,8 +95,8 @@
     let copied = false;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        // writeText devuelve una promesa: sin await se registraba "copiado"
-        // aunque el portapapeles dijera que no.
+        // writeText returns a promise: without await it logged "copied"
+        // even when the clipboard refused.
         await navigator.clipboard.writeText(text);
         copied = true;
       }

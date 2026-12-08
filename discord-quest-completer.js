@@ -1,12 +1,12 @@
-/* Discord Quest Completer 4.3.40 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.41 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.40';
-  // Un jugador real postea cada 7-9.5 s; 5 s cada 900 ms era cinco veces mas rapido.
+  const VERSION = '4.3.41';
+  // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
   // Progress may never outrun the clock. A store that lags a climbing `sent` is how a timestamp ends up ahead of the player it claims to be, which is what the endpoint answers with "not accepting progress".
@@ -49,7 +49,7 @@
     for (const [base, stateName] of [['dqc-claimed', 'done'], ['dqc-claim-failed', 'failed']]) {
       const legacy = accountKey(base), ids = loadIds(legacy); if (!ids.size) continue;
       imported = true;
-      // Una lista vieja no puede pisar un resultado mas nuevo del journal.
+      // An old list must not overwrite a newer journal result.
       ids.forEach((id) => {
         if (!state.journal.has(id)) state.journal.set(id, { state: stateName, at: Date.now() });
       });
@@ -289,7 +289,7 @@
   const traffic = { queue: [], busy: false, post: null };
   async function enqueue(url, body) {
     return new Promise((resolve, reject) => {
-      // El plazo es del intento, no de la cola: esperar un 429 no vence al llamador.
+      // The deadline belongs to the attempt, not the queue: waiting on a 429 does not expire the caller.
       traffic.queue.push({ url, body, resolve, reject });
       drain();
     });
@@ -305,7 +305,7 @@
     while (traffic.queue.length) {
       if (!state.running) { traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' })); break; }
       const req = traffic.queue.shift();
-      // Un post colgado no puede dejar la cola esperándolo: el plazo sigue.
+      // A stuck post must not leave the queue waiting for it: the deadline still runs.
       let timer;
       const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject({ status: 0, message: 'request timed out' }), 12000); });
       try {
@@ -413,7 +413,7 @@
     box.scrollTop = box.scrollHeight;
   }
 
-  // Un journal por cuenta guarda done/skipped/failed y conserva los 200 mas recientes; copiarlo es lo que hace util el panel cuando algo falla.
+  // A per-account journal keeps done/skipped/failed and the latest 200; copying it is what makes the panel useful when something fails.
   function journalRows() {
     return Array.from(state.journal.entries())
       .sort((a, b) => b[1].at - a[1].at)
@@ -432,8 +432,8 @@
     let copied = false;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        // writeText devuelve una promesa: sin await se registraba "copiado"
-        // aunque el portapapeles dijera que no.
+        // writeText returns a promise: without await it logged "copied"
+        // even when the clipboard refused.
         await navigator.clipboard.writeText(text);
         copied = true;
       }
@@ -594,7 +594,7 @@
     if (!task || !task.target) return 0;
     return Math.min(100, (questValue(quest, task.key) / task.target) * 100);
   }
-  // Etiqueta, tooltip, data-id, ETA y clase del pill salen de la misma decision.
+  // Label, tooltip, data-id, ETA and pill class come from the same decision.
   function pillState(quest, task = taskOf(quest)) {
     const done = Boolean(quest.userStatus && quest.userStatus.completedAt), ok = isSupported(task, quest), later = startsAt(quest) > 0;
     const off = paused.has(quest.id), claim = journalState(quest.id) === 'failed', no = blocked.has(quest.id), pick = state.selected.has(quest.id), enrolled = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
@@ -1121,21 +1121,21 @@
     panel.querySelector('#dqc-start').disabled = true;
     panel.querySelector('#dqc-stop').disabled = false;
     coolDownRead(); const left = coolDownLeft(); if (left) log('cooldown from a previous paste: ' + Math.round(left / 60000) + ' min left', 'err');
-    // Una ventana guardada aparca todo el arranque hasta que expira.
+    // A saved window parks the whole start until it expires.
     if (left) {
       state.running = true;
       const parked = modules();
       if (parked && parked.questStore) state.quests = allQuests(parked);
       if (parked && parked.api) traffic.post = parked.api.post.bind(parked.api);
       render();
-      // Un solo temporizador de su ventana: Stop lo cancela y Start lo rearma.
+      // One timer for its window: Stop cancels it and Start arms it again.
       state.park = setTimeout(() => { state.park = null; if (state.running) { stop(); run(); } }, left + 100);
       return;
     }
     log('reading the client modules');
     const mods = modules();
     blocked.clear();
-    // Los saltos frescos del diario sobreviven: una recarga no los reintenta.
+    // Fresh journal skips survive: a reload does not retry them.
     for (const [id, entry] of state.journal) {
       if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
     }
@@ -1144,7 +1144,7 @@
       stop();
       return;
     }
-    // El acceso suspendido bloquea todo tipo de tarea: no se late en esa cuenta.
+    // A suspended account blocks every task lane: no heartbeat runs on it.
     const suspended = suspendedUntil(mods.questStore);
     if (suspended) {
       log('Discord suspended quest access ' + (suspended.getTime() === 0 ? 'on this account' : 'until ' + suspended.toLocaleString()) + ' · not starting', 'err');
@@ -1166,7 +1166,7 @@
     log(state.quests.length + ' quests on this account');
     const resumedNote = journalNote();
     if (resumedNote) log(resumedNote + ' from the saved journal', 'ok');
-    // Con el bloqueo vivo, cada matricula responde lo mismo: se pregunta una vez.
+    // While the block is live every enrolment answers the same: ask once.
     const blockedUntil = mods.questStore && mods.questStore.questEnrollmentBlockedUntil;
     enrollClosed = Boolean(blockedUntil && new Date(blockedUntil).getTime() > Date.now());
     if (enrollClosed) log('Discord blocked enrolment until ' + new Date(blockedUntil).toLocaleString() + ' · driving joined quests only', 'err');
@@ -1181,7 +1181,7 @@
       if (!state.selected.has(quest.id)) continue;
       // A fresh skip from the journal is not retried; the card still says why.
       if (blocked.has(quest.id)) continue;
-      // Sin tarea o sin soporte no se matricula: solo vuelve 404 y bloquea.
+      // No task or no support means no enrolment: it only returns 404 and blocks.
       if (!isSupported(task, quest)) continue;
       const value = questValue(quest, task.key);
       const joined = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
@@ -1200,10 +1200,10 @@
       // "Join a voice channel first" is the card's remedy: re-read the key
       // every pulse so joining after Start unlocks activity quests.
       state.key = streamKey(mods);
-      // El bloqueo puede levantarse: se lee de nuevo en cada latido.
+      // The block may lift: read it again on every heartbeat.
       const blockedUntil = mods.questStore && mods.questStore.questEnrollmentBlockedUntil;
       enrollClosed = Boolean(blockedUntil && new Date(blockedUntil).getTime() > Date.now());
-      // Se adopta cada quest nueva, no solo las ausentes de la lista anterior.
+      // Adopt every new quest, not only the ones missing from the previous list.
       for (const quest of state.quests) {
         if (state.seen.has(quest.id)) continue;
         const task = taskOf(quest);
@@ -1221,7 +1221,7 @@
         }
         if (!isSupported(task, quest)) continue;
         const joined = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
-        // Bloqueado: queda sin ver para que el primer latido tras el bloqueo lo una.
+        // Blocked: it stays unseen so the first heartbeat after the block picks it up.
         if (!joined && enrollClosed) continue;
         state.seen.add(quest.id);
         state.selected.add(quest.id);
@@ -1232,7 +1232,7 @@
       for (const quest of pending) beatIfDriven(mods, quest);
       pumpGames(mods);
       startVideos();
-      // Una quest que termina en vivo se reclama aqui: `pending` la excluye.
+      // A quest that finishes live is claimed here: `pending` excludes it.
       for (const quest of state.quests) {
         if (!quest.userStatus || !quest.userStatus.completedAt || quest.userStatus.claimedAt) continue;
         if (journalSettled(quest.id)) continue;
@@ -1251,7 +1251,7 @@
     if (state.park) clearTimeout(state.park);
     state.park = null;
     traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' }));
-    // Los stand-ins se retiran antes de restaurar la tienda: nadie late por un proceso muerto.
+    // Stand-ins are removed before restoring the store: nobody beats for a dead process.
     if (state.mods && standIns.size) dispatchGames(state.mods, [], Array.from(standIns.values()));
     activeGames.clear();
     gameApp.clear();

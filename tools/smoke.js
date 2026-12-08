@@ -587,8 +587,8 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   }
   if (retryMode) {
     press(start);
-    // El 429 deja la cola parada 12,5 s; con el plazo atado a la cola, el pedido
-    // se rechazaba a los 12 s y aun así salía después.
+    // The 429 parks the queue for 12.5 s; with the deadline tied to the queue, the
+    // request was rejected at 12 s and still went out afterwards.
     await new Promise((r) => setTimeout(r, 2000));
     if (loggedNow().indexOf('request timed out') >= 0) failures.push('a request timed out while it waited for a rate limit that had not expired');
     if (store.get('dqc-pause') !== undefined) failures.push('the cooldown was saved under one global key');

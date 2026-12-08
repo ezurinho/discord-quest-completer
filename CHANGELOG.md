@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.3.41
+
+- Translate the remaining Spanish comments in the shipped console script, and add a gate that fails on a Spanish comment in the shipped source.
+
 ## 4.3.40
 
 - The client module lookup scans the webpack module table once per run instead of once per store.

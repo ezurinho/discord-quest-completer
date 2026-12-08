@@ -32,7 +32,7 @@
     if (!task || !task.target) return 0;
     return Math.min(100, (questValue(quest, task.key) / task.target) * 100);
   }
-  // Etiqueta, tooltip, data-id, ETA y clase del pill salen de la misma decision.
+  // Label, tooltip, data-id, ETA and pill class come from the same decision.
   function pillState(quest, task = taskOf(quest)) {
     const done = Boolean(quest.userStatus && quest.userStatus.completedAt), ok = isSupported(task, quest), later = startsAt(quest) > 0;
     const off = paused.has(quest.id), claim = journalState(quest.id) === 'failed', no = blocked.has(quest.id), pick = state.selected.has(quest.id), enrolled = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
