@@ -660,8 +660,8 @@
       + (journalNote() ? ' · ' + journalNote() : '');
     const laneBox = state.ui.querySelector('[data-lanes]');
     if (laneBox) {
-      laneBox.textContent = 'video ' + (state.video ? 1 : 0) + '/1 · game ' + activeGames.size + '/' + gameLimit() + (paused.size ? ' · ' + paused.size + ' paused' : '');
-      laneBox.setAttribute('aria-label', 'Game lane limit ' + activeGames.size + ' of ' + gameLimit() + ', video ' + (state.video ? 1 : 0) + ' of 1' + (paused.size ? ', ' + paused.size + ' paused' : '') + '. Activate to change the game lane limit.');
+      laneBox.textContent = 'Video ' + (state.video ? 1 : 0) + '/1 · Game ' + activeGames.size + '/' + gameLimit() + (paused.size ? ' · ' + paused.size + ' paused' : '');
+      laneBox.setAttribute('aria-label', 'Video ' + (state.video ? 1 : 0) + ' of 1, game lane limit ' + activeGames.size + ' of ' + gameLimit() + (paused.size ? ', ' + paused.size + ' paused' : '') + '. Activate to change the game lane limit.');
     }
   }
   function render() {
@@ -753,7 +753,7 @@
         log(task.name + ': Discord is not accepting progress', 'err');
         blocked.add(quest.id);
       }
-      log(task.name + ' · ' + next.toFixed(1) + '/' + task.target + ' s');
+      log(task.name + ' · ' + Math.round(next) + '/' + Math.round(task.target) + ' s');
     } catch (err) {
       if (err && err.status === 404) {
         blocked.add(quest.id);

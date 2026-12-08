@@ -398,11 +398,11 @@ const failures = [];
 const loggedNow = () => (panel && panel.querySelector('[data-log]') ? panel.querySelector('[data-log]').textContent : '');
 function finish(mode, ok) {
   if (failures.length) {
-    console.error('smoke (' + mode + '): ' + failures.join('; '));
+    console.error('smoke     fail  ' + String(mode).padEnd(19) + ' ' + failures.join('; '));
     console.error('log was: ' + loggedNow().slice(0, 400));
     process.exit(1);
   }
-  console.log('smoke (' + mode + '): ok, ' + ok);
+  console.log('smoke     ok    ' + String(mode).padEnd(19) + ' ' + ok);
   process.exit(0);
 }
 const panel = body.children.find((node) => node.id === 'dqc-panel');
@@ -916,5 +916,5 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   if (loggedNow().indexOf('cooldown from a previous paste') < 0) failures.push('a saved cooldown was not restored for its account');
   press(stop);
   const mode = corruptPosMode ? 'corrupt-pos' : (useName ? 'displayName' : 'prototype');
-  finish(mode, calls.length + ' requests, ' + video.length + ' video, ' + enrol.length + ' enrol, ' + claim.length + ' claim, lanes game ' + (lanes ? lanes.game + '/' + lanes.gameLimit + ' video ' + lanes.video + '/' + lanes.videoLimit : 'none'));
+  finish(mode, calls.length + ' requests, ' + video.length + ' video, ' + enrol.length + ' enrol, ' + claim.length + ' claim, lanes Game ' + (lanes ? lanes.game + '/' + lanes.gameLimit + ' · Video ' + lanes.video + '/' + lanes.videoLimit : 'none'));
 })();

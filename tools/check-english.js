@@ -28,4 +28,4 @@ for (const relative of FILES) {
   });
 }
 if (failed) process.exit(1);
-console.log(`english copy: ${FILES.length} files clean`);
+console.log(`english   ok    ${FILES.length} files clean`);

@@ -155,4 +155,4 @@ const KEY = 'dqc-pause:u1';
   assert.equal(context.coolDownClock(new Date(2026, 0, 15, 0, 5).getTime()), '00:05', 'with two digits');
 }
 
-console.log('cooldown: 9/9 checks passed');
+console.log('cooldown  ok    9/9 checks passed');

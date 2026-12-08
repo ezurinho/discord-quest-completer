@@ -37,7 +37,7 @@ if (!assetWorkflow.includes('npm run check')) throw new Error('release-asset.yml
 if (!assetWorkflow.includes('npm audit --omit=dev --audit-level=high')) {
   throw new Error('release-asset.yml does not audit the tag');
 }
-console.log('build: the write path rewrites a stale artifact');
+console.log('build     ok    the write path rewrites a stale artifact');
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }

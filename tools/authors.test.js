@@ -87,7 +87,7 @@ try {
   commit(temp, 'a generated footer\n\nGenerated with an agent', owner);
   assert.ok(inspectLog(gitLog(temp)).some((line) => line.indexOf('an AI attribution line') >= 0), 'an AI footer fails');
 
-  console.log('authors: the owner passes; a foreign author, a foreign co-author and an AI footer fail');
+  console.log('authors   ok    owner accepted; foreign author, co-author and AI footer rejected');
 } finally {
   fs.rmSync(temp, { recursive: true, force: true });
 }

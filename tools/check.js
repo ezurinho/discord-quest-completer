@@ -105,7 +105,7 @@ try {
 }
 
 if (failures.length) {
-  for (const failure of failures) console.error('check: ' + failure);
+  for (const failure of failures) console.error('check     fail  ' + failure);
   process.exit(1);
 }
-console.log('check: ' + version + ' ok, ' + (lines.length - 1) + ' lines');
+console.log('check     ok    v' + version + ' · ' + (lines.length - 1) + ' lines');

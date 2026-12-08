@@ -85,9 +85,9 @@ function sandbox() {
 function ok(name, fn) {
   try {
     fn();
-    console.log('ok ' + name);
+    console.log('journal   ok    ' + name);
   } catch (err) {
-    console.error('FAIL ' + name);
+    console.error('journal   fail  ' + name);
     console.error('     ' + String((err && err.message) || err));
     process.exitCode = 1;
   }
