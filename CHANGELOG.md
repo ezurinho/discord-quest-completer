@@ -4,12 +4,11 @@
 
 - The client module lookup scans the webpack module table once per run instead of once per store.
 
-## 4.3.40
+## 4.3.39
 
 - Keep the console report columns aligned and remove the duplicate lane count.
 - The visible panel, journal and status copy is English-only, and user-facing counts are whole numbers.
 - The quest state machine is unchanged.
-
 
 ## 4.3.37
 
