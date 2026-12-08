@@ -1,15 +1,12 @@
 
   // ---- client internals -------------------------------------------------
   // The mangled export keys (A, Bo, h, Ay) change between Discord builds, so each module is found by a method that cannot be anything else, and the key is read from the object that actually has it.
-  function findModule(predicate) {
+  function allModules() {
     const chunk = window.webpackChunkdiscord_app;
-    if (!chunk) return null;
+    if (!chunk) return [];
     const req = chunk.push([[Symbol()], {}, (r) => r]);
     chunk.pop();
-    const hit = Object.values(req.c || {}).find((mod) => {
-      try { return predicate(mod && mod.exports); } catch (err) { return false; }
-    });
-    return hit ? hit.exports : null;
+    return Object.values(req.c || {}).map((mod) => mod && mod.exports);
   }
   // Minified keys change between builds; the class name survives.
   function byDisplayName(exports, name) {
@@ -29,15 +26,17 @@
     return null;
   }
   function modules() {
-    const stream = findModule((e) => pick(e, ['A', 'Z'], 'getStreamerActiveStreamMetadata'));
+    const all = allModules();
+    const find = (predicate) => all.find((e) => { try { return predicate(e); } catch (err) { return false; } }) || null;
+    const stream = find((e) => pick(e, ['A', 'Z'], 'getStreamerActiveStreamMetadata'));
     // Either signal is enough: a prototype method, or the class name when the method was renamed along with the export key.
-    const quests = findModule((e) => pick(e, ['A', 'Z'], 'getQuest') || byDisplayName(e, 'QuestStore'));
-    const dispatcher = findModule((e) => pick(e, ['h', 'Z'], 'flushWaitQueue'));
-    const games = findModule((e) => (e && e.Ay && typeof e.Ay.getRunningGames === 'function') || (e && e.ZP && typeof e.ZP.getRunningGames === 'function'));
-    const api = findModule((e) => (e && e.Bo && typeof e.Bo.get === 'function') || (e && e.tn && typeof e.tn.get === 'function'));
-    const users = findModule((e) => pick(e, ['A', 'Z'], 'getCurrentUser'));
-    const chans = findModule((e) => pick(e, ['A', 'Z'], 'getSortedPrivateChannels'));
-    const guilds = findModule((e) => pick(e, ['A', 'Z'], 'getAllGuilds'));
+    const quests = find((e) => pick(e, ['A', 'Z'], 'getQuest') || byDisplayName(e, 'QuestStore'));
+    const dispatcher = find((e) => pick(e, ['h', 'Z'], 'flushWaitQueue'));
+    const games = find((e) => (e && e.Ay && typeof e.Ay.getRunningGames === 'function') || (e && e.ZP && typeof e.ZP.getRunningGames === 'function'));
+    const api = find((e) => (e && e.Bo && typeof e.Bo.get === 'function') || (e && e.tn && typeof e.tn.get === 'function'));
+    const users = find((e) => pick(e, ['A', 'Z'], 'getCurrentUser'));
+    const chans = find((e) => pick(e, ['A', 'Z'], 'getSortedPrivateChannels'));
+    const guilds = find((e) => pick(e, ['A', 'Z'], 'getAllGuilds'));
     return {
       questStore: pick(quests, ['A', 'Z'], 'getQuest') || byDisplayName(quests, 'QuestStore'),
       runStore: (games && games.Ay) || (games && games.ZP),

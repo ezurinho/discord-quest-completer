@@ -1,6 +1,10 @@
 # Changelog
 
-## 4.3.39
+## 4.3.40
+
+- The client module lookup scans the webpack module table once per run instead of once per store.
+
+## 4.3.40
 
 - Keep the console report columns aligned and remove the duplicate lane count.
 - The visible panel, journal and status copy is English-only, and user-facing counts are whole numbers.
