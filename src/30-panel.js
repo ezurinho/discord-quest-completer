@@ -1,6 +1,6 @@
   // ---- panel ------------------------------------------------------------
   const CSS = [
-    '#dqc-panel{position:fixed;right:20px;top:64px;width:344px;z-index:2147483000;color:#e7e9ee;font:13px/1.45 "Inter",system-ui,sans-serif;border-radius:16px;border:1px solid rgba(255,255,255,.09);background:#1a1c22;box-shadow:0 14px 34px rgba(0,0,0,.5);overflow:hidden}',
+    '#dqc-panel{position:fixed;right:20px;top:64px;width:344px;z-index:2147483000;color:#e7e9ee;font:13px/1.45 "Inter",system-ui,sans-serif;border-radius:16px;border:1px solid rgba(255,255,255,.09);background:#1a1c22;box-shadow:0 14px 34px rgba(0,0,0,.5);overflow:hidden;display:flex;flex-direction:column;max-height:calc(100vh - 84px)}',
     '#dqc-panel header{display:flex;align-items:center;gap:10px;padding:14px;background:#4468ff;cursor:grab;user-select:none;min-width:0;flex-wrap:wrap}',
     '#dqc-panel header>div:nth-child(2){min-width:0;flex:1 1 auto}',
     '#dqc-panel header:active{cursor:grabbing}',
@@ -14,7 +14,7 @@
     '#dqc-start{background:#fff;color:#2a2c33}',
     '#dqc-stop{background:rgba(0,0,0,.22);color:#fff}',
     '#dqc-hide,#dqc-copy{background:transparent;color:rgba(255,255,255,.8);padding:6px 6px}',
-    '#dqc-body{padding:10px;max-height:340px;overflow:auto}',
+    '#dqc-body{padding:10px;min-height:0;overflow:auto;flex:1 1 auto}',
     '.dqc-pick{accent-color:#5865f2;margin:2px 0 0;cursor:pointer}',
     '.dqc-pick:disabled{cursor:not-allowed;opacity:.35}',
     '.dqc-card{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:11px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.05);margin-bottom:7px}',
@@ -40,7 +40,7 @@
     '.dqc-claim{cursor:pointer;background:rgba(255,170,60,.26)!important;color:#ffd08a!important}',
     '.dqc-claim:hover{background:rgba(255,170,60,.4)!important}',
     '.dqc-meta{font-size:10px;color:#8b93a3;margin-top:4px;letter-spacing:.2px}',
-    '#dqc-log{margin:8px 0 0;padding:9px 10px;max-height:124px;overflow:auto;border-radius:10px;background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.05);font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#8f97a6;white-space:pre-wrap}',
+    '#dqc-log{margin:8px 0 0;padding:9px 10px;max-height:124px;flex:0 0 auto;overflow:auto;border-radius:10px;background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.05);font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#8f97a6;white-space:pre-wrap}',
     '#dqc-log .ok{color:#7fe4b3}',
     '#dqc-log .err{color:#ff8f9a}',
     '#dqc-log .time{color:#5d6472}',

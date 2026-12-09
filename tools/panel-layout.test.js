@@ -1,21 +1,50 @@
 'use strict';
 
-// The harness renders the real stylesheet with fake quests. This test keeps
-// the two layout contracts the narrow screenshots proved: the title is one
-// line, the actions get their own row, the footer wraps, and names wrap
-// instead of being cut with an ellipsis.
+// The harness runs the real mount(), cardFor() and render() against a stub
+// DOM. This test checks the HTML they produce and the layout rules the narrow
+// screenshots proved: one-line title, actions on their own row, wrapping
+// names and footer.
 const assert = require('node:assert/strict');
-const { buildHtml } = require('./panel-harness');
+const { buildHtml, loadPanel, css, QUESTS } = require('./panel-harness');
 
+const { document, api } = loadPanel();
 const html = buildHtml();
+const sheet = css(document);
 
-assert.match(html, /#dqc-panel header\{[^}]*flex-wrap:wrap/);
-assert.match(html, /[^}]*#dqc-actions\{[^}]*flex:1 1 100%/);
-assert.match(html, /#dqc-title\{[^}]*white-space:nowrap/);
-assert.match(html, /#dqc-foot\{[^}]*flex-wrap:wrap/);
-assert.match(html, /\.dqc-name\{[^}]*white-space:normal/);
-assert.doesNotMatch(html, /\.dqc-name\{[^}]*text-overflow/);
-assert.doesNotMatch(html, /gradient\(|drop-shadow|text-shadow/);
+assert.match(sheet, /#dqc-panel header\{[^}]*flex-wrap:wrap/);
+assert.match(sheet, /#dqc-actions\{[^}]*flex:1 1 100%/);
+assert.match(sheet, /#dqc-title\{[^}]*white-space:nowrap/);
+assert.match(sheet, /#dqc-foot\{[^}]*flex-wrap:wrap/);
+assert.match(sheet, /#dqc-panel\{[^}]*max-height:calc\(100vh - 84px\)/);
+assert.match(sheet, /#dqc-body\{[^}]*flex:1 1 auto/);
+assert.doesNotMatch(sheet, /#dqc-body\{[^}]*max-height:340px/);
+assert.match(sheet, /\.dqc-name\{[^}]*white-space:normal/);
+assert.doesNotMatch(sheet, /\.dqc-name\{[^}]*text-overflow/);
+assert.doesNotMatch(sheet, /gradient\(|drop-shadow|text-shadow/);
+
+// The real mount() built this panel, not the harness.
+assert.equal(document.querySelectorAll('#dqc-panel').length, 1);
+assert.equal(document.querySelector('#dqc-title').textContent, 'Quest Completer');
+assert.equal(document.querySelector('#dqc-ver').textContent, 'v4.3.45');
+assert.equal(document.querySelectorAll('#dqc-actions button').length, 5);
+assert.equal(document.querySelectorAll('.dqc-card').length, QUESTS.length);
+assert.equal(document.querySelectorAll('.dqc-card .dqc-pick').length, QUESTS.length);
+assert.deepEqual(
+  document.querySelectorAll('.dqc-pill').map((node) => node.textContent).sort(),
+  ['CLAIM', 'DONE', 'NEEDS VOICE', 'QUEUE', 'RUNNING'],
+);
+assert.match(document.querySelector('[data-count]').textContent, /^1 \/ 5 claimed/);
+assert.match(document.querySelector('[data-count]').textContent, /100 Orbs/);
+assert.equal(document.querySelector('[data-lanes]').textContent, 'Video 0/1 · Game 0/1');
+assert.equal(document.querySelector('#dqc-foot span:last-child').textContent, 'Ctrl+Shift+I to reopen');
+
+// cardFor() itself: the running card is live and its bar stops at 40%.
+const running = api.cardFor(QUESTS[0]);
+assert.match(running.outerHTML, /class="dqc-card live"/);
+assert.match(running.outerHTML, /style="width:40%"/);
+assert.match(running.outerHTML, /RUNNING/);
+
+assert.match(html, /Quest Completer/);
 
 let playwright = null;
 try {
@@ -25,7 +54,7 @@ try {
 }
 
 if (!playwright) {
-  console.log('panel layout: CSS contracts checked; Playwright not installed, screenshots skipped');
+  console.log('panel layout: real mount HTML checked; Playwright not installed, screenshots skipped');
   process.exit(0);
 }
 

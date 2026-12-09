@@ -1,64 +1,118 @@
 'use strict';
 
-// Render the real panel stylesheet with fake quests, outside Discord. The
-// panel is plain DOM; this page is what a browser sees at 380, 480 and 640.
+// Render the real panel, outside Discord. The source is an IIFE that mounts
+// itself on load; here it runs against a small DOM with fake quests, so the
+// HTML under test comes from mount(), cardFor() and render(), not a copy.
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
+const { createDocument } = require('./panel-dom');
 
 const ROOT = path.resolve(__dirname, '..');
 
-function css() {
-  const source = fs.readFileSync(path.join(ROOT, 'src', '30-panel.js'), 'utf8');
-  const match = source.match(/const CSS = \[([\s\S]*?)\]\.join\(''\);/);
-  if (!match) throw new Error('panel CSS not found');
-  return Function(`return [${match[1]}];`)().join('');
-}
-
-const ICON = {
-  clock: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v5.6l4 2.3-1 1.7-5-2.9V7z"/></svg>',
-  game: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M7 8h10a5 5 0 0 1 0 10H7A5 5 0 0 1 7 8zm1 3v1.5H6.5V14H8v1.5h1.5V14H11v-1.5H9.5V11zm6.5.8a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>',
-};
-
-function card({ name, pill, tone, pct, meta, icon }) {
-  return `<div class="dqc-card ${tone || ''}">
-    <input type="checkbox" class="dqc-pick" checked>
-    <div class="dqc-icon">${icon || ICON.clock}</div>
-    <div class="dqc-main"><div class="dqc-name"><span class="dqc-pill">${pill}</span>${name}</div>
-    <div class="dqc-track"><div class="dqc-fill" style="width:${pct}%"></div></div>
-    <div class="dqc-meta">${meta}</div></div></div>`;
-}
-
 const QUESTS = [
-  card({ name: 'Watch 15 minutes of a partnered streamer broadcast', pill: 'RUNNING', tone: 'live', pct: 40, meta: '6 / 15 min · 40%', icon: ICON.game }),
-  card({ name: 'Play a game on your desktop for 30 minutes', pill: 'QUEUE', pct: 0, meta: '0 / 30 min' }),
-  card({ name: 'Complete a quest in a voice channel', pill: 'NEEDS VOICE', pct: 0, meta: 'waiting for a task config' }),
-  card({ name: 'Send a message in a server', pill: 'DONE', tone: 'done', pct: 100, meta: '1 / 1 · 100% · 30 Orbs' }),
-  card({ name: 'Watch a video for 5 minutes', pill: 'CLAIM', pct: 100, meta: '5 / 5 min · 100% · 15 Orbs' }),
+  {
+    id: 'watch',
+    config: {
+      messages: { questName: 'Watch 15 minutes of a partnered streamer broadcast' },
+      rewards: [{ orbQuantity: 15 }],
+      application: { id: '100', name: 'Watch' },
+      taskConfigV2: { tasks: { WATCH_VIDEO: { target: 900, applications: [{ id: '100' }] } } },
+    },
+    userStatus: {
+      enrolledAt: new Date(Date.now() - 60000).toISOString(),
+      progress: { WATCH_VIDEO: { value: 360 } },
+    },
+  },
+  {
+    id: 'play',
+    config: {
+      messages: { questName: 'Play a game on your desktop for 30 minutes' },
+      rewards: [{ orbQuantity: 30 }],
+      application: { id: '200', name: 'Play' },
+      taskConfigV2: { tasks: { PLAY_ON_DESKTOP: { target: 1800, applications: [{ id: '200' }] } } },
+    },
+    userStatus: { enrolledAt: new Date(Date.now() - 60000).toISOString(), progress: {} },
+  },
+  {
+    id: 'voice',
+    config: {
+      messages: { questName: 'Complete a quest in a voice channel' },
+      rewards: [{ orbQuantity: 20 }],
+      taskConfigV2: { tasks: { PLAY_ACTIVITY: { target: 1, applications: [{ id: '300' }] } } },
+    },
+    userStatus: { progress: {} },
+  },
+  {
+    id: 'done',
+    config: {
+      messages: { questName: 'Send a message in a server' },
+      rewards: [{ orbQuantity: 25 }],
+      taskConfigV2: { tasks: { WATCH_VIDEO: { target: 1, applications: [{ id: '400' }] } } },
+    },
+    userStatus: { completedAt: new Date().toISOString(), progress: { WATCH_VIDEO: { value: 1 } } },
+  },
+  {
+    id: 'claim',
+    config: {
+      messages: { questName: 'Watch a video for 5 minutes' },
+      rewards: [{ orbQuantity: 10 }],
+      taskConfigV2: { tasks: { WATCH_VIDEO: { target: 300, applications: [{ id: '500' }] } } },
+    },
+    userStatus: { enrolledAt: new Date().toISOString(), progress: { WATCH_VIDEO: { value: 300 } } },
+  },
 ];
 
+function source() {
+  const dir = path.join(ROOT, 'src');
+  return fs.readdirSync(dir).filter((name) => name.endsWith('.js')).sort()
+    .map((name) => fs.readFileSync(path.join(dir, name), 'utf8')).join('\n');
+}
+
+function loadPanel(quests = QUESTS) {
+  const document = createDocument();
+  const store = new Map();
+  const context = {
+    document,
+    window: null,
+    localStorage: {
+      getItem: (key) => (store.has(key) ? store.get(key) : null),
+      setItem: (key, value) => store.set(key, String(value)),
+      removeItem: (key) => store.delete(key),
+    },
+    console: { log() {}, error() {}, warn() {} },
+    addEventListener() {},
+    __dqcHarness: true,
+    setTimeout, clearTimeout, setInterval, clearInterval,
+    Date, JSON, Math, Map, Set, Number, String, Array, Object, Boolean, Promise,
+  };
+  context.window = context;
+  vm.createContext(context);
+  vm.runInContext(source(), context, { filename: 'discord-quest-completer.js' });
+
+  const api = context.__dqcTest;
+  if (!api) throw new Error('panel test hook missing');
+  api.state.running = true;
+  api.state.selected.add('watch');
+  api.state.journal.set('claim', { state: 'failed', at: Date.now() });
+  api.setQuests(quests);
+  return { document, api, context };
+}
+
+function css(document) {
+  const style = document.head.children.find((node) => node.tagName === 'STYLE');
+  if (!style) throw new Error('panel stylesheet not found');
+  return style.textContent;
+}
+
 function buildHtml() {
+  const { document, api } = loadPanel();
   return `<!doctype html><html><head><meta charset="utf-8">
-<style>${css()}
+<style>${css(document)}
 html,body{margin:0;min-height:100%;background:#101116}
 body{font-family:Inter,system-ui,sans-serif}
 #dqc-panel{position:static;margin:20px;width:344px;max-width:calc(100vw - 40px)}
-</style></head><body>
-<section id="dqc-panel" aria-label="Discord Quest Completer">
-  <header><div id="dqc-logo">${ICON.game}</div>
-    <div><h1 id="dqc-title">Discord Quest Completer</h1><div id="dqc-ver">v4.3.45</div></div>
-    <div id="dqc-actions">
-      <button class="dqc-btn" id="dqc-start">Start</button>
-      <button class="dqc-btn" id="dqc-stop" disabled>Stop</button>
-      <button class="dqc-btn" id="dqc-copy">Copy</button>
-      <button class="dqc-btn" id="dqc-diag">?</button>
-      <button class="dqc-btn" id="dqc-hide">×</button>
-    </div></header>
-  <div id="dqc-body"><div data-list>${QUESTS.join('')}</div></div>
-  <div id="dqc-log"><div><span class="time">10:00:00  </span>Started with 5 quests</div>
-    <div class="ok"><span class="time">10:00:05  </span>Claimed 30 Orbs</div></div>
-  <div id="dqc-foot"><span data-count>2 / 5 claimed · 120 Orbs</span>
-    <span data-lanes>Video 1/1 · Game 1/3</span><span><b>Ctrl+Shift+I</b> to reopen</span></div>
-</section></body></html>`;
+</style></head><body>${document.body.innerHTML}</body></html>`;
 }
 
 if (require.main === module) {
@@ -68,4 +122,4 @@ if (require.main === module) {
   console.log(`panel harness: ${out}`);
 }
 
-module.exports = { buildHtml, css };
+module.exports = { buildHtml, css, loadPanel, QUESTS };

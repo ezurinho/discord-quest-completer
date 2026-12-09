@@ -281,5 +281,6 @@
   mount();
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
+  if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, state, setQuests(quests) { state.quests = quests; render(); } };
   window.addEventListener('beforeunload', stop);
 })();

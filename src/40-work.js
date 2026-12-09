@@ -1,4 +1,3 @@
-
   // ---- work ------------------------------------------------------------
   // 5 s of video per 900 ms: the only honest ETA is that ratio, not a guess.
   const SPEED = 1;
