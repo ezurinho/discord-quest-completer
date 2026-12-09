@@ -19,6 +19,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - name: Install the panel test browser
+        run: npx playwright install --with-deps chromium
       - run: npm audit --omit=dev --audit-level=high
       # The tag can point at an old artifact: the same gate as CI
       # (`build.js --check` + invariants + coverage) runs before upload.
