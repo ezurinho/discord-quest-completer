@@ -1,10 +1,12 @@
   // ---- panel ------------------------------------------------------------
   const CSS = [
     '#dqc-panel{position:fixed;right:20px;top:64px;width:344px;z-index:2147483000;color:#e7e9ee;font:13px/1.45 "Inter",system-ui,sans-serif;border-radius:16px;border:1px solid rgba(255,255,255,.09);background:#1a1c22;box-shadow:0 14px 34px rgba(0,0,0,.5);overflow:hidden}',
-    '#dqc-panel header{display:flex;align-items:center;gap:10px;padding:14px;background:#4468ff;cursor:grab;user-select:none}',
+    '#dqc-panel header{display:flex;align-items:center;gap:10px;padding:14px;background:#4468ff;cursor:grab;user-select:none;min-width:0;flex-wrap:wrap}',
+    '#dqc-panel header>div:nth-child(2){min-width:0;flex:1 1 auto}',
+    '#dqc-panel header>#dqc-actions{flex:1 1 100%;margin-left:0;justify-content:flex-end}',
     '#dqc-panel header:active{cursor:grabbing}',
     '#dqc-logo{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.16);display:grid;place-items:center}',
-    '#dqc-title{font-weight:700;font-size:13px;letter-spacing:.2px;line-height:1.1;margin:0}',
+    '#dqc-title{font-weight:700;font-size:13px;letter-spacing:.2px;line-height:1.1;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#dqc-ver{font-size:10px;color:rgba(255,255,255,.72);letter-spacing:.4px}',
     '#dqc-actions{margin-left:auto;display:flex;gap:6px}',
     '.dqc-btn{border:0;border-radius:8px;padding:6px 11px;font:600 11px/1 system-ui,sans-serif;letter-spacing:.4px;cursor:pointer;transition:transform .12s,filter .12s}',
@@ -23,7 +25,7 @@
     '.dqc-card.live .dqc-icon{color:#aab6ff;background:rgba(120,140,255,.18)}',
     '.dqc-card.done .dqc-icon{color:#5bdba0;background:rgba(45,190,120,.16)}',
     '.dqc-main{flex:1;min-width:0}',
-    '.dqc-name{font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.dqc-name{font-weight:600;font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}',
     '.dqc-pill{float:right;margin-left:8px;font-size:9px;font-weight:700;letter-spacing:.6px;padding:2px 6px;border-radius:5px;background:rgba(255,255,255,.08);color:#98a1b0}',
     '.dqc-card.live .dqc-pill{background:rgba(120,140,255,.22);color:#c3ccff}',
     '.dqc-card.done .dqc-pill{background:rgba(45,190,120,.2);color:#7fe4b3}',
@@ -44,7 +46,7 @@
     '#dqc-log .err{color:#ff8f9a}',
     '#dqc-log .time{color:#5d6472}',
     '#dqc-bubble{position:fixed;right:20px;bottom:20px;z-index:2147483000;width:44px;height:44px;border:0;border-radius:14px;background:#4468ff;color:#fff;font:700 12px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 12px 30px -8px rgba(0,0,0,.7);letter-spacing:.5px}',
-    '#dqc-foot{padding:10px 12px;font-size:10px;color:#6f7787;letter-spacing:.3px;display:flex;justify-content:space-between}',
+    '#dqc-foot{padding:10px 12px;font-size:10px;color:#6f7787;letter-spacing:.3px;display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between}',
     '#dqc-foot b{color:#98a1b0;font-weight:600}'
   ].join('');
 

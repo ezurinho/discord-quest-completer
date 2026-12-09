@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.3.44 - 2026-12-09
+
+- The header no longer wraps the title into three lines; the actions take
+  their own row and the title stays whole.
+- Quest names wrap to two lines instead of ending in an ellipsis, and the
+  footer wraps without squeezing the lane count.
+- `tools/panel-harness.js` renders the real stylesheet with fake quests at
+  380, 480 and 640 px; `tools/panel-layout.test.js` guards the rules.
+
 ## 4.3.41
 
 - Translate the remaining Spanish comments in the shipped console script, and add a gate that fails on a Spanish comment in the shipped source.
