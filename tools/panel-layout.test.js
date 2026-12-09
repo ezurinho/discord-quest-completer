@@ -10,7 +10,7 @@ const { buildHtml } = require('./panel-harness');
 const html = buildHtml();
 
 assert.match(html, /#dqc-panel header\{[^}]*flex-wrap:wrap/);
-assert.match(html, /header>#dqc-actions\{[^}]*flex:1 1 100%/);
+assert.match(html, /[^}]*#dqc-actions\{[^}]*flex:1 1 100%/);
 assert.match(html, /#dqc-title\{[^}]*white-space:nowrap/);
 assert.match(html, /#dqc-foot\{[^}]*flex-wrap:wrap/);
 assert.match(html, /\.dqc-name\{[^}]*white-space:normal/);

@@ -45,7 +45,7 @@ body{font-family:Inter,system-ui,sans-serif}
 </style></head><body>
 <section id="dqc-panel" aria-label="Discord Quest Completer">
   <header><div id="dqc-logo">${ICON.game}</div>
-    <div><h1 id="dqc-title">Discord Quest Completer</h1><div id="dqc-ver">v4.3.44</div></div>
+    <div><h1 id="dqc-title">Discord Quest Completer</h1><div id="dqc-ver">v4.3.45</div></div>
     <div id="dqc-actions">
       <button class="dqc-btn" id="dqc-start">Start</button>
       <button class="dqc-btn" id="dqc-stop" disabled>Stop</button>

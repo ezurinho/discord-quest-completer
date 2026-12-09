@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.44 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.45 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.44';
+  const VERSION = '4.3.45';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -340,12 +340,11 @@
     '#dqc-panel{position:fixed;right:20px;top:64px;width:344px;z-index:2147483000;color:#e7e9ee;font:13px/1.45 "Inter",system-ui,sans-serif;border-radius:16px;border:1px solid rgba(255,255,255,.09);background:#1a1c22;box-shadow:0 14px 34px rgba(0,0,0,.5);overflow:hidden}',
     '#dqc-panel header{display:flex;align-items:center;gap:10px;padding:14px;background:#4468ff;cursor:grab;user-select:none;min-width:0;flex-wrap:wrap}',
     '#dqc-panel header>div:nth-child(2){min-width:0;flex:1 1 auto}',
-    '#dqc-panel header>#dqc-actions{flex:1 1 100%;margin-left:0;justify-content:flex-end}',
     '#dqc-panel header:active{cursor:grabbing}',
     '#dqc-logo{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.16);display:grid;place-items:center}',
     '#dqc-title{font-weight:700;font-size:13px;letter-spacing:.2px;line-height:1.1;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '#dqc-ver{font-size:10px;color:rgba(255,255,255,.72);letter-spacing:.4px}',
-    '#dqc-actions{margin-left:auto;display:flex;gap:6px}',
+    '#dqc-actions{flex:1 1 100%;margin-left:0;display:flex;justify-content:flex-end;gap:6px}',
     '.dqc-btn{border:0;border-radius:8px;padding:6px 11px;font:600 11px/1 system-ui,sans-serif;letter-spacing:.4px;cursor:pointer;transition:transform .12s,filter .12s}',
     '.dqc-btn:active{transform:scale(.96)}',
     '.dqc-btn:disabled{opacity:.45;cursor:default;filter:grayscale(.3)}',
