@@ -1,6 +1,6 @@
 {
   "name": "discord-quest-completer",
-  "version": "4.3.47",
+  "version": "4.3.48",
   "private": true,
   "description": "Paste-in-the-console script that completes Discord Quests from the desktop app",
   "scripts": {

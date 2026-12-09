@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.3.48 - 2026-12-09
+
+- A saved cooldown with less than a minute left now says `1 min left` instead
+  of `0 min left`, so Start no longer looks parked with no wait.
+
 ## 4.3.47 - 2026-12-09
 
 - The panel count says `claimed` only for quests whose reward is claimed. A
