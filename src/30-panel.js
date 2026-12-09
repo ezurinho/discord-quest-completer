@@ -1,7 +1,7 @@
   // ---- panel ------------------------------------------------------------
   const CSS = [
-    '#dqc-panel{position:fixed;right:20px;top:64px;width:344px;z-index:2147483000;color:#e7e9ee;font:13px/1.45 "Inter",system-ui,sans-serif;border-radius:16px;border:1px solid rgba(255,255,255,.09);background:#1a1c22;box-shadow:0 14px 34px rgba(0,0,0,.5);overflow:hidden;backdrop-filter:blur(14px)}',
-    '#dqc-panel header{display:flex;align-items:center;gap:10px;padding:14px 14px 12px;background:#4468ff;cursor:grab;user-select:none}',
+    '#dqc-panel{position:fixed;right:20px;top:64px;width:344px;z-index:2147483000;color:#e7e9ee;font:13px/1.45 "Inter",system-ui,sans-serif;border-radius:16px;border:1px solid rgba(255,255,255,.09);background:#1a1c22;box-shadow:0 14px 34px rgba(0,0,0,.5);overflow:hidden}',
+    '#dqc-panel header{display:flex;align-items:center;gap:10px;padding:14px;background:#4468ff;cursor:grab;user-select:none}',
     '#dqc-panel header:active{cursor:grabbing}',
     '#dqc-logo{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.16);display:grid;place-items:center}',
     '#dqc-title{font-weight:700;font-size:13px;letter-spacing:.2px;line-height:1.1;margin:0}',
@@ -13,7 +13,7 @@
     '#dqc-start{background:#fff;color:#2a2c33}',
     '#dqc-stop{background:rgba(0,0,0,.22);color:#fff}',
     '#dqc-hide,#dqc-copy{background:transparent;color:rgba(255,255,255,.8);padding:6px 6px}',
-    '#dqc-body{padding:10px 10px 4px;max-height:340px;overflow:auto}',
+    '#dqc-body{padding:10px;max-height:340px;overflow:auto}',
     '.dqc-pick{accent-color:#5865f2;margin:2px 0 0;cursor:pointer}',
     '.dqc-pick:disabled{cursor:not-allowed;opacity:.35}',
     '.dqc-card{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:11px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.05);margin-bottom:7px}',
@@ -31,7 +31,7 @@
     '.dqc-fill{height:100%;width:0;border-radius:99px;background:#3ea8ff;transition:width .45s ease}',
     '.dqc-card.done .dqc-fill{background:#2dbe78}',
     '.dqc-pill[data-id]{cursor:pointer}',
-    '.dqc-pill[data-id]:hover{filter:brightness(1.35)}',
+    '.dqc-pill[data-id]:hover{background:rgba(255,255,255,.16)}',
     '.dqc-btn:focus-visible,.dqc-pill[data-id]:focus-visible,.dqc-claim:focus-visible,#dqc-bubble:focus-visible,#dqc-foot [data-lanes]:focus-visible,.dqc-pick:focus-visible{outline:2px solid #9fb0ff;outline-offset:2px}',
     '.dqc-pause{background:rgba(255,255,255,.16)!important;color:#c9d0dd!important}',
     '#dqc-foot [data-lanes]{cursor:pointer;color:#98a1b0}',
@@ -39,12 +39,12 @@
     '.dqc-claim{cursor:pointer;background:rgba(255,170,60,.26)!important;color:#ffd08a!important}',
     '.dqc-claim:hover{background:rgba(255,170,60,.4)!important}',
     '.dqc-meta{font-size:10px;color:#8b93a3;margin-top:4px;letter-spacing:.2px}',
-    '#dqc-log{margin:2px 4px 0;padding:9px 10px;max-height:124px;overflow:auto;border-radius:10px;background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.05);font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#8f97a6;white-space:pre-wrap}',
+    '#dqc-log{margin:8px 0 0;padding:9px 10px;max-height:124px;overflow:auto;border-radius:10px;background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.05);font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#8f97a6;white-space:pre-wrap}',
     '#dqc-log .ok{color:#7fe4b3}',
     '#dqc-log .err{color:#ff8f9a}',
     '#dqc-log .time{color:#5d6472}',
     '#dqc-bubble{position:fixed;right:20px;bottom:20px;z-index:2147483000;width:44px;height:44px;border:0;border-radius:14px;background:#4468ff;color:#fff;font:700 12px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 12px 30px -8px rgba(0,0,0,.7);letter-spacing:.5px}',
-    '#dqc-foot{padding:9px 12px 11px;font-size:10px;color:#6f7787;letter-spacing:.3px;display:flex;justify-content:space-between}',
+    '#dqc-foot{padding:10px 12px;font-size:10px;color:#6f7787;letter-spacing:.3px;display:flex;justify-content:space-between}',
     '#dqc-foot b{color:#98a1b0;font-weight:600}'
   ].join('');
 
