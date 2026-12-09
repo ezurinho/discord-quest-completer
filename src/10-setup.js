@@ -1,5 +1,5 @@
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.41';
+  const VERSION = '4.3.42';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;

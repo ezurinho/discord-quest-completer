@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.41 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.42 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.41';
+  const VERSION = '4.3.42';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -337,10 +337,10 @@
   }
   // ---- panel ------------------------------------------------------------
   const CSS = [
-    '#dqc-panel{position:fixed;right:20px;top:64px;width:344px;z-index:2147483000;color:#e7e9ee;font:13px/1.45 "Inter",system-ui,sans-serif;border-radius:16px;border:1px solid rgba(255,255,255,.09);background:linear-gradient(180deg,rgba(32,34,40,.97),rgba(22,23,28,.98));box-shadow:0 24px 60px -12px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.4);overflow:hidden;backdrop-filter:blur(14px)}',
-    '#dqc-panel header{display:flex;align-items:center;gap:10px;padding:14px 14px 12px;background:linear-gradient(120deg,#6d4bff 0%,#4468ff 55%,#2f9dff 100%);cursor:grab;user-select:none}',
+    '#dqc-panel{position:fixed;right:20px;top:64px;width:344px;z-index:2147483000;color:#e7e9ee;font:13px/1.45 "Inter",system-ui,sans-serif;border-radius:16px;border:1px solid rgba(255,255,255,.09);background:#1a1c22;box-shadow:0 14px 34px rgba(0,0,0,.5);overflow:hidden;backdrop-filter:blur(14px)}',
+    '#dqc-panel header{display:flex;align-items:center;gap:10px;padding:14px 14px 12px;background:#4468ff;cursor:grab;user-select:none}',
     '#dqc-panel header:active{cursor:grabbing}',
-    '#dqc-logo{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.16);display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}',
+    '#dqc-logo{width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.16);display:grid;place-items:center}',
     '#dqc-title{font-weight:700;font-size:13px;letter-spacing:.2px;line-height:1.1;margin:0}',
     '#dqc-ver{font-size:10px;color:rgba(255,255,255,.72);letter-spacing:.4px}',
     '#dqc-actions{margin-left:auto;display:flex;gap:6px}',
@@ -355,7 +355,7 @@
     '.dqc-pick:disabled{cursor:not-allowed;opacity:.35}',
     '.dqc-card{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:11px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.05);margin-bottom:7px}',
     '.dqc-card.done{background:rgba(45,190,120,.1);border-color:rgba(45,190,120,.28)}',
-    '.dqc-card.live{background:rgba(96,120,255,.14);border-color:rgba(120,140,255,.42);box-shadow:0 0 0 1px rgba(120,140,255,.18) inset}',
+    '.dqc-card.live{background:rgba(96,120,255,.14);border-color:rgba(120,140,255,.42)}',
     '.dqc-icon{width:30px;height:30px;flex:0 0 30px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.07);color:#a7b0c0}',
     '.dqc-card.live .dqc-icon{color:#aab6ff;background:rgba(120,140,255,.18)}',
     '.dqc-card.done .dqc-icon{color:#5bdba0;background:rgba(45,190,120,.16)}',
@@ -365,8 +365,8 @@
     '.dqc-card.live .dqc-pill{background:rgba(120,140,255,.22);color:#c3ccff}',
     '.dqc-card.done .dqc-pill{background:rgba(45,190,120,.2);color:#7fe4b3}',
     '.dqc-track{height:5px;border-radius:99px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden}',
-    '.dqc-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#6d4bff,#3ea8ff);transition:width .45s ease}',
-    '.dqc-card.done .dqc-fill{background:linear-gradient(90deg,#2dbe78,#7fe4b3)}',
+    '.dqc-fill{height:100%;width:0;border-radius:99px;background:#3ea8ff;transition:width .45s ease}',
+    '.dqc-card.done .dqc-fill{background:#2dbe78}',
     '.dqc-pill[data-id]{cursor:pointer}',
     '.dqc-pill[data-id]:hover{filter:brightness(1.35)}',
     '.dqc-btn:focus-visible,.dqc-pill[data-id]:focus-visible,.dqc-claim:focus-visible,#dqc-bubble:focus-visible,#dqc-foot [data-lanes]:focus-visible,.dqc-pick:focus-visible{outline:2px solid #9fb0ff;outline-offset:2px}',
@@ -380,7 +380,7 @@
     '#dqc-log .ok{color:#7fe4b3}',
     '#dqc-log .err{color:#ff8f9a}',
     '#dqc-log .time{color:#5d6472}',
-    '#dqc-bubble{position:fixed;right:20px;bottom:20px;z-index:2147483000;width:44px;height:44px;border:0;border-radius:14px;background:linear-gradient(120deg,#6d4bff,#2f9dff);color:#fff;font:700 12px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 12px 30px -8px rgba(0,0,0,.7);letter-spacing:.5px}',
+    '#dqc-bubble{position:fixed;right:20px;bottom:20px;z-index:2147483000;width:44px;height:44px;border:0;border-radius:14px;background:#4468ff;color:#fff;font:700 12px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 12px 30px -8px rgba(0,0,0,.7);letter-spacing:.5px}',
     '#dqc-foot{padding:9px 12px 11px;font-size:10px;color:#6f7787;letter-spacing:.3px;display:flex;justify-content:space-between}',
     '#dqc-foot b{color:#98a1b0;font-weight:600}'
   ].join('');
