@@ -63,8 +63,12 @@ func main() {
 		report.Clipboard = copyText(string(payload)) == nil
 	}
 	if !*noOpen {
-		message(product, instructions(path))
-		if confirm(product, "Open Discord now?\n\nCancel keeps the script on the clipboard and opens nothing.") {
+		message(product, instructions(path, report.Clipboard))
+		cancel := "Cancel keeps the script on the clipboard and opens nothing."
+		if !report.Clipboard {
+			cancel = "Cancel opens nothing. The script stays at the path above."
+		}
+		if confirm(product, "Open Discord now?\n\n"+cancel) {
 			if mode == "discord" {
 				report.Opened = openURL("discord://") == nil
 			} else {
@@ -111,9 +115,12 @@ func writeIfChanged(path string, data []byte) (bool, error) {
 	return true, nil
 }
 
-func instructions(path string) string {
+func instructions(path string, copied bool) string {
 	if mode == "discord" {
-		return fmt.Sprintf("%s launcher\n\nThe script was copied to the clipboard.\n\nClick OK to open Discord, then press Ctrl+Shift+I, open Console, paste and press Enter.\n\nScript: %s", product, path)
+		if copied {
+			return fmt.Sprintf("%s launcher\n\nThe script was copied to the clipboard.\n\nClick OK to open Discord, then press Ctrl+Shift+I, open Console, paste and press Enter.\n\nScript: %s", product, path)
+		}
+		return fmt.Sprintf("%s launcher\n\nThe clipboard is busy, so the script was not copied.\nOpen the script below and copy its text before you paste it in the console.\n\nScript: %s", product, path)
 	}
 	return fmt.Sprintf("%s launcher\n\nThe current userscript was written to:\n%s\n\nClick OK to open the install page, then the game.", product, path)
 }
