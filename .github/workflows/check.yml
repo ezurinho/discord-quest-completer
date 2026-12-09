@@ -24,6 +24,8 @@ jobs:
       - name: Audit the shipped dependencies
         run: npm audit --omit=dev --audit-level=high
       - run: npm run check
+      - name: Prepare the launcher asset
+        run: cp discord-quest-completer.js launcher/assets/userscript.js
       - name: Launcher tests
         working-directory: launcher
         run: go test ./...
