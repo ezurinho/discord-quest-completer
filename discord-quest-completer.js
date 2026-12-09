@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.45 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.46 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.45';
+  const VERSION = '4.3.46';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -380,9 +380,9 @@
     '#dqc-log{margin:8px 0 0;padding:9px 10px;max-height:124px;flex:0 0 auto;overflow:auto;border-radius:10px;background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.05);font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#8f97a6;white-space:pre-wrap}',
     '#dqc-log .ok{color:#7fe4b3}',
     '#dqc-log .err{color:#ff8f9a}',
-    '#dqc-log .time{color:#5d6472}',
+    '#dqc-log .time{color:#7f889b}',
     '#dqc-bubble{position:fixed;right:20px;bottom:20px;z-index:2147483000;width:44px;height:44px;border:0;border-radius:14px;background:#4468ff;color:#fff;font:700 12px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 12px 30px -8px rgba(0,0,0,.7);letter-spacing:.5px}',
-    '#dqc-foot{padding:10px 12px;font-size:10px;color:#6f7787;letter-spacing:.3px;display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between}',
+    '#dqc-foot{padding:10px 12px;font-size:10px;color:#9aa4b8;letter-spacing:.3px;display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between}',
     '#dqc-foot b{color:#98a1b0;font-weight:600}'
   ].join('');
 

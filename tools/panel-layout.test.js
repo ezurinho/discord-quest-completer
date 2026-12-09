@@ -6,6 +6,7 @@
 // names and footer.
 const assert = require('node:assert/strict');
 const { buildHtml, loadPanel, css, QUESTS } = require('./panel-harness');
+const { version } = require('../package.json');
 
 const { document, api } = loadPanel();
 const html = buildHtml();
@@ -25,7 +26,7 @@ assert.doesNotMatch(sheet, /gradient\(|drop-shadow|text-shadow/);
 // The real mount() built this panel, not the harness.
 assert.equal(document.querySelectorAll('#dqc-panel').length, 1);
 assert.equal(document.querySelector('#dqc-title').textContent, 'Quest Completer');
-assert.equal(document.querySelector('#dqc-ver').textContent, 'v4.3.45');
+assert.equal(document.querySelector('#dqc-ver').textContent, 'v' + version);
 assert.equal(document.querySelectorAll('#dqc-actions button').length, 5);
 assert.equal(document.querySelectorAll('.dqc-card').length, QUESTS.length);
 assert.equal(document.querySelectorAll('.dqc-card .dqc-pick').length, QUESTS.length);

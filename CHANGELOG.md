@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.3.46 - 2026-12-09
+
+- The footer and log timestamps use a lighter grey, so they stay readable
+  on the dark panel.
+- The layout harness now runs the real `mount()`, `cardFor()` and `render()`
+  against a stub DOM and asserts their HTML.
+
 ## 4.3.44 - 2026-12-09
 
 - The header no longer wraps the title into three lines; the actions take
