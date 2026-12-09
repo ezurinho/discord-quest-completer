@@ -445,8 +445,8 @@ const earlySaved = JSON.parse(store.get('dqc-opted-out:u1') || '[]');
 if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was not saved');
 
 (async () => {
-  // El boton Copy tiene que reportar el journal tambien cuando el portapapeles
-  // no existe (el caso del harness): se prueba el camino de respaldo.
+  // Copy has to report the journal even when the clipboard does not exist
+  // (the harness case): the fallback path is what gets tested.
   if (copyBtn && copyBtn.handlers.click) {
     copyBtn.handlers.click[0]();
     await new Promise((resolve) => setTimeout(resolve, 80));
@@ -622,7 +622,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     await new Promise((r) => setTimeout(r, 900));
     if (videoCalls() !== first) failures.push('the queue retried inside the saved cooldown');
     press(stop);
-    // Stop dentro de la ventana cancela el rearme: un Start posterior no duplica.
+    // Stop inside the window cancels the re-arm: a later Start does not duplicate.
     store.set('dqc-pause:u1', JSON.stringify({ until: Date.now() + 1400, strikes: 1 }));
     press(start);
     await new Promise((r) => setTimeout(r, 300));

@@ -1,10 +1,10 @@
 'use strict';
 
 /*
- * El enfriamiento de un 429 vive en el disco, no solo en memoria: una recarga
- * tiene que seguir esperando lo que el sitio pidio, con sus strikes, y un pedido
- * limpio tiene que borrarlo. Estas pruebas ejecutan las funciones reales del
- * archivo publicado, asi que una divergencia se ve antes de pegar el script.
+ * A 429 cooldown lives on disk, not only in memory: a reload has to keep waiting
+ * for what the server asked, with its strikes, and one clean request has to
+ * clear it. These tests run the real functions of the published file, so a
+ * divergence shows up before the script is pasted.
  *
  *   node tools/cooldown.test.js
  */
@@ -53,7 +53,7 @@ function sandbox() {
 
 const KEY = 'dqc-pause:u1';
 
-// Un 429 guarda el plazo y los strikes, y una recarga los restaura.
+// A 429 saves the deadline and the strikes; a reload restores both.
 {
   const { context, store } = sandbox();
   context.coolDown(60000);
@@ -70,7 +70,7 @@ const KEY = 'dqc-pause:u1';
   assert.equal(context.coolDownStrike(), 1, 'the owner reports the strike');
 }
 
-// El formato viejo (solo el numero) se sigue leyendo: nadie queda sin espera.
+// The old format (a bare number) is still read: nobody loses the wait.
 {
   const { context, store } = sandbox();
   store.set(KEY, String(Date.now() + 60000));
@@ -79,7 +79,7 @@ const KEY = 'dqc-pause:u1';
   assert.equal(context.limits, 0, 'without strikes it starts at zero');
 }
 
-// Un plazo que ya paso no aparca la cola y no deja basura en el disco.
+// A deadline that has passed does not park the queue or leave junk on disk.
 {
   const { context, store } = sandbox();
   store.set(KEY, JSON.stringify({ until: Date.now() - 1000, strikes: 3 }));
@@ -89,7 +89,7 @@ const KEY = 'dqc-pause:u1';
   assert.equal(store.has(KEY), false, 'and the stale key is removed');
 }
 
-// Un pedido limpio borra el enfriamiento que el sitio ya perdono.
+// A clean request clears the cooldown the server has already forgiven.
 {
   const { context, store } = sandbox();
   context.coolDown(60000);
@@ -99,7 +99,7 @@ const KEY = 'dqc-pause:u1';
   assert.equal(store.has(KEY), false, 'a clean request clears the saved cooldown');
 }
 
-// Un plazo guardado con dos strikes los expone por el mismo dueno del plazo.
+// A saved deadline with two strikes reports them from the same owner.
 {
   const { context, store } = sandbox();
   store.set(KEY, JSON.stringify({ until: Date.now() + 60000, strikes: 2 }));
@@ -107,7 +107,7 @@ const KEY = 'dqc-pause:u1';
   assert.equal(context.coolDownStrike(), 2, 'two saved strikes are readable');
 }
 
-// Los strikes persisten y escalan el proximo plazo: el limite no vuelve a uno.
+// Strikes persist and scale the next deadline: the limit does not fall back to one.
 {
   const { context, store } = sandbox();
   context.coolDown(1000);
@@ -148,7 +148,7 @@ const KEY = 'dqc-pause:u1';
   assert.equal(store.has(KEY), false, 'the same guard clears an expired window');
 }
 
-// El plazo tambien se lee como hora local, no solo como cuenta atras.
+// The deadline is also read as a local clock time, not only as a countdown.
 {
   const { context } = sandbox();
   assert.equal(context.coolDownClock(new Date(2026, 0, 15, 4, 12).getTime()), '04:12', 'the deadline renders as a 24 h clock');

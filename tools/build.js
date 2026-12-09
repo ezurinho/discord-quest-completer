@@ -21,7 +21,7 @@ const BUDGET = require('./budget');
 const built = fragments.map((name) => fs.readFileSync(path.join(src, name), 'utf8')).join('');
 const lines = built.split('\n').length - 1;
 const left = BUDGET - lines;
-// La pared es 1,300 lineas: sin este aviso se descubre cuando el build falla.
+// The wall is 1,300 lines: without this warning you find out when the build fails.
 const budget = `(${lines} lines, ${left} left)`;
 
 if (process.argv.includes('--check')) {
@@ -45,5 +45,5 @@ if (process.argv.includes('--check')) {
   fs.writeFileSync(artifact, built);
   console.log('build: wrote discord-quest-completer.js ' + budget);
 }
-// La advertencia vale en los dos modos: `--check` tambien tiene que avisar.
+// The warning applies to both modes: `--check` has to warn too.
 if (left < 50) console.warn('build: only ' + left + ' lines left before the ' + BUDGET + '-line wall');
