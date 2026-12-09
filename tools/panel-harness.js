@@ -50,7 +50,7 @@ const QUESTS = [
       rewards: [{ orbQuantity: 25 }],
       taskConfigV2: { tasks: { WATCH_VIDEO: { target: 1, applications: [{ id: '400' }] } } },
     },
-    userStatus: { completedAt: new Date().toISOString(), progress: { WATCH_VIDEO: { value: 1 } } },
+    userStatus: { completedAt: new Date().toISOString(), claimedAt: new Date().toISOString(), progress: { WATCH_VIDEO: { value: 1 } } },
   },
   {
     id: 'claim',

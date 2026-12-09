@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.3.47 - 2026-12-09
+
+- The panel count says `claimed` only for quests whose reward is claimed. A
+  completed quest that is still waiting for its reward no longer adds one.
+
 ## 4.3.46 - 2026-12-09
 
 - The footer and log timestamps use a lighter grey, so they stay readable

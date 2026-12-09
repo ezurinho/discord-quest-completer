@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.46 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.47 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.46';
+  const VERSION = '4.3.47';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -648,7 +648,7 @@
   function tally() {
     const count = state.ui && state.ui.querySelector('[data-count]');
     if (!count) return;
-    const done = state.quests.filter((q) => q.userStatus && q.userStatus.completedAt).length;
+    const done = state.quests.filter((q) => q.userStatus && q.userStatus.claimedAt).length;
     const orbs = state.quests.reduce((sum, quest) => sum + orbsOf(quest), 0);
     const wait = Math.round(coolDownLeft() / 1000), mmss = Math.floor(wait / 60) + ':' + String(wait % 60).padStart(2, '0');
     const suspended = suspendedUntil(state.mods && state.mods.questStore);

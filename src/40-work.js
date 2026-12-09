@@ -85,7 +85,7 @@
   function tally() {
     const count = state.ui && state.ui.querySelector('[data-count]');
     if (!count) return;
-    const done = state.quests.filter((q) => q.userStatus && q.userStatus.completedAt).length;
+    const done = state.quests.filter((q) => q.userStatus && q.userStatus.claimedAt).length;
     const orbs = state.quests.reduce((sum, quest) => sum + orbsOf(quest), 0);
     const wait = Math.round(coolDownLeft() / 1000), mmss = Math.floor(wait / 60) + ':' + String(wait % 60).padStart(2, '0');
     const suspended = suspendedUntil(state.mods && state.mods.questStore);

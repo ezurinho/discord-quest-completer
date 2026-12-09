@@ -35,6 +35,28 @@ assert.deepEqual(
   ['CLAIM', 'DONE', 'NEEDS VOICE', 'QUEUE', 'RUNNING'],
 );
 assert.match(document.querySelector('[data-count]').textContent, /^1 \/ 5 claimed/);
+
+// A completed quest whose reward is still waiting is not claimed yet.
+function oneQuest(status) {
+  return [{
+    id: 'one',
+    config: {
+      messages: { questName: 'One quest' },
+      rewards: [{ orbQuantity: 10 }],
+      taskConfigV2: { tasks: { WATCH_VIDEO: { target: 60, applications: [{ id: '1' }] } } },
+    },
+    userStatus: status,
+  }];
+}
+const waiting = loadPanel(oneQuest({ completedAt: new Date().toISOString() }));
+assert.equal(waiting.document.querySelector('[data-count]').textContent,
+  '0 / 1 claimed \u00b7 10 Orbs');
+const claimed = loadPanel(oneQuest({
+  completedAt: new Date().toISOString(),
+  claimedAt: new Date().toISOString(),
+}));
+assert.equal(claimed.document.querySelector('[data-count]').textContent,
+  '1 / 1 claimed \u00b7 10 Orbs');
 assert.match(document.querySelector('[data-count]').textContent, /100 Orbs/);
 assert.equal(document.querySelector('[data-lanes]').textContent, 'Video 0/1 · Game 0/1');
 assert.equal(document.querySelector('#dqc-foot span:last-child').textContent, 'Ctrl+Shift+I to reopen');
