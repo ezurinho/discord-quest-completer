@@ -14,6 +14,10 @@ Release [4.3.47](https://github.com/ezurinho/discord-quest-completer/releases/ta
 
 Chromium blocks pasting into the console the first time. Type `allow pasting` and press Enter, then paste normally. Pasting a second copy stops the first one and replaces the panel.
 
+## Launcher options
+
+`Discord-Quest-Completer-Launcher.exe --help` prints the options. `--no-open` writes the script without a dialog, clipboard copy or Discord window. `--status-file <path>` writes a JSON report with the launcher version and result.
+
 ## Run from source
 
 ```bash
