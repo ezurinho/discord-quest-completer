@@ -39,13 +39,29 @@ const OUT = path.resolve(__dirname, '..', 'artifacts');
           bad.push(`${name} overflows by ${node.scrollWidth - node.clientWidth} px`);
         }
       }
+      const visibleWidth = (node) => {
+        const rect = node.getBoundingClientRect();
+        let left = rect.left;
+        let right = rect.right;
+        for (let p = node.parentElement; p && p !== document.body; p = p.parentElement) {
+          const style = getComputedStyle(p);
+          if (['hidden', 'clip', 'scroll'].includes(style.overflowX)
+            || ['hidden', 'clip', 'scroll'].includes(style.overflowY)) {
+            const box = p.getBoundingClientRect();
+            left = Math.max(left, box.left);
+            right = Math.min(right, box.right);
+          }
+        }
+        left = Math.max(left, 0);
+        right = Math.min(right, window.innerWidth);
+        return Math.max(0, right - left);
+      };
       const labels = panel.querySelectorAll([
         '#dqc-title', '#dqc-ver', '#dqc-actions button', '.dqc-name', '.dqc-pill',
         '.dqc-meta', '.dqc-pick', '[data-count]', '[data-lanes]', '#dqc-foot span',
       ].join(','));
       for (const node of labels) {
-        const rect = node.getBoundingClientRect();
-        if (rect.width <= 0 || node.clientWidth <= 0) {
+        if (node.clientWidth <= 0 || visibleWidth(node) <= 0) {
           bad.push(`label has no width: ${node.textContent.slice(0, 40) || node.id}`);
         }
       }
