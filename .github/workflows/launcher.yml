@@ -56,8 +56,13 @@ jobs:
           tag=$(gh release view --json tagName --jq .tagName)
           mkdir -p release-assets
           # A fresh tag can still have no assets: the release-asset job attaches
-          # the script in parallel. The launcher and a fresh checksum are enough.
-          gh release download "$tag" --dir release-assets --clobber || echo "no assets yet"
+          # the script in parallel. Check that, so an auth or network failure
+          # still stops the job instead of looking like an empty release.
+          if [ "$(gh release view "$tag" --json assets --jq '.assets | length')" -eq 0 ]; then
+            echo "no assets yet"
+          else
+            gh release download "$tag" --dir release-assets --clobber
+          fi
           rm -f release-assets/SHA256SUMS.txt release-assets/Discord-Quest-Completer-Launcher.exe
           cp dist/Discord-Quest-Completer-Launcher.exe release-assets/
           (cd release-assets && sha256sum -- * > SHA256SUMS.txt)
