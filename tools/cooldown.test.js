@@ -31,7 +31,7 @@ function grab(name) {
   throw new Error('unbalanced ' + name);
 }
 
-const block = ['coolDownRead', 'coolDownSave', 'coolDownClear', 'coolDown', 'coolDownLeft', 'coolDownStrike', 'coolDownClock']
+const block = ['coolDownRead', 'coolDownSave', 'coolDownClear', 'coolDown', 'coolDownLeft', 'coolDownStrike', 'coolDownClock', 'coolDownLabel']
   .map(grab)
   .join('\n');
 
@@ -116,6 +116,16 @@ const KEY = 'dqc-pause:u1';
   assert.equal(context.limits, 2);
   assert.ok(context.pauseUntil > first, 'the second strike waits longer');
   assert.equal(JSON.parse(store.get(KEY)).strikes, 2, 'and both are saved');
+}
+
+// A short window is still a window: 20 s left is "1 min left", never "0 min left".
+{
+  const { context } = sandbox();
+  assert.equal(context.coolDownLabel(0), '', 'no window, no message');
+  assert.equal(context.coolDownLabel(20000), '1 min left', 'under a minute rounds up');
+  assert.equal(context.coolDownLabel(60000), '1 min left');
+  assert.equal(context.coolDownLabel(61000), '2 min left', 'over a minute rounds up');
+  assert.equal(context.coolDownLabel(34 * 60000), '34 min left');
 }
 
 // The key, the deadline and its serialization live in one fragment: every caller

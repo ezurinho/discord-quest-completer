@@ -109,7 +109,7 @@
   let pauseUntil = 0, limits = 0, enrollClosed = false;
   // The deadline, its strikes and the key have one owner: callers only ask here.
   function coolDownLeft() { return Math.max(0, pauseUntil - Date.now()); }
-  function coolDownStrike() { return limits; }
+  function coolDownStrike() { return limits; } function coolDownLabel(ms) { const left = Math.max(0, Number(ms) || 0); return left ? Math.max(1, Math.ceil(left / 60000)) + ' min left' : ''; }
   function coolDownClock(until) { const d = new Date(until); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function coolDownRead() {
     const key = accountKey('dqc-pause'), raw = key ? localStorage.getItem(key) : null;

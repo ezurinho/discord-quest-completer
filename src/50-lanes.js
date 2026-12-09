@@ -105,7 +105,7 @@
     const panel = mount();
     panel.querySelector('#dqc-start').disabled = true;
     panel.querySelector('#dqc-stop').disabled = false;
-    coolDownRead(); const left = coolDownLeft(); if (left) log('cooldown from a previous paste: ' + Math.round(left / 60000) + ' min left', 'err');
+    coolDownRead(); const left = coolDownLeft(); if (left) log('cooldown from a previous paste: ' + coolDownLabel(left), 'err');
     // A saved window parks the whole start until it expires.
     if (left) {
       state.running = true;
