@@ -20,8 +20,8 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
-      # El tag puede apuntar a un artifact viejo: la misma puerta que CI
-      # (`build.js --check` + invariants + coverage) corre antes de subirlo.
+      # The tag can point at an old artifact: the same gate as CI
+      # (`build.js --check` + invariants + coverage) runs before upload.
       - run: npm run check
       - name: Coverage floors
         run: npm run test:coverage
