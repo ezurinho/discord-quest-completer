@@ -55,7 +55,9 @@ jobs:
           set -euo pipefail
           tag=$(gh release view --json tagName --jq .tagName)
           mkdir -p release-assets
-          gh release download "$tag" --dir release-assets --clobber
+          # A fresh tag can still have no assets: the release-asset job attaches
+          # the script in parallel. The launcher and a fresh checksum are enough.
+          gh release download "$tag" --dir release-assets --clobber || echo "no assets yet"
           rm -f release-assets/SHA256SUMS.txt release-assets/Discord-Quest-Completer-Launcher.exe
           cp dist/Discord-Quest-Completer-Launcher.exe release-assets/
           (cd release-assets && sha256sum -- * > SHA256SUMS.txt)
