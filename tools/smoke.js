@@ -497,7 +497,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     if (sent('/quests/q-claimed/claim-reward')) failures.push('a saved done quest was claimed again');
     if (sent('/quests/q-claimfail-hist/claim-reward')) failures.push('a failed quest was claimed again');
     const count = panel && panel.querySelector('[data-count]');
-    const note = 'resumed 2 done, ';
+    const note = 'saved journal: 2 done, ';
     if (!count || String(count.textContent || '').indexOf(note) < 0) {
       failures.push('the panel does not show the journal note: ' + JSON.stringify({
         count: count && count.textContent,
@@ -506,8 +506,8 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
         urls: calls.map((c) => String(c.url || '')).slice(-12)
       }));
     }
-    if (loggedNow().indexOf('resumed 2 done, 1 skipped, 1 failed') < 0) failures.push('the log does not show the journal note');
-    if (!/resumed 2 done, [12] skipped, [12] failed/.test(String(count && count.textContent || ''))) {
+    if (loggedNow().indexOf('saved journal: 2 done, 1 skipped, 1 failed') < 0) failures.push('the log does not show the journal note');
+    if (!/saved journal: 2 done, [12] skipped, [12] failed/.test(String(count && count.textContent || ''))) {
       failures.push('the panel note lacks the skipped and failed counts');
     }
     const listNow = panel && panel.querySelector('[data-list]');
@@ -680,13 +680,13 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     : null);
   const consoleCard = cardOf('q-console');
   if (!consoleCard) failures.push('the console-only quest has no card');
-  else if ((consoleCard.html || '').indexOf('NOT AUTOMATABLE') < 0) failures.push('a console-only quest is not labelled NOT AUTOMATABLE');
+  else if ((consoleCard.html || '').indexOf('MANUAL') < 0) failures.push('a console-only quest is not labelled MANUAL');
   if (window.__dqc.selected().indexOf('q-console') >= 0) failures.push('a console-only quest was selected');
   if (calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf('q-console') >= 0).length) failures.push('a console-only quest was driven');
   for (const id of ['q-ach-act', 'q-ach-game']) {
     const card = cardOf(id);
     if (!card) failures.push('the achievement quest ' + id + ' has no card');
-    else if ((card.html || '').indexOf('NOT AUTOMATABLE') < 0) failures.push('an achievement quest is not labelled NOT AUTOMATABLE');
+    else if ((card.html || '').indexOf('MANUAL') < 0) failures.push('an achievement quest is not labelled MANUAL');
     if (window.__dqc.selected().indexOf(id) >= 0) failures.push('an achievement quest was selected');
     if (calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf(id) >= 0).length) failures.push('an achievement quest was driven');
   }
@@ -703,7 +703,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   if (pillOf(optCard).indexOf('title="Not selected"') < 0) failures.push('an opted-out card does not say it is not selected');
   const bothCard = cardOf('q-both');
   if (!bothCard) failures.push('the quest with two keys has no card');
-  else if ((bothCard.html || '').indexOf('NOT AUTOMATABLE') >= 0) failures.push('a quest with a desktop key was marked NOT AUTOMATABLE');
+  else if ((bothCard.html || '').indexOf('MANUAL') >= 0) failures.push('a quest with a desktop key was marked MANUAL');
   if (window.__dqc.selected().indexOf('q-both') < 0) failures.push('a quest with a desktop key was not selected');
   // Saved state: an opt-out is not re-selected, a saved claim is not re-sent, and a
   // saved failed claim waits for the user instead of retrying on its own.

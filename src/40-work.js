@@ -36,8 +36,8 @@
     const done = Boolean(quest.userStatus && quest.userStatus.completedAt), ok = isSupported(task, quest), later = startsAt(quest) > 0;
     const off = paused.has(quest.id), claim = journalState(quest.id) === 'failed', no = blocked.has(quest.id), pick = state.selected.has(quest.id), enrolled = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
     const live = state.running && !done && task && task.type === 'VIDEO' && pick;
-    const label = off ? 'PAUSED' : claim ? 'CLAIM' : no ? 'UNAVAILABLE' : later ? 'SOON' : task && task.type === 'ACTIVITY' && !state.key ? 'NEEDS VOICE' : !ok && !done ? 'NOT AUTOMATABLE' : done ? 'DONE' : live ? 'RUNNING' : enrolled ? 'QUEUE' : 'NOT JOINED';
-    return { label, title: off ? 'Resume this quest' : claim ? 'Claim the reward again' : done ? 'Done' : later ? 'Not started yet' : label === 'NEEDS VOICE' ? 'Join a voice channel first' : !ok ? (task && task.type === 'CONSOLE' ? 'Needs a linked console' : task && task.type === 'ACHIEVEMENT' ? 'Credited by the game' : 'Not automatable') : !pick ? 'Not selected' : 'Pause this quest', usable: off || claim || (pick && !done && !later && ok && !no), done, supported: ok, later, showEta: (label === 'RUNNING' || (state.running && !done && !no && enrolled)) && pctOf(quest) < 100, kind: off ? ' dqc-pause' : claim ? ' dqc-claim' : '' };
+    const label = off ? 'PAUSED' : claim ? 'CLAIM' : no ? 'UNAVAILABLE' : later ? 'SOON' : task && task.type === 'ACTIVITY' && !state.key ? 'NEEDS VOICE' : !ok && !done ? 'MANUAL' : done ? 'DONE' : live ? 'RUNNING' : enrolled ? 'QUEUE' : 'NOT JOINED';
+    return { label, title: off ? 'Resume this quest' : claim ? 'Claim the reward again' : done ? 'Done' : later ? 'Not started yet' : label === 'NEEDS VOICE' ? 'Join a voice channel first' : !ok ? (task && task.type === 'CONSOLE' ? 'Needs a linked console' : task && task.type === 'ACHIEVEMENT' ? 'Credited by the game' : 'Finish this quest by hand') : !pick ? 'Not selected' : 'Pause this quest', usable: off || claim || (pick && !done && !later && ok && !no), done, supported: ok, later, showEta: (label === 'RUNNING' || (state.running && !done && !no && enrolled)) && pctOf(quest) < 100, kind: off ? ' dqc-pause' : claim ? ' dqc-claim' : '' };
   }
   function cardFor(quest) {
     const task = taskOf(quest);
@@ -98,6 +98,34 @@
     if (laneBox) {
       laneBox.textContent = 'Video ' + (state.video ? 1 : 0) + '/1 · Game ' + activeGames.size + '/' + gameLimit() + (paused.size ? ' · ' + paused.size + ' paused' : '');
       laneBox.setAttribute('aria-label', 'Video ' + (state.video ? 1 : 0) + ' of 1, game lane limit ' + activeGames.size + ' of ' + gameLimit() + (paused.size ? ', ' + paused.size + ' paused' : '') + '. Activate to change the game lane limit.');
+    }
+    const chart = state.ui.querySelector('[data-chart]');
+    if (chart) {
+      const total = state.quests.length;
+      const claimed = state.quests.filter((q) => q.userStatus && q.userStatus.claimedAt).length;
+      const ready = state.quests.filter((q) => {
+        if (q.userStatus && q.userStatus.claimedAt) return false;
+        return Boolean(q.userStatus && q.userStatus.completedAt) || journalState(q.id) === 'failed';
+      }).length;
+      const running = state.quests.filter((q) => pillState(q).label === 'RUNNING').length;
+      const waiting = Math.max(0, total - claimed - ready - running);
+      const counts = { done: claimed, ready, running, waiting };
+      const names = { done: 'Claimed', ready: 'Ready', running: 'Running', waiting: 'Waiting' };
+      for (const key of Object.keys(counts)) {
+        const seg = chart.querySelector('[data-seg="' + key + '"]');
+        const label = chart.querySelector('[data-key="' + key + '"]');
+        const pct = total ? Math.round(counts[key] / total * 100) : 0;
+        if (seg) {
+          seg.setAttribute('style', 'width:' + pct + '%;display:' + (counts[key] ? 'block' : 'none'));
+          seg.setAttribute('aria-label', names[key] + ' ' + counts[key]);
+        }
+        if (label) label.textContent = names[key] + ' ' + counts[key];
+      }
+      const totalBox = chart.querySelector('[data-chart-total]');
+      if (totalBox) totalBox.textContent = claimed + ' / ' + total + ' claimed';
+      const bar = chart.querySelector('[data-chart-bar]');
+      if (bar) bar.setAttribute('aria-label', 'Claimed ' + claimed + ', ready ' + ready + ', running ' + running + ', waiting ' + waiting + ' of ' + total + ' quests');
+      chart.setAttribute('aria-label', 'Quest status: ' + claimed + ' claimed, ' + ready + ' ready, ' + running + ' running, ' + waiting + ' waiting');
     }
   }
   function render() {

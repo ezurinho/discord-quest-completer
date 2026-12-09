@@ -21,7 +21,7 @@ __dqc.resume(id)     // put it back in the queue
 A video timestamp is capped at the value the run started from plus the seconds
 elapsed, so a lagging store cannot report more video than the clock allows.
 `STREAM`, `ACHIEVEMENT`, `PLAY_ON_XBOX` and `PLAY_ON_PLAYSTATION` quests are
-labelled **NOT AUTOMATABLE** and never enrolled.
+labelled **MANUAL** and never enrolled.
 
 Automating the account breaks Discord's Terms of Service; flagging or
 termination is a real outcome. The script sends nothing until **Start** is on,

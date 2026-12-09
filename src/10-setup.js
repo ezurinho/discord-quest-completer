@@ -70,7 +70,7 @@
       if (live.has(id) && (entry.state !== 'skipped' || journalFresh(entry))) counts[entry.state] += 1;
     }
     const parts = JOURNAL_STATES.filter((name) => counts[name]).map((name) => counts[name] + ' ' + name);
-    return parts.length ? 'resumed ' + parts.join(', ') : '';
+    return parts.length ? 'saved journal: ' + parts.join(', ') : '';
   }
   // Resolve the account before Start too: the checkbox can be used while the panel is only being configured, and that choice still needs an owner.
   function resolveAccount() {

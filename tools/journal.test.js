@@ -157,5 +157,5 @@ ok('the resume note counts the live quests, not the whole journal', () => {
   state.journal.set('c', { state: 'skipped', at: now });
   state.journal.set('d', { state: 'skipped', at: now - 13 * 60 * 60 * 1000 });
   state.journal.set('gone', { state: 'done', at: now });
-  assert.equal(api.journalNote(), 'resumed 1 done, 1 skipped, 1 failed');
+  assert.equal(api.journalNote(), 'saved journal: 1 done, 1 skipped, 1 failed');
 });

@@ -150,7 +150,7 @@
     render();
     log(state.quests.length + ' quests on this account');
     const resumedNote = journalNote();
-    if (resumedNote) log(resumedNote + ' from the saved journal', 'ok');
+    if (resumedNote) log(resumedNote, 'ok');
     // While the block is live every enrolment answers the same: ask once.
     const blockedUntil = mods.questStore && mods.questStore.questEnrollmentBlockedUntil;
     enrollClosed = Boolean(blockedUntil && new Date(blockedUntil).getTime() > Date.now());
