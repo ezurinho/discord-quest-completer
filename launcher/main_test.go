@@ -13,6 +13,29 @@ import (
 // TestTheMessageDoesNotClaimACopyThatFailed runs the launcher on a machine
 // where the clipboard is not available. The dialog must say so, because the
 // status report already says clipboard=false.
+func TestStatusFileCreatesItsFolder(t *testing.T) {
+	if os.Getenv("DQC_STATUS_HELPER") == "1" {
+		os.Args = []string{"launcher", "--no-open", "--status-file",
+			os.Getenv("DQC_STATUS_FILE")}
+		main()
+		return
+	}
+	local := t.TempDir()
+	status := filepath.Join(local, "logs", "status.json")
+	cmd := exec.Command(os.Args[0], "-test.run=^TestStatusFileCreatesItsFolder$")
+	cmd.Env = append(os.Environ(),
+		"DQC_STATUS_HELPER=1",
+		"DQC_STATUS_FILE="+status,
+		"LOCALAPPDATA="+local,
+	)
+	if output, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("launcher failed with a new status folder: %v\n%s", err, output)
+	}
+	if _, err := os.Stat(status); err != nil {
+		t.Fatalf("launcher did not write the status file: %v", err)
+	}
+}
+
 func TestTheMessageDoesNotClaimACopyThatFailed(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the Windows build opens real dialogs")
