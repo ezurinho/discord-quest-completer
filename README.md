@@ -8,7 +8,7 @@ Release [4.3.46](https://github.com/ezurinho/discord-quest-completer/releases/ta
 
 1. Open the Discord desktop app and press `Ctrl+Shift+I` to open DevTools.
 2. Open the Console tab.
-3. Copy the whole of `discord-quest-completer.js`, or run `Discord-Quest-Completer-Launcher.exe`, which copies the current release to the clipboard and opens Discord.
+3. Copy the whole of `discord-quest-completer.js`, or run `Discord-Quest-Completer-Launcher.exe`, which copies the current release to the clipboard and asks before it opens Discord.
 4. Paste it into the console and press Enter.
 5. Tick the quests you want and press Start. The panel sits in the corner; the QC chip brings it back after you hide it.
 
