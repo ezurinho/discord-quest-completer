@@ -37,13 +37,13 @@ assert.deepEqual(
 assert.match(document.querySelector('[data-count]').textContent, /^1 \/ 5 claimed/);
 
 // A completed quest whose reward is still waiting is not claimed yet.
-function oneQuest(status) {
+function oneQuest(status, target = 60) {
   return [{
     id: 'one',
     config: {
       messages: { questName: 'One quest' },
       rewards: [{ orbQuantity: 10 }],
-      taskConfigV2: { tasks: { WATCH_VIDEO: { target: 60, applications: [{ id: '1' }] } } },
+      taskConfigV2: { tasks: { WATCH_VIDEO: { target, applications: [{ id: '1' }] } } },
     },
     userStatus: status,
   }];
@@ -63,6 +63,17 @@ const partial = loadPanel(oneQuest({
 }));
 assert.match(partial.document.querySelector('.dqc-meta').textContent,
   /^13 \/ 60 s \u00b7 21%/);
+// 99.5% is not complete: the card must not show 100% and hide the time left.
+const almost = loadPanel(oneQuest({
+  enrolledAt: new Date().toISOString(),
+  progress: { WATCH_VIDEO: { value: 995 } },
+}, 1000));
+almost.api.state.selected.add('one');
+const almostMeta = almost.api.cardFor(almost.api.state.quests.find((q) => q.id === 'one'))
+  .querySelector('.dqc-meta').textContent;
+assert.match(almostMeta, /99%/);
+assert.doesNotMatch(almostMeta, /100%/);
+assert.match(almostMeta, /left/);
 assert.match(document.querySelector('[data-count]').textContent, /100 Orbs/);
 assert.equal(document.querySelector('[data-lanes]').textContent, 'Video 0/1 · Game 0/1');
 assert.equal(document.querySelector('#dqc-foot span:last-child').textContent, 'Ctrl+Shift+I to reopen');
