@@ -1,0 +1,69 @@
+'use strict';
+
+// Screenshot the real panel at the three widths the CSS must survive.
+// This test needs Playwright; npm run check does not call it, so the normal
+// gate stays green on a machine without a browser.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { buildHtml } = require('./panel-harness');
+
+let playwright = null;
+try {
+  playwright = require('playwright');
+} catch (err) {
+  console.error('panel shot: install the dev dependencies with npm ci');
+  process.exit(1);
+}
+
+const WIDTHS = [380, 480, 640];
+const OUT = path.resolve(__dirname, '..', 'artifacts');
+
+(async () => {
+  fs.mkdirSync(OUT, { recursive: true });
+  const browser = await playwright.chromium.launch(
+    process.env.DQC_CHROMIUM ? { executablePath: process.env.DQC_CHROMIUM } : {});
+  const failures = [];
+  const html = buildHtml();
+
+  for (const width of WIDTHS) {
+    const page = await browser.newPage({ viewport: { width, height: 720 } });
+    await page.setContent(html);
+    const result = await page.evaluate(() => {
+      const bad = [];
+      const panel = document.querySelector('#dqc-panel');
+      if (!panel) return { bad: ['panel missing'] };
+      for (const [name, node] of [['panel', panel],
+        ...[...panel.querySelectorAll('.dqc-card')].map((card, i) => ['card ' + (i + 1), card])]) {
+        if (node.scrollWidth > node.clientWidth + 1) {
+          bad.push(`${name} overflows by ${node.scrollWidth - node.clientWidth} px`);
+        }
+      }
+      const labels = panel.querySelectorAll([
+        '#dqc-title', '#dqc-ver', '#dqc-actions button', '.dqc-name', '.dqc-pill',
+        '.dqc-meta', '.dqc-pick', '[data-count]', '[data-lanes]', '#dqc-foot span',
+      ].join(','));
+      for (const node of labels) {
+        const rect = node.getBoundingClientRect();
+        if (rect.width <= 0 || node.clientWidth <= 0) {
+          bad.push(`label has no width: ${node.textContent.slice(0, 40) || node.id}`);
+        }
+      }
+      if (document.documentElement.scrollWidth > window.innerWidth + 1) {
+        bad.push('page overflows horizontally');
+      }
+      return { bad };
+    });
+    await page.screenshot({ path: path.join(OUT, `panel-${width}.png`), fullPage: true });
+    await page.close();
+    for (const item of result.bad) failures.push(`${width}px: ${item}`);
+    console.log(`panel shot: ${width}px ${result.bad.length ? 'FAILED' : 'ok'}`);
+  }
+
+  await browser.close();
+  assert.deepEqual(failures, []);
+  console.log('panel shot: 380, 480 and 640 px pass');
+})().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

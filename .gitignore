@@ -17,3 +17,4 @@ coverage/
 launcher/assets/userscript.js
 launcher/build/
 dist/
+artifacts/

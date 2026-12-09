@@ -62,7 +62,7 @@ if (!playwright) {
 (async () => {
   const browser = await playwright.chromium.launch();
   const failures = [];
-  for (const width of (380, 480, 640)) {
+  for (const width of [380, 480, 640]) {
     const page = await browser.newPage({ viewport: { width, height: 720 } });
     await page.goto('data:text/html,' + encodeURIComponent(html));
     const box = await page.evaluate(() => {
