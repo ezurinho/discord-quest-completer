@@ -57,6 +57,12 @@ const claimed = loadPanel(oneQuest({
 }));
 assert.equal(claimed.document.querySelector('[data-count]').textContent,
   '1 / 1 claimed \u00b7 10 Orbs');
+const partial = loadPanel(oneQuest({
+  enrolledAt: new Date().toISOString(),
+  progress: { WATCH_VIDEO: { value: 12.5 } },
+}));
+assert.match(partial.document.querySelector('.dqc-meta').textContent,
+  /^13 \/ 60 s \u00b7 21%/);
 assert.match(document.querySelector('[data-count]').textContent, /100 Orbs/);
 assert.equal(document.querySelector('[data-lanes]').textContent, 'Video 0/1 · Game 0/1');
 assert.equal(document.querySelector('#dqc-foot span:last-child').textContent, 'Ctrl+Shift+I to reopen');
