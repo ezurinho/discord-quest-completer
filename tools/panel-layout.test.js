@@ -93,7 +93,16 @@ try {
   playwright = null;
 }
 
+const requirePlaywright = process.argv.includes('--require-pw');
+
 if (!playwright) {
+  // The gate asks for the widths. Skipping there would report a check that
+  // never ran, so the gate fails and names the install line instead.
+  if (requirePlaywright) {
+    console.error('panel layout: Playwright is required for the width check.');
+    console.error('Install it with: npm i --no-save playwright && npx playwright install chromium');
+    process.exit(1);
+  }
   console.log('panel layout: real mount HTML checked; Playwright not installed, screenshots skipped');
   process.exit(0);
 }
