@@ -56,14 +56,16 @@ const invariants = [
   ['one guarded entry for an activity beat', 'function beatIfDriven'],
   ['a quest discovered mid-run is adopted', 'state.optedOut'],
   ['the pulse is drivable from the console', 'state.pulseFn'],
+  ['a channel switch closes the panel', 'onRoute'],
   ['a console quest is not a desktop game', 'consoleKey'],
   ['an achievement is not driven', 'ACHIEVEMENT']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);
 }
-// One feature must not grow the paste file: the journal replaced the separate
-// done/failed lists instead of adding a second copy, and this stays at 1,300.
+// One feature must not grow the paste file without a reason: the journal
+// replaced the separate done/failed lists instead of adding a second copy.
+// The wall lives in tools/budget.js and keeps 2 lines of room.
 if (lines.length - 1 > BUDGET) failures.push('grew past ' + BUDGET + ' lines: keep it pasteable and readable');
 
 try {

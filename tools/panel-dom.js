@@ -43,6 +43,11 @@ class Node {
     const index = this.parentNode.childNodes.indexOf(this);
     if (index >= 0) this.parentNode.childNodes.splice(index, 1);
     this.parentNode = null;
+    // A removed node must not answer getElementById: otherwise a closed panel
+    // still looks open to the next mount.
+    const doc = this.ownerDocument;
+    const id = typeof this.getAttribute === 'function' ? this.getAttribute('id') : null;
+    if (doc && id && doc.index.get(id) === this) doc.index.delete(id);
   }
 }
 
@@ -111,6 +116,11 @@ class Element extends Node {
   addEventListener(type, handler) {
     if (!this.listeners.has(type)) this.listeners.set(type, []);
     this.listeners.get(type).push(handler);
+  }
+
+  click() {
+    const event = { target: this, preventDefault() {}, key: '' };
+    for (const handler of this.listeners.get('click') || []) handler(event);
   }
 
   closest(selector) {

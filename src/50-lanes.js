@@ -265,7 +265,7 @@
     log('unhandled: ' + errorText(event.reason), 'err');
     console.error('[dqc]', event.reason);
   });
-  window.__dqcStop = stop;
+  window.__dqcStop = closePanel;
   // The console is the interface here, so the lanes are readable and drivable from it too.
   window.__dqc = {
     stop,

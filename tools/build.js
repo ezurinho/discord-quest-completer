@@ -21,7 +21,8 @@ const BUDGET = require('./budget');
 const built = fragments.map((name) => fs.readFileSync(path.join(src, name), 'utf8')).join('');
 const lines = built.split('\n').length - 1;
 const left = BUDGET - lines;
-// The wall is 1,300 lines: without this warning you find out when the build fails.
+// The wall lives in tools/budget.js: without this warning you find out when
+// the build fails.
 const budget = `(${lines} lines, ${left} left)`;
 
 if (process.argv.includes('--check')) {

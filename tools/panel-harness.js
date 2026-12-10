@@ -78,21 +78,47 @@ function boot(context) {
 function loadPanel(quests = QUESTS) {
   const document = createDocument();
   const store = new Map();
+  const listeners = new Map();
+  const location = { pathname: '/channels/@me/1001' };
+  const history = {
+    pushState(_state, _title, url) { if (url) location.pathname = String(url); },
+    replaceState(_state, _title, url) { if (url) location.pathname = String(url); },
+  };
+  const base = { pushState: history.pushState, replaceState: history.replaceState };
   const context = {
     document,
     window: null,
+    location,
+    history,
     localStorage: {
       getItem: (key) => (store.has(key) ? store.get(key) : null),
       setItem: (key, value) => store.set(key, String(value)),
       removeItem: (key) => store.delete(key),
     },
     console: { log() {}, error() {}, warn() {} },
-    addEventListener() {},
+    addEventListener(type, handler) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(handler);
+    },
+    removeEventListener(type, handler) {
+      const list = listeners.get(type) || [];
+      const at = list.indexOf(handler);
+      if (at >= 0) list.splice(at, 1);
+    },
     __dqcHarness: true,
     setTimeout, clearTimeout, setInterval, clearInterval,
     Date, JSON, Math, Map, Set, Number, String, Array, Object, Boolean, Promise,
   };
   context.window = context;
+  // A channel click changes the path through the history API, the way the
+  // Discord client does it. No page load happens.
+  context.__dqcChannel = (id) => { history.pushState(null, '', '/channels/@me/' + id); };
+  // A back or forward step moves the URL first, then fires popstate.
+  context.__dqcBack = (id) => {
+    location.pathname = '/channels/@me/' + id;
+    for (const handler of (listeners.get('popstate') || []).slice()) handler();
+  };
+  context.__dqcListeners = (type) => (listeners.get(type) || []).length;
   vm.createContext(context);
   const api = boot(context);
   if (!api) throw new Error('panel test hook missing');
@@ -100,7 +126,7 @@ function loadPanel(quests = QUESTS) {
   api.state.selected.add('watch');
   api.state.journal.set('claim', { state: 'failed', at: Date.now() });
   api.setQuests(quests);
-  return { document, api, context };
+  return { document, api, context, history, base, location };
 }
 
 function css(document) {

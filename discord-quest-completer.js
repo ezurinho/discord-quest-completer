@@ -479,6 +479,10 @@
       if (mods.questStore) { state.mods = mods; state.quests = allQuests(mods); syncAccount(); render(); chooseDefaults(); }
     } catch (err) { /* the list stays empty until Start */ }
     drag(panel, panel.querySelector('[data-drag]'));
+    // Any path but this one closes the panel and takes the hooks with it.
+    route.path = window.location.pathname;
+    for (const name of ['pushState', 'replaceState']) { const real = name === 'pushState' ? route.push : route.replace; window.history[name] = function () { const out = real.apply(this, arguments); onRoute(); return out; }; }
+    window.addEventListener('popstate', onRoute);
     return panel;
   }
 
@@ -503,6 +507,19 @@
     panel.style.display = 'none';
     bubble();
   }
+
+  // The panel belongs to the channel where it was opened. Discord changes the
+  // channel through the history API, not a page load, so a path change closes
+  // the panel: timers stop, the style and chip go, and the hooks come off.
+  const route = { path: window.location.pathname, push: window.history.pushState, replace: window.history.replaceState };
+  function closePanel() {
+    if (!state.ui && !state.running) return;
+    stop();
+    window.history.pushState = route.push; window.history.replaceState = route.replace; window.removeEventListener('popstate', onRoute);
+    for (const id of ['dqc-panel', 'dqc-style', 'dqc-bubble']) { const node = document.getElementById(id); if (node) node.remove(); }
+    state.ui = null; state.sig = '';
+  }
+  function onRoute() { if (state.ui && window.location.pathname !== route.path) closePanel(); }
 
   function drag(panel, handle) {
     let ox = 0, oy = 0, moving = false;
@@ -1272,7 +1289,7 @@
     log('unhandled: ' + errorText(event.reason), 'err');
     console.error('[dqc]', event.reason);
   });
-  window.__dqcStop = stop;
+  window.__dqcStop = closePanel;
   // The console is the interface here, so the lanes are readable and drivable from it too.
   window.__dqc = {
     stop,

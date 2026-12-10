@@ -336,6 +336,9 @@ window.webpackChunkdiscord_app = {
 
 window.addEventListener = () => {};
 window.removeEventListener = () => {};
+// The panel watches its channel; the client always has these two globals.
+window.location = { pathname: '/channels/@me/1' };
+window.history = { pushState() {}, replaceState() {} };
 
 // The harness clock runs faster than real time so proving a cadence does not cost
 // the cadence: 15 s of Discord time is ~375 ms here. Timers and Date.now scale
