@@ -12,7 +12,7 @@ let playwright = null;
 try {
   playwright = require('playwright');
 } catch (err) {
-  console.error('panel shot: install the dev dependencies with npm ci');
+  console.error('panel shot: run npm i --no-save playwright && npx playwright install chromium');
   process.exit(1);
 }
 
