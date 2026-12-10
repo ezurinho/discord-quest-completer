@@ -16,7 +16,7 @@ try {
   process.exit(1);
 }
 
-const WIDTHS = [380, 480, 640];
+const WIDTHS = [320, 380, 480, 640];
 const OUT = path.resolve(__dirname, '..', 'artifacts');
 
 (async () => {
@@ -78,7 +78,7 @@ const OUT = path.resolve(__dirname, '..', 'artifacts');
 
   await browser.close();
   assert.deepEqual(failures, []);
-  console.log('panel shot: 380, 480 and 640 px pass');
+  console.log('panel shot: 320, 380, 480 and 640 px pass');
 })().catch((err) => {
   console.error(err);
   process.exit(1);

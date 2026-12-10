@@ -101,28 +101,37 @@ if (!playwright) {
 (async () => {
   const browser = await playwright.chromium.launch();
   const failures = [];
-  for (const width of [380, 480, 640]) {
+  for (const width of [320, 380, 480, 640]) {
     const page = await browser.newPage({ viewport: { width, height: 720 } });
     await page.goto('data:text/html,' + encodeURIComponent(html));
     const box = await page.evaluate(() => {
       const panel = document.querySelector('#dqc-panel');
       const title = document.querySelector('#dqc-title');
       const header = document.querySelector('#dqc-panel header');
+      const pill = panel.querySelector('.dqc-pill');
+      const name = panel.querySelector('.dqc-name');
+      const main = panel.querySelector('.dqc-main');
       return {
         overflow: panel.scrollWidth - panel.clientWidth,
         titleCut: title.scrollWidth - title.clientWidth,
         header: Math.round(header.getBoundingClientRect().height),
+        pillFloat: getComputedStyle(pill).float,
+        nameShare: name.getBoundingClientRect().width / main.getBoundingClientRect().width,
       };
     });
     if (box.overflow > 1) failures.push(`${width}px: panel overflows by ${box.overflow}`);
     if (box.titleCut > 1) failures.push(`${width}px: title is cut by ${box.titleCut}`);
     if (box.header > 100) failures.push(`${width}px: header is ${box.header} tall`);
+    // A floated pill ate the first line of every name at 320 px. It must sit on
+    // its own row there, and stay beside the name from 380 px up.
+    if (width === 320 && box.pillFloat !== 'none') failures.push('320px: pill still floats over the name');
+    if (width > 320 && box.pillFloat !== 'right') failures.push(`${width}px: pill is not floated`);
     await page.screenshot({ path: `/tmp/dqc-panel-${width}.png`, fullPage: true });
     await page.close();
   }
   await browser.close();
   assert.deepEqual(failures, []);
-  console.log('panel layout: 380, 480 and 640 px pass');
+  console.log('panel layout: 320, 380, 480 and 640 px pass');
 })().catch((err) => {
   console.error(err);
   process.exit(1);
