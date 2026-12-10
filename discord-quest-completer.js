@@ -1011,18 +1011,21 @@
   const paused = new Set();
   const GAME_LIMIT_KEY = 'dqc-game-limit';
 
+  // One rule for the stored limit: a value outside 1..3 is replaced by the
+  // nearest one the lanes can run, and the repaired value goes back to storage
+  // so the panel and the lanes cannot read different numbers.
+  function clampLimit(value) { return Math.min(3, Math.max(1, Math.round(Number(value)) || 1)); }
   function gameLimit() {
     try {
-      const saved = Number(localStorage.getItem(GAME_LIMIT_KEY));
-      if (saved >= 1 && saved <= 3) return saved;
-    } catch (err) { /* private mode */ }
-    return 1;
+      const raw = localStorage.getItem(GAME_LIMIT_KEY);
+      if (raw === null) return 1;
+      const limit = clampLimit(raw);
+      if (raw !== String(limit)) localStorage.setItem(GAME_LIMIT_KEY, String(limit));
+      return limit;
+    } catch (err) { return 1; }
   }
   function setGameLimit(next) {
-    // The reader only accepts 1..3, so a stored 4 was ignored: the panel said
-    // four slots while one game ran. Store the number the lanes obey.
-    const limit = Math.min(3, Math.max(1, Math.round(Number(next) || 1)));
-    try { localStorage.setItem(GAME_LIMIT_KEY, String(limit)); } catch (err) { /* private mode */ }
+    try { localStorage.setItem(GAME_LIMIT_KEY, String(clampLimit(next))); } catch (err) { /* private mode */ }
     if (state.mods) pumpGames(state.mods);
     state.sig = '';
     render();

@@ -46,7 +46,7 @@ function sandbox(stored) {
   };
   vm.createContext(context);
   vm.runInContext(
-    ['gameLimit', 'setGameLimit'].map(grab).join('\n') + '\nthis.gameLimit = gameLimit; this.setGameLimit = setGameLimit;',
+    ['clampLimit', 'gameLimit', 'setGameLimit'].map(grab).join('\n') + '\nthis.gameLimit = gameLimit; this.setGameLimit = setGameLimit;',
     context
   );
   return { context, store };
@@ -60,7 +60,12 @@ function run() {
   assert.equal(two.context.gameLimit(), 2, 'a stored 2 comes back as 2');
 
   const high = sandbox(4);
-  assert.equal(high.context.gameLimit(), 1, 'a stored 4 is ignored by the reader');
+  assert.equal(high.context.gameLimit(), 3, 'a stored 4 becomes the nearest legal limit');
+  assert.equal(high.store.get('dqc-game-limit'), '3', 'the reader repairs what it found');
+
+  const repairs = sandbox('nonsense');
+  assert.equal(repairs.context.gameLimit(), 1, 'a broken stored value becomes one');
+  assert.equal(repairs.store.get('dqc-game-limit'), '1', 'the broken value is rewritten');
 
   const set = sandbox();
   set.context.setGameLimit(4);
