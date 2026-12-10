@@ -14,7 +14,10 @@
     return 1;
   }
   function setGameLimit(next) {
-    try { localStorage.setItem(GAME_LIMIT_KEY, String(next)); } catch (err) { /* private mode */ }
+    // The reader only accepts 1..3, so a stored 4 was ignored: the panel said
+    // four slots while one game ran. Store the number the lanes obey.
+    const limit = Math.min(3, Math.max(1, Math.round(Number(next) || 1)));
+    try { localStorage.setItem(GAME_LIMIT_KEY, String(limit)); } catch (err) { /* private mode */ }
     if (state.mods) pumpGames(state.mods);
     state.sig = '';
     render();
