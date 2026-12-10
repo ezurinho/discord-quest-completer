@@ -70,7 +70,7 @@
 
   function mount() {
     if (state.ui) return state.ui;
-    const style = document.createElement('style');
+    const style = document.createElement('style'); style.id = 'dqc-style';
     style.textContent = CSS;
     document.head.appendChild(style);
     const panel = document.createElement('section');

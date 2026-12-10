@@ -14,6 +14,8 @@
   // Pasted twice? The old panel goes, not a second one: two copies would double every progress request and its timers (two video loops, two queues).
   const previous = document.getElementById('dqc-panel');
   if (previous) previous.remove();
+  // The old stylesheet and chip go with the old panel: a second paste must not leave two copies of either.
+  for (const old of ['dqc-style', 'dqc-bubble']) { const node = document.getElementById(old); if (node) node.remove(); }
   if (typeof window.__dqcStop === 'function') {
     try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ }
   }
@@ -407,7 +409,7 @@
 
   function mount() {
     if (state.ui) return state.ui;
-    const style = document.createElement('style');
+    const style = document.createElement('style'); style.id = 'dqc-style';
     style.textContent = CSS;
     document.head.appendChild(style);
     const panel = document.createElement('section');

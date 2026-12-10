@@ -69,6 +69,12 @@ function source() {
     .map((name) => fs.readFileSync(path.join(dir, name), 'utf8')).join('\n');
 }
 
+// Run the paste file once in one context. A second call is the second paste.
+function boot(context) {
+  vm.runInContext(source(), context, { filename: 'discord-quest-completer.js' });
+  return context.__dqcTest;
+}
+
 function loadPanel(quests = QUESTS) {
   const document = createDocument();
   const store = new Map();
@@ -88,9 +94,7 @@ function loadPanel(quests = QUESTS) {
   };
   context.window = context;
   vm.createContext(context);
-  vm.runInContext(source(), context, { filename: 'discord-quest-completer.js' });
-
-  const api = context.__dqcTest;
+  const api = boot(context);
   if (!api) throw new Error('panel test hook missing');
   api.state.running = true;
   api.state.selected.add('watch');
@@ -122,4 +126,4 @@ if (require.main === module) {
   console.log(`panel harness: ${out}`);
 }
 
-module.exports = { buildHtml, css, loadPanel, QUESTS };
+module.exports = { boot, buildHtml, css, loadPanel, QUESTS, source };
