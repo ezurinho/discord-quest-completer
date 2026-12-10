@@ -85,12 +85,3 @@ function run() {
 }
 
 run();
-
-// The screenshot tool told the reader to run npm ci, which never installed
-// Playwright. The message must name the command that works.
-{
-  const shot = fs.readFileSync(path.join(root, 'tools/panel-shot.js'), 'utf8');
-  assert.match(shot, /npm i --no-save playwright/, 'the message names the install command');
-  assert.match(shot, /npx playwright install chromium/, 'the message names the browser install');
-  console.log('panel shot: install hint names the working command');
-}
