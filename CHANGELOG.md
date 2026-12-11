@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.3.57 - 2026-12-11
+
+- The real-payload checker is not part of the unit coverage run. The README still says how to capture and test a payload.
+
 ## 4.3.56 - 2026-12-11
 
 - The README says how to capture a real QuestStore payload and how to test it. The repo still has no captured client payload.
