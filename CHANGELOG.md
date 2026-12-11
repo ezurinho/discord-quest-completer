@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.3.56 - 2026-12-11
+
+- The README says how to capture a real QuestStore payload and how to test it. The repo still has no captured client payload.
+
 ## 4.3.55 - 2026-12-11
 
 - One changed quest shape stops the whole read with a clear API-change error. A valid quest can no longer hide a changed one.

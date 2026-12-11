@@ -2,7 +2,7 @@
 
 Discord Quest Completer is a console script for the Discord desktop app, for people who want supported Quests finished without leaving the client open by hand.
 
-Release [4.3.55](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.55) (2026-12-11) carries `discord-quest-completer.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`. The script is one file, with no browser extension and no install. The launcher is optional and unsigned, so SmartScreen may warn.
+Release [4.3.56](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.56) (2026-12-11) carries `discord-quest-completer.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`. The script is one file, with no browser extension and no install. The launcher is optional and unsigned, so SmartScreen may warn.
 
 At start, the launcher asks GitHub for a newer launcher. It downloads the new exe beside the current one, checks its sha256 against the digest in the release API, starts the new file and removes the old one. A failed check leaves the current launcher running. The full exe download is the only path, so there is no delta to fall back from.
 
@@ -37,6 +37,20 @@ npm run check
 ```
 
 `npm run build` writes `discord-quest-completer.js`. `npm run check` runs the English gate, the build check and the console smoke tests.
+
+## Real client payload check
+
+The contract test uses a hand-built payload. A payload copied from the Discord client is not in this repo, so a changed client build is not proven.
+
+To capture one:
+
+1. Open the Discord desktop app and press `Ctrl+Shift+I`.
+2. Open the Quests page once, so the client loads its store.
+3. Paste the whole of `tools/capture-quest-store.js` into the Console and press Enter. The script copies JSON to the clipboard.
+4. Save the clipboard as `tests/fixtures/quest-store.real.json`. Do not commit this file; it holds account progress.
+5. Run `npm run test:real -- tests/fixtures/quest-store.real.json`.
+
+The check reads the captured file with the same `allQuests` function the console script uses. It fails if a quest is missing `id`, `config`, `userStatus` or tasks, and it prints the active quest count.
 
 ## What it does not do
 
