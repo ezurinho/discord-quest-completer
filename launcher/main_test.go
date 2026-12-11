@@ -1,7 +1,11 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -33,6 +37,65 @@ func TestStatusFileCreatesItsFolder(t *testing.T) {
 	}
 	if _, err := os.Stat(status); err != nil {
 		t.Fatalf("launcher did not write the status file: %v", err)
+	}
+}
+
+func TestVersionComparison(t *testing.T) {
+	cases := []struct {
+		latest  string
+		current string
+		want    bool
+	}{
+		{"v4.3.50", "4.3.49", true},
+		{"v4.3.49", "4.3.49", false},
+		{"v4.3.48", "4.3.49", false},
+		{"v4.4.0", "4.3.99", true},
+		{"v5.0.0", "4.99.99", true},
+		{"nope", "4.3.49", false},
+	}
+	for _, tc := range cases {
+		if got := newerVersion(tc.latest, tc.current); got != tc.want {
+			t.Fatalf("newerVersion(%q, %q) = %v, want %v", tc.latest, tc.current, got, tc.want)
+		}
+	}
+}
+
+func TestLauncherAssetNeedsARealDigest(t *testing.T) {
+	_, err := launcherAsset(releaseInfo{Assets: []releaseAsset{{Name: launcherExe, URL: "https://example.test/x"}}})
+	if err == nil {
+		t.Fatal("an asset without a digest was accepted")
+	}
+	asset, err := launcherAsset(releaseInfo{Assets: []releaseAsset{{
+		Name: launcherExe, URL: "https://example.test/x", Digest: "sha256:abc",
+	}}})
+	if err != nil || asset.Name != launcherExe {
+		t.Fatalf("launcher asset not found: %v", err)
+	}
+}
+
+func TestDownloadVerifiedChecksTheDigest(t *testing.T) {
+	data := []byte("new launcher")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write(data)
+	}))
+	defer server.Close()
+	sum := sha256.Sum256(data)
+	digest := "sha256:" + hex.EncodeToString(sum[:])
+
+	good := filepath.Join(t.TempDir(), "launcher.exe")
+	if err := downloadVerified(server.Client(), server.URL, digest, good); err != nil {
+		t.Fatalf("valid download failed: %v", err)
+	}
+	if got, _ := os.ReadFile(good); string(got) != string(data) {
+		t.Fatal("the downloaded file changed")
+	}
+
+	bad := filepath.Join(t.TempDir(), "launcher.exe")
+	if err := downloadVerified(server.Client(), server.URL, "sha256:00", bad); err == nil {
+		t.Fatal("a bad digest was accepted")
+	}
+	if _, err := os.Stat(bad); !os.IsNotExist(err) {
+		t.Fatal("a rejected download was left on disk")
 	}
 }
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.3.50 - 2026-12-11
+
+- The launcher checks GitHub at start, checks the new exe against the release
+  sha256 and replaces itself. A failed check leaves the current launcher open.
+- The panel footer says `made by ezur`.
+
 ## 4.3.49 - 2026-12-11
 
 - Changing the panel channel or closing the panel cancels every lane timer, so

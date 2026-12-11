@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 )
@@ -43,6 +44,17 @@ func main() {
 	noOpen := flag.Bool("no-open", false, "write the userscript but do not show a dialog or open a browser")
 	statusFile := flag.String("status-file", "", "write a JSON status report to this path")
 	flag.Parse()
+
+	cleanOld()
+	// The release exe updates itself on start. `dev` builds and the process
+	// started by the updater skip the check, so it cannot loop.
+	if runtime.GOOS == "windows" && buildVersion != "dev" && os.Getenv("DQC_UPDATED") != "1" {
+		if done, err := selfUpdate(buildVersion); err != nil {
+			fmt.Fprintln(os.Stderr, "update check:", err)
+		} else if done {
+			return
+		}
+	}
 
 	report := status{
 		Product: product,
