@@ -49,8 +49,10 @@ const drifted = {
 assert.throws(() => allQuests(store({ 'q-2': drifted })),
   /Discord Quest API changed: .*id, config, userStatus and tasks/);
 
+assert.throws(() => allQuests({}),
+  /Discord Quest API changed: questStore or quests is missing/);
 assert.throws(() => allQuests({ questStore: {} }),
-  /Discord Quest API changed: questStore.quests is missing/);
+  /Discord Quest API changed: questStore or quests is missing/);
 
 // One changed quest must stop the read. A partial shape change is still a
 // contract change, and silently dropping the quest hides unfinished work.

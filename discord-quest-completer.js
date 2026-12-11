@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.54 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.55 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.54';
+  const VERSION = '4.3.55';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -267,7 +267,7 @@
   }
   function allQuests(mods) {
     const raw = mods.questStore && mods.questStore.quests;
-    if (!raw) { if (mods.questStore) throw new Error('Discord Quest API changed: questStore.quests is missing'); return []; }
+    if (!raw) throw new Error('Discord Quest API changed: questStore or quests is missing');
     const list = raw instanceof Map ? Array.from(raw.values()) : Object.values(raw);
     const valid = list.filter((q) => q && typeof q.id === 'string' && q.config && q.userStatus && taskKeysOf(configOf(q).tasks).length);
     if (valid.length !== list.length) throw new Error('Discord Quest API changed: a quest does not carry id, config, userStatus and tasks');

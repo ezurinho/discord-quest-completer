@@ -1,6 +1,6 @@
 # Changelog
 
-## 4.3.54 - 2026-12-11
+## 4.3.55 - 2026-12-11
 
 - One changed quest shape stops the whole read with a clear API-change error. A valid quest can no longer hide a changed one.
 

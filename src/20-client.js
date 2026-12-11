@@ -82,7 +82,7 @@
   }
   function allQuests(mods) {
     const raw = mods.questStore && mods.questStore.quests;
-    if (!raw) { if (mods.questStore) throw new Error('Discord Quest API changed: questStore.quests is missing'); return []; }
+    if (!raw) throw new Error('Discord Quest API changed: questStore or quests is missing');
     const list = raw instanceof Map ? Array.from(raw.values()) : Object.values(raw);
     const valid = list.filter((q) => q && typeof q.id === 'string' && q.config && q.userStatus && taskKeysOf(configOf(q).tasks).length);
     if (valid.length !== list.length) throw new Error('Discord Quest API changed: a quest does not carry id, config, userStatus and tasks');
