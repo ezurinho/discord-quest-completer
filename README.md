@@ -2,9 +2,17 @@
 
 Discord Quest Completer is a console script for the Discord desktop app, for people who want supported Quests finished without leaving the client open by hand.
 
-Release [4.3.50](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.50) (2026-12-11) carries `discord-quest-completer.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`. The script is one file, with no browser extension and no install. The launcher is optional and unsigned, so SmartScreen may warn.
+Release [4.3.51](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.51) (2026-12-11) carries `discord-quest-completer.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`. The script is one file, with no browser extension and no install. The launcher is optional and unsigned, so SmartScreen may warn.
 
 At start, the launcher asks GitHub for a newer launcher. It downloads the new exe beside the current one, checks its sha256 against the digest in the release API, starts the new file and removes the old one. A failed check leaves the current launcher running. The full exe download is the only path, so there is no delta to fall back from.
+
+## Screenshots
+
+The panel is the real panel, rendered at both widths.
+
+| Desktop 1440x900 | Narrow 390x844 |
+|---|---|
+| ![panel desktop](docs/screenshots/discord-quest-completer-1440x900.png) | ![panel narrow](docs/screenshots/discord-quest-completer-390x844.png) |
 
 ## Use it
 

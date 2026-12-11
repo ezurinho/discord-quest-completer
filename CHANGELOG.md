@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.3.51 - 2026-12-11
+
+- The README shows the real panel at desktop and narrow widths.
+
 ## 4.3.50 - 2026-12-11
 
 - The launcher checks GitHub at start, checks the new exe against the release
