@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.3.52 - 2026-12-11
+
+- A bad quest target cannot paint a negative or infinite progress bar.
+
 ## 4.3.51 - 2026-12-11
 
 - The README shows the real panel at desktop and narrow widths.

@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.51 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.52 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.51';
+  const VERSION = '4.3.52';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -613,8 +613,9 @@
   }
   function pctOf(quest) {
     const task = taskOf(quest);
-    if (!task || !task.target) return 0;
-    return Math.min(100, (questValue(quest, task.key) / task.target) * 100);
+    const target = Number(task && task.target);
+    if (!Number.isFinite(target) || target <= 0) return 0;
+    return Math.min(100, Math.max(0, (questValue(quest, task.key) / target) * 100));
   }
   // Label, tooltip, data-id, ETA and pill class come from the same decision.
   function pillState(quest, task = taskOf(quest)) {

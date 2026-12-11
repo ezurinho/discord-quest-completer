@@ -28,8 +28,9 @@
   }
   function pctOf(quest) {
     const task = taskOf(quest);
-    if (!task || !task.target) return 0;
-    return Math.min(100, (questValue(quest, task.key) / task.target) * 100);
+    const target = Number(task && task.target);
+    if (!Number.isFinite(target) || target <= 0) return 0;
+    return Math.min(100, Math.max(0, (questValue(quest, task.key) / target) * 100));
   }
   // Label, tooltip, data-id, ETA and pill class come from the same decision.
   function pillState(quest, task = taskOf(quest)) {
