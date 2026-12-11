@@ -120,7 +120,7 @@
       if (parked && parked.api) traffic.post = parked.api.post.bind(parked.api);
       render();
       // One timer for its window: Stop cancels it and Start arms it again.
-      state.park = setTimeout(() => { state.park = null; if (state.running) { stop(); run(); } }, left + 100);
+      state.park = ownedTimeout(() => { state.park = null; if (state.running) { stop(); run(); } }, left + 100);
       return;
     }
     log('reading the client modules');
@@ -233,26 +233,30 @@
       if (!pending.length) stop();
     }
     state.pulseFn = pulse;
-    state.pulse = setInterval(pulse, 60000);
+    state.pulse = ownedRepeat(pulse, 60000);
     log('running: leave the app open', 'ok');
   }
   function stop() {
     state.running = false;
     state.key = null;
-    if (state.park) clearTimeout(state.park);
+    if (state.park) cancelOwned(state.park);
     state.park = null;
+    // An in-flight request must unwind even when its reply never arrives.
+    if (traffic.abort) { const abort = traffic.abort; traffic.abort = null; abort({ status: 0, message: 'stopped' }); }
     traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' }));
     // Stand-ins are removed before restoring the store: nobody beats for a dead process.
     if (state.mods && standIns.size) dispatchGames(state.mods, [], Array.from(standIns.values()));
     activeGames.clear();
     gameApp.clear();
     unpatchRunStore(state.mods);
-    if (state.video) clearTimeout(state.video);
+    if (state.video) cancelOwned(state.video);
     state.video = null;
     for (const id of Array.from(state.timers.keys())) stopVideo(id);
-    if (state.pulse) clearInterval(state.pulse);
+    if (state.pulse) cancelOwned(state.pulse);
     state.pulse = null;
     state.pulseFn = null;
+    // Waits inside the lanes (heartbeat, retry, queue gap) are timers too.
+    clearOwnedTimers();
     const panel = state.ui;
     if (panel) {
       panel.querySelector('#dqc-start').disabled = false;
@@ -287,6 +291,7 @@
   mount();
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
-  if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, state, setQuests(quests) { state.quests = quests; render(); } };
+  // The timer test drives the real heartbeat, not a copy of it.
+  if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
   window.addEventListener('beforeunload', stop);
 })();

@@ -1,6 +1,6 @@
 'use strict';
 
 // The paste bound is one number for the build, the check and their tests.
-// The wall was 1,300 until the channel close landed; it keeps the same 2
-// lines of room, not more.
-module.exports = 1317;
+// The wall was 1,317 until the timer table landed; a channel switch now
+// cancels every wait the lanes own. It keeps the same 2 lines of room.
+module.exports = 1364;

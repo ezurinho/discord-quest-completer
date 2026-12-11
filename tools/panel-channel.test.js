@@ -59,6 +59,70 @@ test('a channel switch closes the panel and leaves nothing running', async () =>
   assert.equal(document.getElementById('dqc-bubble'), null, 'no old chip is left');
 });
 
+test('a channel switch cancels the waits inside the lanes', async () => {
+  const { document, api, context } = loadPanel();
+  const quest = QUESTS.find((item) => item.id === 'voice');
+  api.state.running = true;
+  api.state.selected.add('voice');
+  api.state.mods = {
+    userStore: { getCurrentUser: () => ({ id: '42' }) },
+    chanStore: { getSortedPrivateChannels: () => [{ id: '77' }] },
+  };
+  const posts = [];
+  api.setPost(async (req) => { posts.push(req.url); return { body: { progress: {} } }; });
+
+  // One real heartbeat: it posts, then waits 15 s for the next one. The queue
+  // also waits between calls. Both are timers owned by the lane.
+  const work = api.beat(quest);
+  await sleep(30);
+  assert.equal(posts.length, 1, 'the heartbeat posted once');
+  assert.ok(context.__liveTimers() > 0, 'the heartbeat wait is live');
+  const live = context.__liveTimers();
+
+  context.__dqcChannel('2002');
+  assert.equal(document.getElementById('dqc-panel'), null, 'the panel is gone');
+  assert.equal(context.__liveTimers(), 0, 'no timer is left after the switch');
+
+  // A timer that survived would post another beat or touch the dead panel.
+  await sleep(60);
+  assert.equal(context.__liveTimers(), 0, 'nothing rescheduled itself');
+  assert.equal(posts.length, 1, 'no request ran after the switch');
+  await work;
+  assert.ok(live > 0, 'the test saw a timer before the switch');
+});
+
+test('stop aborts a request that never answers', async () => {
+  const { api, context } = loadPanel();
+  const quest = QUESTS.find((item) => item.id === 'voice');
+  api.state.running = true;
+  api.state.selected.add('voice');
+  api.state.mods = {
+    userStore: { getCurrentUser: () => ({ id: '42' }) },
+    chanStore: { getSortedPrivateChannels: () => [{ id: '77' }] },
+  };
+  let posts = 0;
+  api.setPost(() => { posts++; return new Promise(() => {}); });
+
+  const work = api.beat(quest);
+  await sleep(30);
+  assert.equal(posts, 1, 'the hung request was sent');
+  assert.ok(context.__liveTimers() > 0, 'the request deadline is live');
+
+  context.__dqcChannel('2003');
+  assert.equal(context.__liveTimers(), 0, 'the deadline is gone');
+  await work;
+
+  // The queue must not stay busy behind the hung call.
+  api.state.running = true;
+  api.setPost(async () => { posts++; return { body: { progress: {} } }; });
+  const again = api.beat(quest);
+  await sleep(30);
+  assert.equal(posts, 2, 'a new beat can still post');
+  context.__dqcStop();
+  await again;
+  assert.equal(context.__liveTimers(), 0, 'nothing is left after stop');
+});
+
 test('a replaceState switch and a back step close the panel too', () => {
   const replaced = loadPanel();
   replaced.history.replaceState(null, '', '/channels/@me/2003');

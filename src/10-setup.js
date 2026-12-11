@@ -137,7 +137,11 @@
   }
   // A scaled or coarse timer can fire early; the cooldown ends on the clock.
   async function waitCooldown() {
-    while (Date.now() < pauseUntil) await sleep(Math.max(16, Math.min(1000, pauseUntil - Date.now())));
+    while (Date.now() < pauseUntil) {
+      // A cancelled sleep returns false. Stop the wait, or it would spin.
+      if (!(await sleep(Math.max(16, Math.min(1000, pauseUntil - Date.now()))))) return false;
+    }
+    return true;
   }
   function errorText(err) {
     if (!err) return 'unknown error';
@@ -145,4 +149,32 @@
     if (err.message) return err.message;
     return String(err);
   }
-  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  // Every timer this paste owns is in this table. Stop and a channel switch
+  // cancel them all, so no callback wakes after the panel is gone.
+  const ownedTimers = new Map();
+  function own(id, cancel) { ownedTimers.set(id, cancel); return id; }
+  function ownedTimeout(fn, ms) {
+    let id;
+    id = setTimeout(() => { ownedTimers.delete(id); fn(); }, ms);
+    return own(id, () => clearTimeout(id));
+  }
+  function ownedRepeat(fn, ms) { const id = setInterval(fn, ms); return own(id, () => clearInterval(id)); }
+  function cancelOwned(id) {
+    if (!id) return;
+    const cancel = ownedTimers.get(id);
+    if (!cancel) { clearTimeout(id); clearInterval(id); return; }
+    ownedTimers.delete(id); cancel();
+  }
+  // A cancelled sleep resolves false at once, so the caller unwinds and sees
+  // `state.running` false. A plain clear would leave the promise waiting.
+  function sleep(ms) {
+    return new Promise((resolve) => {
+      const id = setTimeout(() => { ownedTimers.delete(id); resolve(true); }, ms);
+      ownedTimers.set(id, () => { clearTimeout(id); resolve(false); });
+    });
+  }
+  function clearOwnedTimers() {
+    const list = Array.from(ownedTimers.values());
+    ownedTimers.clear();
+    for (const cancel of list) cancel();
+  }

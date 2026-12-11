@@ -135,7 +135,7 @@
     return Number(progress && progress[key] && progress[key].value) || 0;
   }
   // One request at a time, and a 429 pauses the whole queue: Discord answers with retry_after in ms, and ignoring it turns a warning into a ban.
-  const traffic = { queue: [], busy: false, post: null };
+  const traffic = { queue: [], busy: false, post: null, abort: null };
   async function enqueue(url, body) {
     return new Promise((resolve, reject) => {
       // The deadline belongs to the attempt, not the queue: waiting on a 429 does not expire the caller.
@@ -156,14 +156,21 @@
       const req = traffic.queue.shift();
       // A stuck post must not leave the queue waiting for it: the deadline still runs.
       let timer;
-      const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject({ status: 0, message: 'request timed out' }), 12000); });
+      const deadline = new Promise((_, reject) => {
+        // Stop aborts the attempt too: the reply may never come, and a busy
+        // queue would block the next Start.
+        traffic.abort = reject;
+        timer = ownedTimeout(() => reject({ status: 0, message: 'request timed out' }), 12000);
+      });
       try {
-        req.resolve(await Promise.race([traffic.post({ url: req.url, body: req.body }), deadline])); clearTimeout(timer);
+        req.resolve(await Promise.race([traffic.post({ url: req.url, body: req.body }), deadline]));
+        traffic.abort = null; cancelOwned(timer);
         if (!coolDownLeft()) coolDownClear(); // a claim must not wipe a saved 429 window
       } catch (err) {
+        traffic.abort = null;
         const transient = err && (err.status === 500 || err.status === 502 || err.status === 503 || err.status === 504);
         if (transient && !req.retried) {
-          req.retried = true; clearTimeout(timer);
+          req.retried = true; cancelOwned(timer);
           traffic.queue.unshift(req);
           log('server hiccup, retrying in 2s', 'err');
           await sleep(2000);
@@ -171,14 +178,16 @@
         }
         if (err && err.status === 429) {
           const waitMs = retryAfterMs(err), strike = coolDown(waitMs + 500);
-          traffic.queue.unshift(req); clearTimeout(timer);
+          traffic.queue.unshift(req); cancelOwned(timer);
           log('rate limited: waiting ' + (waitMs / 1000).toFixed(1) + 's (strike ' + strike + ')', 'err');
           render(); // the countdown has to be visible while the request waits
           await waitCooldown();
         } else {
-          req.reject(err); clearTimeout(timer);
+          req.reject(err); cancelOwned(timer);
         }
       }
+      // A stopped run does not start another gap timer.
+      if (!state.running) break;
       // Jittered gaps: a fixed 300 ms between calls is a signature of its own.
       await sleep(250 + Math.random() * 250);
     }

@@ -143,7 +143,11 @@
   }
   // A scaled or coarse timer can fire early; the cooldown ends on the clock.
   async function waitCooldown() {
-    while (Date.now() < pauseUntil) await sleep(Math.max(16, Math.min(1000, pauseUntil - Date.now())));
+    while (Date.now() < pauseUntil) {
+      // A cancelled sleep returns false. Stop the wait, or it would spin.
+      if (!(await sleep(Math.max(16, Math.min(1000, pauseUntil - Date.now()))))) return false;
+    }
+    return true;
   }
   function errorText(err) {
     if (!err) return 'unknown error';
@@ -151,7 +155,35 @@
     if (err.message) return err.message;
     return String(err);
   }
-  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  // Every timer this paste owns is in this table. Stop and a channel switch
+  // cancel them all, so no callback wakes after the panel is gone.
+  const ownedTimers = new Map();
+  function own(id, cancel) { ownedTimers.set(id, cancel); return id; }
+  function ownedTimeout(fn, ms) {
+    let id;
+    id = setTimeout(() => { ownedTimers.delete(id); fn(); }, ms);
+    return own(id, () => clearTimeout(id));
+  }
+  function ownedRepeat(fn, ms) { const id = setInterval(fn, ms); return own(id, () => clearInterval(id)); }
+  function cancelOwned(id) {
+    if (!id) return;
+    const cancel = ownedTimers.get(id);
+    if (!cancel) { clearTimeout(id); clearInterval(id); return; }
+    ownedTimers.delete(id); cancel();
+  }
+  // A cancelled sleep resolves false at once, so the caller unwinds and sees
+  // `state.running` false. A plain clear would leave the promise waiting.
+  function sleep(ms) {
+    return new Promise((resolve) => {
+      const id = setTimeout(() => { ownedTimers.delete(id); resolve(true); }, ms);
+      ownedTimers.set(id, () => { clearTimeout(id); resolve(false); });
+    });
+  }
+  function clearOwnedTimers() {
+    const list = Array.from(ownedTimers.values());
+    ownedTimers.clear();
+    for (const cancel of list) cancel();
+  }
   // ---- client internals -------------------------------------------------
   // The mangled export keys (A, Bo, h, Ay) change between Discord builds, so each module is found by a method that cannot be anything else, and the key is read from the object that actually has it.
   function allModules() {
@@ -288,7 +320,7 @@
     return Number(progress && progress[key] && progress[key].value) || 0;
   }
   // One request at a time, and a 429 pauses the whole queue: Discord answers with retry_after in ms, and ignoring it turns a warning into a ban.
-  const traffic = { queue: [], busy: false, post: null };
+  const traffic = { queue: [], busy: false, post: null, abort: null };
   async function enqueue(url, body) {
     return new Promise((resolve, reject) => {
       // The deadline belongs to the attempt, not the queue: waiting on a 429 does not expire the caller.
@@ -309,14 +341,21 @@
       const req = traffic.queue.shift();
       // A stuck post must not leave the queue waiting for it: the deadline still runs.
       let timer;
-      const deadline = new Promise((_, reject) => { timer = setTimeout(() => reject({ status: 0, message: 'request timed out' }), 12000); });
+      const deadline = new Promise((_, reject) => {
+        // Stop aborts the attempt too: the reply may never come, and a busy
+        // queue would block the next Start.
+        traffic.abort = reject;
+        timer = ownedTimeout(() => reject({ status: 0, message: 'request timed out' }), 12000);
+      });
       try {
-        req.resolve(await Promise.race([traffic.post({ url: req.url, body: req.body }), deadline])); clearTimeout(timer);
+        req.resolve(await Promise.race([traffic.post({ url: req.url, body: req.body }), deadline]));
+        traffic.abort = null; cancelOwned(timer);
         if (!coolDownLeft()) coolDownClear(); // a claim must not wipe a saved 429 window
       } catch (err) {
+        traffic.abort = null;
         const transient = err && (err.status === 500 || err.status === 502 || err.status === 503 || err.status === 504);
         if (transient && !req.retried) {
-          req.retried = true; clearTimeout(timer);
+          req.retried = true; cancelOwned(timer);
           traffic.queue.unshift(req);
           log('server hiccup, retrying in 2s', 'err');
           await sleep(2000);
@@ -324,14 +363,16 @@
         }
         if (err && err.status === 429) {
           const waitMs = retryAfterMs(err), strike = coolDown(waitMs + 500);
-          traffic.queue.unshift(req); clearTimeout(timer);
+          traffic.queue.unshift(req); cancelOwned(timer);
           log('rate limited: waiting ' + (waitMs / 1000).toFixed(1) + 's (strike ' + strike + ')', 'err');
           render(); // the countdown has to be visible while the request waits
           await waitCooldown();
         } else {
-          req.reject(err); clearTimeout(timer);
+          req.reject(err); cancelOwned(timer);
         }
       }
+      // A stopped run does not start another gap timer.
+      if (!state.running) break;
       // Jittered gaps: a fixed 300 ms between calls is a signature of its own.
       await sleep(250 + Math.random() * 250);
     }
@@ -829,9 +870,10 @@
       let done = false;
       if (err && err.status !== 404) {
         try {
-          await sleep(3000);
-          await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest));
-          done = true;
+          if (await sleep(3000)) {
+            await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest));
+            done = true;
+          }
         } catch (again) { /* the second refusal is the answer */ }
       }
       if (done) {
@@ -879,9 +921,9 @@
         const quest = nextVideoQuest();
         render(); if (quest) await videoTick(quest, taskOf(quest));
       } else { render(); }
-      if (state.running) state.video = setTimeout(loop, VIDEO_MIN_MS + Math.random() * (VIDEO_MAX_MS - VIDEO_MIN_MS));
+      if (state.running) state.video = ownedTimeout(loop, VIDEO_MIN_MS + Math.random() * (VIDEO_MAX_MS - VIDEO_MIN_MS));
     };
-    state.video = setTimeout(loop, 500);
+    state.video = ownedTimeout(loop, 500);
   }
   // The client believes a game is running when the store says so and the running games event fired; both are needed, the event alone gets ignored by some quests. One stand-in per app, kept alive: Discord's own heartbeat reports progress every 60 s once the process is in RunningGameStore, so churning the pid only breaks it.
   const standIns = new Map();
@@ -1012,7 +1054,7 @@
         if (Number.isFinite(value) && value > last) { last = value; idle = 0; } else idle++;
         if (idle >= 4) { log(task.name + ': Discord is not accepting activity beats', 'err'); break; }
         if (Number.isFinite(value) && value >= task.target) break;
-        await sleep(15000);
+        if (!(await sleep(15000))) break;
         state.quests = allQuests(mods);
         quest = state.quests.find((q) => q.id === quest.id) || quest;
       }
@@ -1144,7 +1186,7 @@
       if (parked && parked.api) traffic.post = parked.api.post.bind(parked.api);
       render();
       // One timer for its window: Stop cancels it and Start arms it again.
-      state.park = setTimeout(() => { state.park = null; if (state.running) { stop(); run(); } }, left + 100);
+      state.park = ownedTimeout(() => { state.park = null; if (state.running) { stop(); run(); } }, left + 100);
       return;
     }
     log('reading the client modules');
@@ -1257,26 +1299,30 @@
       if (!pending.length) stop();
     }
     state.pulseFn = pulse;
-    state.pulse = setInterval(pulse, 60000);
+    state.pulse = ownedRepeat(pulse, 60000);
     log('running: leave the app open', 'ok');
   }
   function stop() {
     state.running = false;
     state.key = null;
-    if (state.park) clearTimeout(state.park);
+    if (state.park) cancelOwned(state.park);
     state.park = null;
+    // An in-flight request must unwind even when its reply never arrives.
+    if (traffic.abort) { const abort = traffic.abort; traffic.abort = null; abort({ status: 0, message: 'stopped' }); }
     traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' }));
     // Stand-ins are removed before restoring the store: nobody beats for a dead process.
     if (state.mods && standIns.size) dispatchGames(state.mods, [], Array.from(standIns.values()));
     activeGames.clear();
     gameApp.clear();
     unpatchRunStore(state.mods);
-    if (state.video) clearTimeout(state.video);
+    if (state.video) cancelOwned(state.video);
     state.video = null;
     for (const id of Array.from(state.timers.keys())) stopVideo(id);
-    if (state.pulse) clearInterval(state.pulse);
+    if (state.pulse) cancelOwned(state.pulse);
     state.pulse = null;
     state.pulseFn = null;
+    // Waits inside the lanes (heartbeat, retry, queue gap) are timers too.
+    clearOwnedTimers();
     const panel = state.ui;
     if (panel) {
       panel.querySelector('#dqc-start').disabled = false;
@@ -1311,6 +1357,7 @@
   mount();
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
-  if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, state, setQuests(quests) { state.quests = quests; render(); } };
+  // The timer test drives the real heartbeat, not a copy of it.
+  if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
   window.addEventListener('beforeunload', stop);
 })();

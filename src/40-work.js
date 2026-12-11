@@ -285,9 +285,10 @@
       let done = false;
       if (err && err.status !== 404) {
         try {
-          await sleep(3000);
-          await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest));
-          done = true;
+          if (await sleep(3000)) {
+            await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest));
+            done = true;
+          }
         } catch (again) { /* the second refusal is the answer */ }
       }
       if (done) {
@@ -335,9 +336,9 @@
         const quest = nextVideoQuest();
         render(); if (quest) await videoTick(quest, taskOf(quest));
       } else { render(); }
-      if (state.running) state.video = setTimeout(loop, VIDEO_MIN_MS + Math.random() * (VIDEO_MAX_MS - VIDEO_MIN_MS));
+      if (state.running) state.video = ownedTimeout(loop, VIDEO_MIN_MS + Math.random() * (VIDEO_MAX_MS - VIDEO_MIN_MS));
     };
-    state.video = setTimeout(loop, 500);
+    state.video = ownedTimeout(loop, 500);
   }
   // The client believes a game is running when the store says so and the running games event fired; both are needed, the event alone gets ignored by some quests. One stand-in per app, kept alive: Discord's own heartbeat reports progress every 60 s once the process is in RunningGameStore, so churning the pid only breaks it.
   const standIns = new Map();
@@ -468,7 +469,7 @@
         if (Number.isFinite(value) && value > last) { last = value; idle = 0; } else idle++;
         if (idle >= 4) { log(task.name + ': Discord is not accepting activity beats', 'err'); break; }
         if (Number.isFinite(value) && value >= task.target) break;
-        await sleep(15000);
+        if (!(await sleep(15000))) break;
         state.quests = allQuests(mods);
         quest = state.quests.find((q) => q.id === quest.id) || quest;
       }

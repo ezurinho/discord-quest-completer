@@ -85,6 +85,21 @@ function loadPanel(quests = QUESTS) {
     replaceState(_state, _title, url) { if (url) location.pathname = String(url); },
   };
   const base = { pushState: history.pushState, replaceState: history.replaceState };
+  // Count the timers the panel really creates. This is the test's clock, not
+  // a mock of the cleanup: the same setTimeout and clearTimeout run.
+  const liveTimers = new Set();
+  const trackTimeout = (fn, ms, ...args) => {
+    const id = setTimeout(() => { liveTimers.delete(id); fn(...args); }, ms);
+    liveTimers.add(id);
+    return id;
+  };
+  const trackInterval = (fn, ms, ...args) => {
+    const id = setInterval(fn, ms, ...args);
+    liveTimers.add(id);
+    return id;
+  };
+  const untrackTimeout = (id) => { liveTimers.delete(id); clearTimeout(id); };
+  const untrackInterval = (id) => { liveTimers.delete(id); clearInterval(id); };
   const context = {
     document,
     window: null,
@@ -106,7 +121,8 @@ function loadPanel(quests = QUESTS) {
       if (at >= 0) list.splice(at, 1);
     },
     __dqcHarness: true,
-    setTimeout, clearTimeout, setInterval, clearInterval,
+    setTimeout: trackTimeout, clearTimeout: untrackTimeout,
+    setInterval: trackInterval, clearInterval: untrackInterval,
     Date, JSON, Math, Map, Set, Number, String, Array, Object, Boolean, Promise,
   };
   context.window = context;
@@ -119,6 +135,7 @@ function loadPanel(quests = QUESTS) {
     for (const handler of (listeners.get('popstate') || []).slice()) handler();
   };
   context.__dqcListeners = (type) => (listeners.get(type) || []).length;
+  context.__liveTimers = () => liveTimers.size;
   vm.createContext(context);
   const api = boot(context);
   if (!api) throw new Error('panel test hook missing');
