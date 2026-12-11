@@ -51,7 +51,7 @@ const block = [
 
 function sandbox() {
   const store = new Map();
-  const state = { journal: new Map(), quests: [] };
+  const state = { journal: new Map(), retries: new Map(), quests: [] };
   const localStorage = {
     getItem: (key) => (store.has(key) ? store.get(key) : null),
     setItem: (key, value) => store.set(key, String(value)),

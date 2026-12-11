@@ -8,7 +8,6 @@
     if (seconds < 60) return '· ~' + seconds + 's left';
     return '· ~' + Math.ceil(seconds / 60) + ' min left';
   }
-
   // Streams need a real Go Live plus someone else in the channel, and achievements are validated by the game or the activity backend. Offering them a checkbox would promise work the client cannot do.
   function isSupported(task, quest) {
     if (!task) return false;
@@ -79,7 +78,8 @@
         paused.has(quest.id) ? 1 : 0,
         startsAt(quest) ? 1 : 0,
         state.running ? 1 : 0,
-        state.key ? 1 : 0
+        state.key ? 1 : 0,
+        state.retries.get(quest.id) || 0
       ].join('|');
     }).join(',');
   }
@@ -99,6 +99,26 @@
     if (laneBox) {
       laneBox.textContent = 'Video ' + (state.video ? 1 : 0) + '/1 · Game ' + activeGames.size + '/' + gameLimit() + (paused.size ? ' · ' + paused.size + ' paused' : '');
       laneBox.setAttribute('aria-label', 'Video ' + (state.video ? 1 : 0) + ' of 1, game lane limit ' + activeGames.size + ' of ' + gameLimit() + (paused.size ? ', ' + paused.size + ' paused' : '') + '. Activate to change the game lane limit.');
+    }
+    const queue = state.ui.querySelector('[data-queue]');
+    if (queue) {
+      const rows = state.quests.filter((quest) => {
+        if (quest.userStatus && quest.userStatus.claimedAt) return false;
+        return state.selected.has(quest.id) || Boolean(quest.userStatus && quest.userStatus.completedAt);
+      }).slice(0, 3);
+      const row = queue.querySelector('[data-queue-row]'), count = queue.querySelector('[data-queue-count]');
+      row.textContent = '';
+      rows.forEach((quest) => {
+        const task = taskOf(quest), pill = pillState(quest, task), retries = state.retries.get(quest.id) || 0;
+        const item = document.createElement('div'); item.className = 'dqc-queue-item'; item.dataset.state = pill.label;
+        item.innerHTML = '<strong>' + esc(task ? task.name : quest.id) + '</strong><em>' + pill.label + (retries ? ' · retry ' + retries : '') + '</em>';
+        row.appendChild(item);
+      });
+      if (!rows.length) { const empty = document.createElement('div'); empty.className = 'dqc-queue-item'; empty.innerHTML = '<strong>No active quest</strong><em>WAITING</em>'; row.appendChild(empty); }
+      count.textContent = rows.length + ' active';
+      queue.setAttribute('aria-label', 'Next ' + rows.length + ' quest' + (rows.length === 1 ? '' : 's') + ': ' + rows.map((quest) => {
+        const task = taskOf(quest); return (task ? task.name : quest.id) + ' ' + pillState(quest, task).label;
+      }).join(', '));
     }
     const chart = state.ui.querySelector('[data-chart]');
     if (chart) {

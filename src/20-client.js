@@ -1,4 +1,3 @@
-
   // ---- client internals -------------------------------------------------
   // The mangled export keys (A, Bo, h, Ay) change between Discord builds, so each module is found by a method that cannot be anything else, and the key is read from the object that actually has it.
   function allModules() {
@@ -15,7 +14,6 @@
       try { return value && value.constructor && value.constructor.displayName === name; } catch (err) { return false; }
     }) || null;
   }
-
   function pick(exports, keys, protoMethod) {
     if (!exports) return null;
     for (const key of keys) {
@@ -63,7 +61,6 @@
     const at = raw ? new Date(raw).getTime() : 0;
     return Number.isFinite(at) && at > Date.now() ? at : 0;
   }
-
   // Orbs are what most of these quests pay, and the sum is the only number worth putting on a card next to the progress.
   function orbsOf(quest) {
     const config = (quest && quest.config) || {};
@@ -71,7 +68,6 @@
     const list = Array.isArray(rewards) ? rewards : (rewards && rewards.rewards) || [];
     return list.reduce((sum, reward) => sum + (Number(reward && (reward.orbQuantity || reward.orb_quantity)) || 0), 0);
   }
-
   // Enrolment being blocked stops new quests; access being suspended stops every task type, video included. Reading only the first hammered a suspended account.
   function suspendedUntil(store) {
     if (!store) return null;
@@ -91,11 +87,9 @@
   function taskKeysOf(tasks) {
     return tasks instanceof Map ? Array.from(tasks.keys()) : Object.keys(tasks || {});
   }
-
   function taskAt(tasks, key) {
     return tasks instanceof Map ? tasks.get(key) : tasks && tasks[key];
   }
-
   // Discord hands the same payload back as a Map on some builds; Object.keys on a Map is empty, which read as "quest without tasks" and skipped every one of them.
   function configOf(quest) {
     const config = (quest && quest.config) || {};

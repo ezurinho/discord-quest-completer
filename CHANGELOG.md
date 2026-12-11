@@ -1,6 +1,6 @@
 # Changelog
 
-## 4.3.57 - 2026-12-11
+## 4.3.58 - 2026-12-11
 
 - The real-payload checker is not part of the unit coverage run. The README still says how to capture and test a payload.
 

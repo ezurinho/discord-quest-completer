@@ -1,5 +1,5 @@
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.57';
+  const VERSION = '4.3.58';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -13,8 +13,7 @@
   if (typeof window.__dqcStop === 'function') {
     try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ }
   }
-
-  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), chosen: false, park: null };
+  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), chosen: false, park: null };
   // Saved ids are scoped to the account and capped; a new account inherits none.
   const SAVED_LIMIT = 200;
   function loadIds(key) {
@@ -62,6 +61,8 @@
   function journalMark(id, stateName) {
     if (!id || JOURNAL_STATES.indexOf(stateName) < 0) return;
     state.journal.set(id, { state: stateName, at: Date.now() });
+    if (stateName === 'failed') state.retries.set(id, (state.retries.get(id) || 0) + 1);
+    else if (stateName === 'done') state.retries.delete(id);
     journalSave();
   }
   function journalFresh(entry) { return Boolean(entry) && Date.now() - entry.at < JOURNAL_TTL_MS; }

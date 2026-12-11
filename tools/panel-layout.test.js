@@ -35,6 +35,9 @@ assert.deepEqual(
   ['CLAIM', 'DONE', 'NEEDS VOICE', 'QUEUE', 'RUNNING'],
 );
 assert.match(document.querySelector('[data-count]').textContent, /^1 \/ 5 claimed/);
+assert.equal(document.querySelectorAll('#dqc-queue').length, 1);
+assert.match(document.querySelector('[data-queue]').textContent, /Quest queue/);
+assert.match(document.querySelector('[data-queue]').textContent, /RUNNING/);
 
 // A completed quest whose reward is still waiting is not claimed yet.
 function oneQuest(status, target = 60) {
@@ -57,6 +60,11 @@ const claimed = loadPanel(oneQuest({
 }));
 assert.equal(claimed.document.querySelector('[data-count]').textContent,
   '1 / 1 claimed \u00b7 10 Orbs');
+const retryView = loadPanel();
+retryView.api.state.selected.add('claim');
+retryView.api.state.retries.set('claim', 2);
+retryView.api.render();
+assert.match(retryView.document.querySelector('[data-queue]').textContent, /retry 2/);
 const partial = loadPanel(oneQuest({
   enrolledAt: new Date().toISOString(),
   progress: { WATCH_VIDEO: { value: 12.5 } },
