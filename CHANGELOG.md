@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.3.49 - 2026-12-11
+
+- Changing the panel channel or closing the panel cancels every lane timer, so
+  no post can run in the background after the panel is gone.
+
 ## 4.3.48 - 2026-12-09
 
 - A saved cooldown with less than a minute left now says `1 min left` instead
