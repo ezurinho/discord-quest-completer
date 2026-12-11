@@ -123,6 +123,24 @@ test('stop aborts a request that never answers', async () => {
   assert.equal(context.__liveTimers(), 0, 'nothing is left after stop');
 });
 
+test('the panel clock counts and clears a repeating timer', () => {
+  const { context } = loadPanel();
+  const id = context.setInterval(() => {}, 10);
+  assert.equal(context.__liveTimers(), 1, 'the repeating timer is counted');
+  context.clearInterval(id);
+  assert.equal(context.__liveTimers(), 0, 'clearInterval drops it');
+});
+
+test('the panel clock drops a timeout after it fires', async () => {
+  const { context } = loadPanel();
+  let fired = 0;
+  context.setTimeout(() => { fired += 1; }, 5);
+  assert.equal(context.__liveTimers(), 1, 'the timeout is counted');
+  await sleep(25);
+  assert.equal(fired, 1, 'the timeout ran');
+  assert.equal(context.__liveTimers(), 0, 'a fired timeout leaves the set');
+});
+
 test('a replaceState switch and a back step close the panel too', () => {
   const replaced = loadPanel();
   replaced.history.replaceState(null, '', '/channels/@me/2003');

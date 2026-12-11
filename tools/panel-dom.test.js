@@ -37,6 +37,15 @@ test('class, id and data attributes are readable', () => {
   assert.deepEqual(element.dataset, { questId: 'daily' });
 });
 
+test('an element click runs its listener and can cancel the event', () => {
+  const document = createDocument();
+  const button = document.createElement('button');
+  let cancelled = false;
+  button.addEventListener('click', (event) => { event.preventDefault(); cancelled = true; });
+  button.click();
+  assert.equal(cancelled, true);
+});
+
 test('closest walks to an ancestor and stops at the edge', () => {
   const document = createDocument();
   const root = document.createElement('section');

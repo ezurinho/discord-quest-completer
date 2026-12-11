@@ -162,11 +162,15 @@ body{font-family:Inter,system-ui,sans-serif}
 </style></head><body>${document.body.innerHTML}</body></html>`;
 }
 
+/* node:coverage disable */
+// The CLI writes one preview file. It cannot run under the test runner, which
+// loads this file through require(); panel-shot.js covers the builder itself.
 if (require.main === module) {
   const out = process.argv[2] || path.join(ROOT, 'dist', 'panel-preview.html');
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, buildHtml());
   console.log(`panel harness: ${out}`);
 }
+/* node:coverage enable */
 
 module.exports = { boot, buildHtml, css, loadPanel, QUESTS, source };
