@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.3.54 - 2026-12-11
+
+- One changed quest shape stops the whole read with a clear API-change error. A valid quest can no longer hide a changed one.
+
 ## 4.3.53 - 2026-12-11
 
 - The client checks the real quest payload shape. A changed Discord API now raises a clear error instead of showing an empty list.

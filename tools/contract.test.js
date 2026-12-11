@@ -47,13 +47,15 @@ const drifted = {
   userStatus: {}
 };
 assert.throws(() => allQuests(store({ 'q-2': drifted })),
-  /Discord Quest API changed: no quest carries id, config, userStatus and tasks/);
+  /Discord Quest API changed: .*id, config, userStatus and tasks/);
 
 assert.throws(() => allQuests({ questStore: {} }),
   /Discord Quest API changed: questStore.quests is missing/);
 
-// One unknown quest must not hide the quests the script can still drive.
-assert.equal(allQuests(store({ 'q-1': realQuest, 'q-2': drifted })).length, 1);
+// One changed quest must stop the read. A partial shape change is still a
+// contract change, and silently dropping the quest hides unfinished work.
+assert.throws(() => allQuests(store({ 'q-1': realQuest, 'q-2': drifted })),
+  /Discord Quest API changed: a quest does not carry id, config, userStatus and tasks/);
 
 // A missing user status is a shape change, not a quest with no progress.
 assert.throws(() => allQuests(store({ 'q-3': { ...realQuest, id: 'q-3', userStatus: undefined } })),
