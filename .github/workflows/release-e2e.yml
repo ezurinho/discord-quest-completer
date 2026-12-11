@@ -27,15 +27,17 @@ jobs:
           $temp = Join-Path $env:RUNNER_TEMP "discord-quest-release-e2e"
           Remove-Item -Recurse -Force $temp -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force "$temp\assets", "$temp\app", "$temp\profile", "$temp\logs" | Out-Null
-          # The release event fires before the asset job uploads its files. Wait
-          # for the checksum file instead of failing on an empty release.
+          # The release event fires before the asset job uploads its files.
+          # Wait until both the launcher and its checksum are present.
           for ($attempt = 0; $attempt -lt 120; $attempt++) {
             gh release download $tag --repo "${{ github.repository }}" `
               --pattern $asset --pattern "SHA256SUMS.txt" --dir "$temp\assets" --clobber
-            if (Test-Path "$temp\assets\SHA256SUMS.txt") { break }
+            if ((Test-Path "$temp\assets\SHA256SUMS.txt") -and
+                (Test-Path "$temp\assets\$asset")) { break }
             Start-Sleep -Seconds 5
           }
-          if (-not (Test-Path "$temp\assets\SHA256SUMS.txt")) {
+          if (-not (Test-Path "$temp\assets\SHA256SUMS.txt") -or
+              -not (Test-Path "$temp\assets\$asset")) {
             throw "the release assets were not published within 10 minutes"
           }
           $line = Get-Content "$temp\assets\SHA256SUMS.txt" |
