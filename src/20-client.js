@@ -80,12 +80,13 @@
     if (Number.isFinite(at) && at > Date.now()) return new Date(at);
     return store.isQuestAccessSuspended === true ? new Date(0) : null;
   }
-
   function allQuests(mods) {
     const raw = mods.questStore && mods.questStore.quests;
-    if (!raw) return [];
+    if (!raw) { if (mods.questStore) throw new Error('Discord Quest API changed: questStore.quests is missing'); return []; }
     const list = raw instanceof Map ? Array.from(raw.values()) : Object.values(raw);
-    return list.filter((quest) => !isExpired(quest));
+    const valid = list.filter((q) => q && typeof q.id === 'string' && q.config && q.userStatus && taskKeysOf(configOf(q).tasks).length);
+    if (list.length && !valid.length) throw new Error('Discord Quest API changed: no quest carries id, config, userStatus and tasks');
+    return valid.filter((quest) => !isExpired(quest));
   }
   function taskKeysOf(tasks) {
     return tasks instanceof Map ? Array.from(tasks.keys()) : Object.keys(tasks || {});

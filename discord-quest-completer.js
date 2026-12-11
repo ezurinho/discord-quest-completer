@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.52 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.53 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.52';
+  const VERSION = '4.3.53';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -265,12 +265,13 @@
     if (Number.isFinite(at) && at > Date.now()) return new Date(at);
     return store.isQuestAccessSuspended === true ? new Date(0) : null;
   }
-
   function allQuests(mods) {
     const raw = mods.questStore && mods.questStore.quests;
-    if (!raw) return [];
+    if (!raw) { if (mods.questStore) throw new Error('Discord Quest API changed: questStore.quests is missing'); return []; }
     const list = raw instanceof Map ? Array.from(raw.values()) : Object.values(raw);
-    return list.filter((quest) => !isExpired(quest));
+    const valid = list.filter((q) => q && typeof q.id === 'string' && q.config && q.userStatus && taskKeysOf(configOf(q).tasks).length);
+    if (list.length && !valid.length) throw new Error('Discord Quest API changed: no quest carries id, config, userStatus and tasks');
+    return valid.filter((quest) => !isExpired(quest));
   }
   function taskKeysOf(tasks) {
     return tasks instanceof Map ? Array.from(tasks.keys()) : Object.keys(tasks || {});

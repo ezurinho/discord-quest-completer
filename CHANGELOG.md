@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.3.53 - 2026-12-11
+
+- The client checks the real quest payload shape. A changed Discord API now raises a clear error instead of showing an empty list.
+
 ## 4.3.52 - 2026-12-11
 
 - A bad quest target cannot paint a negative or infinite progress bar.
