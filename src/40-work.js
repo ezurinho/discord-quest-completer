@@ -6,6 +6,7 @@
     const seconds = Math.ceil(left / SPEED); if (seconds < 60) return '· ~' + seconds + 's left';
     return '· ~' + Math.ceil(seconds / 60) + ' min left';
   }
+  function totalEtaText() { const left = state.quests.reduce((sum, quest) => { const task = taskOf(quest); return sum + (task && state.selected.has(quest.id) && !(quest.userStatus && quest.userStatus.completedAt) && !paused.has(quest.id) && isSupported(task, quest) ? Math.max(0, Number(task.target) - questValue(quest, task.key)) : 0); }, 0); return left ? etaText(0, left).replace(' left', ' total') : ''; }
   // Streams need a real Go Live plus someone else in the channel, and achievements are validated by the game or the activity backend. Offering them a checkbox would promise work the client cannot do.
   function isSupported(task, quest) {
     if (!task) return false;
@@ -109,7 +110,7 @@
         row.appendChild(item);
       });
       if (!rows.length) { const empty = document.createElement('div'); empty.className = 'dqc-queue-item'; empty.innerHTML = '<strong>No active quest</strong><em>WAITING</em>'; row.appendChild(empty); }
-      count.textContent = rows.length + ' active';
+      count.textContent = rows.length + ' active' + totalEtaText();
       queue.setAttribute('aria-label', 'Next ' + rows.length + ' quest' + (rows.length === 1 ? '' : 's') + ': ' + rows.map((quest) => {
         const task = taskOf(quest); return (task ? task.name : quest.id) + ' ' + pillState(quest, task).label;
       }).join(', '));

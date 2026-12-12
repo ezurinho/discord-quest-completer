@@ -1,3 +1,7 @@
+## 4.3.62 - 2026-12-12
+
+- The quest queue header shows the total time left for the selected quests. Paused, finished, unselected and manual quests are not counted. A test checks each case.
+
 ## 4.3.61 - 2026-12-11
 
 - Show the per-quest retry countdown in the queue and keep the paused state visible. A join that fails now retries after 15 seconds and gives up after two tries. A test checks the countdown and the pause toggle.
