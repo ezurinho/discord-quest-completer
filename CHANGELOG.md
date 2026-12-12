@@ -1,3 +1,8 @@
+## 4.3.71 - 2026-12-12
+
+- Show the top weekday in the seven-day summary.
+- Add `PANEL-MAP.md` for the single paste file.
+
 ## 4.3.70 - 2026-12-12
 
 - The paste build drops full-line comments. The artifact is 1,264 lines.

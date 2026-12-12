@@ -51,10 +51,10 @@ const week = run([
 ]);
 same(week.counts, [1, 1, 0, 0, 0, 0, 2]);
 assert.equal(week.streak, 1, 'today breaks the run after a gap');
-assert.equal(week.text, 'Last 7 days: 4 completed · best 2 in a day · streak 1 day · avg 1/day');
+assert.equal(week.text, 'Last 7 days: 4 completed · best 2 in a day · streak 1 day · avg 1/day · top Sat');
 
 const active = run([quest('a', at(6)), quest('b', at(6)), quest('c', at(12))]);
-assert.equal(active.text, 'Last 7 days: 3 completed · best 2 in a day · streak 1 day · avg 2/day');
+assert.equal(active.text, 'Last 7 days: 3 completed · best 2 in a day · streak 1 day · avg 2/day · top Sun');
 
 const dup = run([quest('a', at(12)), quest('a', at(12))]);
 same(dup.counts, [0, 0, 0, 0, 0, 0, 1]);
@@ -83,4 +83,5 @@ assert.equal(gapYesterday.streak, 1);
 const stale = run([quest('a', at(9)), quest('b', at(10))]);
 assert.equal(stale.streak, 0, 'a run that ended two days ago is not current');
 
-console.log('weekly-summary: 9/9 checks passed');
+assert.equal(runOfDays.text.endsWith('· top Wed'), true, 'the first best day wins a tie');
+console.log('weekly-summary: 10/10 checks passed');
