@@ -1,10 +1,10 @@
-/* Discord Quest Completer 4.3.59 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.60 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';  const NAME = 'Quest Completer';
-  const VERSION = '4.3.59';
+  const VERSION = '4.3.60';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -18,7 +18,7 @@
   if (typeof window.__dqcStop === 'function') {
     try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ }
   }
-  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), retryUntil: new Map(), chosen: false, park: null };
+  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), retryUntil: new Map(), retryLog: [], chosen: false, park: null };
   // Saved ids are scoped to the account and capped; a new account inherits none.
   const SAVED_LIMIT = 200;
   function loadIds(key) {
@@ -454,6 +454,7 @@
       '</div></header>',
       '<div id="dqc-chart" data-chart aria-label="Quest status summary"><div class="dqc-chart-head"><span>Quest status</span><b data-chart-total>0 / 0</b></div><div class="dqc-chart-bar" data-chart-bar role="img" aria-label="No quests"><span data-seg="done"></span><span data-seg="ready"></span><span data-seg="running"></span><span data-seg="waiting"></span></div><div class="dqc-chart-key"><span data-key="done">Claimed 0</span><span data-key="ready">Ready 0</span><span data-key="running">Running 0</span><span data-key="waiting">Waiting 0</span></div></div>',
       '<div id="dqc-queue" data-queue aria-label="Quest queue"><div class="dqc-queue-head"><span>Quest queue</span><b data-queue-count>0 active</b></div><div class="dqc-queue-row" data-queue-row></div></div>',
+      '<div id="dqc-retry" data-retry-history aria-label="Retry history"><div class="dqc-queue-head"><span>Retry history</span><b data-retry-count>0</b></div><div class="dqc-queue-row" data-retry-row></div></div>',
       '<div id="dqc-body"><div data-list aria-label="Quests"></div></div>',
       '<div id="dqc-log" data-log role="log" aria-live="polite" aria-label="Activity log" tabindex="0"></div>',
       '<div id="dqc-foot"><span data-count>—</span><span data-lanes role="button" tabindex="0" aria-label="Change the game lane limit" title="Click to change the game lane limit"></span><span class="dqc-made">made by ezur</span><span><b>Ctrl+Shift+I</b> to reopen</span></div>'
@@ -685,6 +686,19 @@
         const task = taskOf(quest); return (task ? task.name : quest.id) + ' ' + pillState(quest, task).label;
       }).join(', '));
     }
+    const retryBox = state.ui.querySelector('[data-retry-history]');
+    if (retryBox) {
+      const row = retryBox.querySelector('[data-retry-row]'), count = retryBox.querySelector('[data-retry-count]');
+      row.textContent = '';
+      state.retryLog.slice(0, 3).forEach((entry) => {
+        const item = document.createElement('div'); item.className = 'dqc-queue-item';
+        item.innerHTML = '<strong>' + esc(entry.name) + '</strong><em>attempt ' + entry.tries + ' · ' + coolDownClock(entry.at) + '</em>';
+        row.appendChild(item);
+      });
+      if (!state.retryLog.length) { const empty = document.createElement('div'); empty.className = 'dqc-queue-item'; empty.innerHTML = '<strong>No retries yet</strong><em>QUIET</em>'; row.appendChild(empty); }
+      count.textContent = state.retryLog.length + ' total';
+      retryBox.setAttribute('aria-label', 'Retry history: ' + (state.retryLog.length ? state.retryLog.map((entry) => entry.name + ' attempt ' + entry.tries).join(', ') : 'no retries yet'));
+    }
     const chart = state.ui.querySelector('[data-chart]');
     if (chart) {
       const total = state.quests.length;
@@ -771,7 +785,9 @@
       if (!state.running) return;
       const tries = (state.retries.get(quest.id) || 0) + 1;
       if (tries > 2) { state.seen.delete(quest.id); state.selected.delete(quest.id); state.retryUntil.delete(quest.id); state.sig = ''; render(); log('join gave up after 2 retries: ' + task.name, 'err'); return; }
-      state.seen.delete(quest.id); state.retries.set(quest.id, tries); state.retryUntil.set(quest.id, Date.now() + 15000); state.sig = ''; render();
+      state.seen.delete(quest.id); state.retries.set(quest.id, tries); state.retryUntil.set(quest.id, Date.now() + 15000);
+      state.retryLog.unshift({ name: task.name, tries: tries, at: Date.now() }); state.retryLog = state.retryLog.slice(0, 5);
+      state.sig = ''; render();
       log('join will be retried in 15s: ' + task.name, 'err');
       ownedTimeout(() => { state.retryUntil.delete(quest.id); if (!state.running || paused.has(quest.id) || !state.selected.has(quest.id)) { state.sig = ''; render(); return; } joinOrRetry(quest, task); }, 15000);
     }).catch(() => { state.seen.delete(quest.id); state.selected.delete(quest.id); state.retryUntil.delete(quest.id); });

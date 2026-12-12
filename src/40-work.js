@@ -118,6 +118,19 @@
         const task = taskOf(quest); return (task ? task.name : quest.id) + ' ' + pillState(quest, task).label;
       }).join(', '));
     }
+    const retryBox = state.ui.querySelector('[data-retry-history]');
+    if (retryBox) {
+      const row = retryBox.querySelector('[data-retry-row]'), count = retryBox.querySelector('[data-retry-count]');
+      row.textContent = '';
+      state.retryLog.slice(0, 3).forEach((entry) => {
+        const item = document.createElement('div'); item.className = 'dqc-queue-item';
+        item.innerHTML = '<strong>' + esc(entry.name) + '</strong><em>attempt ' + entry.tries + ' · ' + coolDownClock(entry.at) + '</em>';
+        row.appendChild(item);
+      });
+      if (!state.retryLog.length) { const empty = document.createElement('div'); empty.className = 'dqc-queue-item'; empty.innerHTML = '<strong>No retries yet</strong><em>QUIET</em>'; row.appendChild(empty); }
+      count.textContent = state.retryLog.length + ' total';
+      retryBox.setAttribute('aria-label', 'Retry history: ' + (state.retryLog.length ? state.retryLog.map((entry) => entry.name + ' attempt ' + entry.tries).join(', ') : 'no retries yet'));
+    }
     const chart = state.ui.querySelector('[data-chart]');
     if (chart) {
       const total = state.quests.length;
@@ -204,7 +217,9 @@
       if (!state.running) return;
       const tries = (state.retries.get(quest.id) || 0) + 1;
       if (tries > 2) { state.seen.delete(quest.id); state.selected.delete(quest.id); state.retryUntil.delete(quest.id); state.sig = ''; render(); log('join gave up after 2 retries: ' + task.name, 'err'); return; }
-      state.seen.delete(quest.id); state.retries.set(quest.id, tries); state.retryUntil.set(quest.id, Date.now() + 15000); state.sig = ''; render();
+      state.seen.delete(quest.id); state.retries.set(quest.id, tries); state.retryUntil.set(quest.id, Date.now() + 15000);
+      state.retryLog.unshift({ name: task.name, tries: tries, at: Date.now() }); state.retryLog = state.retryLog.slice(0, 5);
+      state.sig = ''; render();
       log('join will be retried in 15s: ' + task.name, 'err');
       ownedTimeout(() => { state.retryUntil.delete(quest.id); if (!state.running || paused.has(quest.id) || !state.selected.has(quest.id)) { state.sig = ''; render(); return; } joinOrRetry(quest, task); }, 15000);
     }).catch(() => { state.seen.delete(quest.id); state.selected.delete(quest.id); state.retryUntil.delete(quest.id); });

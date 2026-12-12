@@ -68,6 +68,11 @@ retryView.api.render();
 assert.match(retryView.document.querySelector('[data-queue]').textContent, /retry 2 in 1[0-2]s/);
 retryView.api.togglePause('watch');
 assert.match(retryView.document.querySelector('[data-queue]').textContent, /PAUSED/);
+retryView.api.state.retryLog = [{ name: 'One quest', tries: 2, at: Date.now() }];
+retryView.api.render();
+assert.match(retryView.document.querySelector('[data-retry-history]').textContent, /Retry history/);
+assert.match(retryView.document.querySelector('[data-retry-history]').textContent, /One quest/);
+assert.match(retryView.document.querySelector('[data-retry-history]').textContent, /attempt 2/);
 retryView.api.togglePause('watch');
 assert.doesNotMatch(retryView.document.querySelector('[data-queue]').textContent, /PAUSED/);
 const partial = loadPanel(oneQuest({
