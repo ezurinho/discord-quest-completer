@@ -1,3 +1,7 @@
+## 4.3.73 - 2026-12-12
+
+- Correct the chart row in the panel map and test every map row.
+
 ## 4.3.72 - 2026-12-12
 
 - Add the panel map from the real module and artifact lines.
