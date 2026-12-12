@@ -1,3 +1,7 @@
+## 4.3.65 - 2026-12-12
+
+- The quest chart now shows a seven-day summary: total completed, best day and seven bars for the last seven local days. Repeated quests count once.
+
 ## 4.3.64 - 2026-12-12
 
 - The quest chart shows how many quests completed today and names the three-quest teen cap from the Discord FAQ. A local-day test covers midnight, duplicates and bad dates.
