@@ -29,8 +29,8 @@ function grab(name) {
   throw new Error('unbalanced ' + name);
 }
 
-function run(quests, selected, pausedIds = []) {
-  const context = {
+function contextFor(quests, selected, pausedIds = []) {
+  return {
     SPEED: 1,
     state: { quests, selected: new Set(selected) },
     paused: new Set(pausedIds),
@@ -38,9 +38,19 @@ function run(quests, selected, pausedIds = []) {
     questValue: (quest) => Number(quest.value) || 0,
     isSupported: (task) => task.supported !== false,
   };
+}
+
+function run(quests, selected, pausedIds = []) {
   return vm.runInNewContext(
-    grab('etaText') + '\n' + grab('totalEtaText') + '\n;totalEtaText();',
-    context,
+    grab('etaText') + '\n' + grab('totalLeftSeconds') + '\n' + grab('totalEtaText') + '\n;totalEtaText();',
+    contextFor(quests, selected, pausedIds),
+  );
+}
+
+function runClock(quests, selected, now) {
+  return vm.runInNewContext(
+    grab('totalLeftSeconds') + '\n' + grab('finishClockText') + '\n;finishClockText(' + now + ');',
+    contextFor(quests, selected),
   );
 }
 
@@ -98,4 +108,11 @@ assert.equal(
   'a bad target does not hide the other quests',
 );
 
-console.log('total-eta: 8/8 checks passed');
+assert.equal(
+  runClock([quest('a', 100, 300), quest('b', 50, 170)], ['a', 'b'],
+    new Date(2026, 0, 1, 12, 0, 0).getTime()),
+  ' · done by 12:05',
+  'the finish clock uses the same seconds as the total',
+);
+
+console.log('total-eta: 9/9 checks passed');

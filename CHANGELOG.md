@@ -1,3 +1,7 @@
+## 4.3.68 - 2026-12-12
+
+- feat: show the clock time when the selected quests should finish
+
 ## 4.3.67 - 2026-12-12
 
 - The quest chart shows completed quests per week for the last four weeks. The bars use current quest completions and saved journal claims, count each quest once and leave an empty week at zero. The panel also documents how to publish as `ezurinho` instead of the GitHub Actions bot.

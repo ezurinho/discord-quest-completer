@@ -2,7 +2,7 @@
 
 Discord Quest Completer is a console script for the Discord desktop app, for people who want supported Quests finished without leaving the client open by hand.
 
-Release [4.3.67](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.67) (2026-12-12) carries `discord-quest-completer.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`. The quest queue shows the total time left for the selected quests, the number completed today, a seven-day summary, the current streak of days with a completed quest and a four-week chart. Discord limits accounts aged 13 to 17 to three quests per day. The script is one file, with no browser extension and no install. The launcher is optional and unsigned, so SmartScreen may warn.
+Release [4.3.68](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.68) (2026-12-12) carries `discord-quest-completer.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`. The quest queue shows the total time left for the selected quests, the clock time when they should finish, the number completed today, a seven-day summary, the current streak of days with a completed quest and a four-week chart. Discord limits accounts aged 13 to 17 to three quests per day. The script is one file, with no browser extension and no install. The launcher is optional and unsigned, so SmartScreen may warn.
 
 At start, the launcher asks GitHub for a newer launcher. It downloads the new exe beside the current one, checks its sha256 against the digest in the release API, starts the new file and removes the old one. A failed check leaves the current launcher running. The full exe download is the only path, so there is no delta to fall back from.
 
