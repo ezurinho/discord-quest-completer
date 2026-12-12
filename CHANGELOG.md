@@ -1,3 +1,7 @@
+## 4.3.72 - 2026-12-12
+
+- Add the panel map from the real module and artifact lines.
+
 ## 4.3.71 - 2026-12-12
 
 - Show the top weekday in the seven-day summary.

@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.71 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
- * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
+/* Discord Quest Completer 4.3.72 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+ * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer · docs/PANEL-MAP.md
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.71';
+  const VERSION = '4.3.72';
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
   const VIDEO_SLACK_S = 3;
