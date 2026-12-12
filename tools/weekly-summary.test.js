@@ -39,7 +39,7 @@ function run(quests) {
 const same = (actual, expected) => assert.equal(JSON.stringify(actual), JSON.stringify(expected));
 const empty = run([]);
 same(empty.counts, [0, 0, 0, 0, 0, 0, 0]);
-assert.equal(empty.text, 'Last 7 days: 0 completed · best 0 in a day · streak 0 days');
+assert.equal(empty.text, 'Last 7 days: 0 completed · best 0 in a day · streak 0 days · avg 0/day');
 assert.equal(empty.streak, 0);
 
 const week = run([
@@ -51,13 +51,16 @@ const week = run([
 ]);
 same(week.counts, [1, 1, 0, 0, 0, 0, 2]);
 assert.equal(week.streak, 1, 'today breaks the run after a gap');
-assert.equal(week.text, 'Last 7 days: 4 completed · best 2 in a day · streak 1 day');
+assert.equal(week.text, 'Last 7 days: 4 completed · best 2 in a day · streak 1 day · avg 1/day');
+
+const active = run([quest('a', at(6)), quest('b', at(6)), quest('c', at(12))]);
+assert.equal(active.text, 'Last 7 days: 3 completed · best 2 in a day · streak 1 day · avg 2/day');
 
 const dup = run([quest('a', at(12)), quest('a', at(12))]);
 same(dup.counts, [0, 0, 0, 0, 0, 0, 1]);
 
 const bad = run([quest('a', 'not a date'), { id: 'b' }]);
-assert.equal(bad.text, 'Last 7 days: 0 completed · best 0 in a day · streak 0 days');
+assert.equal(bad.text, 'Last 7 days: 0 completed · best 0 in a day · streak 0 days · avg 0/day');
 
 const old = run([quest('a', at(5))]);
 same(old.counts, [0, 0, 0, 0, 0, 0, 0]);

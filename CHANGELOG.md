@@ -1,3 +1,8 @@
+## 4.3.69 - 2026-12-12
+
+- The seven-day summary adds the average completed quests per active day.
+- Split quest cards and lane work into focused source fragments.
+
 ## 4.3.68 - 2026-12-12
 
 - feat: show the clock time when the selected quests should finish

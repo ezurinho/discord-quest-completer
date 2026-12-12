@@ -36,7 +36,7 @@ assert.deepEqual(
 );
 assert.match(document.querySelector('[data-count]').textContent, /^1 \/ 5 claimed/);
 assert.match(document.querySelector('[data-daily]').textContent, /Daily 1 completed · teen cap 3/);
-assert.match(document.querySelector('[data-week]').textContent, /Last 7 days: 1 completed · best 1 in a day · streak 1 day/);
+assert.match(document.querySelector('[data-week]').textContent, /Last 7 days: 1 completed · best 1 in a day · streak 1 day · avg 1\/day/);
 assert.match(document.querySelector('[data-week]').getAttribute('aria-label'), /consecutive days with at least one completed quest/);
 assert.equal(document.querySelectorAll('[data-week-bars] i').length, 7);
 assert.equal(document.querySelectorAll('[data-month-bars] .dqc-month-col').length, 4);
