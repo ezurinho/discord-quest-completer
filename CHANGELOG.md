@@ -1,3 +1,7 @@
+## 4.3.63 - 2026-12-12
+
+- A quest with a bad target no longer hides the total time left for the other selected quests. The total test now covers that case.
+
 ## 4.3.62 - 2026-12-12
 
 - The quest queue header shows the total time left for the selected quests. Paused, finished, unselected and manual quests are not counted. A test checks each case.

@@ -92,4 +92,10 @@ assert.equal(
   'a finished quest has no time left',
 );
 
-console.log('total-eta: 7/7 checks passed');
+assert.equal(
+  run([quest('bad', 1, 'NaN'), quest('a', 10, 70)], ['bad', 'a']),
+  '· ~1 min total',
+  'a bad target does not hide the other quests',
+);
+
+console.log('total-eta: 8/8 checks passed');
