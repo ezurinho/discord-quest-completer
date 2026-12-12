@@ -1,3 +1,7 @@
+## 4.3.74 - 2026-12-12
+
+- Show when the teen daily quest cap resets. The timer starts at the third completion and lasts 24 hours.
+
 ## 4.3.73 - 2026-12-12
 
 - Correct the chart row in the panel map and test every map row.

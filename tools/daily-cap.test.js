@@ -27,7 +27,7 @@ const yesterday = new Date(2026, 11, 11, 23, 59, 0).toISOString();
 
 function run(quests) {
   return vm.runInNewContext(
-    grab('dailyQuestCount') + '\n' + grab('dailyCapText') + '\n;({ count: dailyQuestCount(quests, now), text: dailyCapText(quests, now) });',
+    grab('dailyQuestCount') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText') + '\n;({ count: dailyQuestCount(quests, now), text: dailyCapText(quests, now), reset: dailyCapResetAt(quests, now) });',
     { quests, now },
   );
 }
@@ -50,6 +50,21 @@ assert.equal(dup.count, 1, 'one quest counts once');
 const three = run([quest('a', today), quest('b', today), quest('c', today)]);
 assert.equal(three.count, 3);
 assert.match(three.text, /cap reached/);
+assert.match(three.text, /resets in 21h 30m/);
+assert.equal(three.reset, new Date(2026, 11, 13, 9, 30, 0).getTime());
+
+const staggered = [
+  quest('a', new Date(2026, 11, 12, 10, 0, 0).toISOString()),
+  quest('b', new Date(2026, 11, 12, 11, 0, 0).toISOString()),
+  quest('c', new Date(2026, 11, 12, 12, 0, 0).toISOString()),
+];
+const later = vm.runInNewContext(
+  grab('dailyQuestCount') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText')
+    + '\n;({ text: dailyCapText(quests, laterNow), reset: dailyCapResetAt(quests, laterNow) });',
+  { quests: staggered, laterNow: new Date(2026, 11, 12, 13, 0, 0).getTime() },
+);
+assert.equal(later.reset, new Date(2026, 11, 13, 12, 0, 0).getTime());
+assert.match(later.text, /resets in 23h 0m/);
 
 const bad = run([quest('a', 'not a date'), { id: 'b' }]);
 assert.equal(bad.count, 0, 'missing or bad dates are ignored');
