@@ -7,6 +7,7 @@
     return '· ~' + Math.ceil(seconds / 60) + ' min left';
   }
   function totalEtaText() { const left = state.quests.reduce((sum, quest) => { const task = taskOf(quest), target = Number(task && task.target); return sum + (task && Number.isFinite(target) && state.selected.has(quest.id) && !(quest.userStatus && quest.userStatus.completedAt) && !paused.has(quest.id) && isSupported(task, quest) ? Math.max(0, target - questValue(quest, task.key)) : 0); }, 0); return left ? etaText(0, left).replace(' left', ' total') : ''; }
+  function dailyQuestCount(quests, now = Date.now()) { const start = new Date(now); start.setHours(0, 0, 0, 0); const end = new Date(start); end.setDate(end.getDate() + 1); const ids = new Set(); for (const quest of quests || []) { const at = Date.parse(quest && quest.userStatus && quest.userStatus.completedAt); if (Number.isFinite(at) && at >= start.getTime() && at < end.getTime()) ids.add(quest.id); } return ids.size; } function dailyCapText(quests, now = Date.now()) { const done = dailyQuestCount(quests, now); return 'Daily ' + done + ' completed · teen cap 3' + (done >= 3 ? ' · cap reached' : ''); }
   // Streams need a real Go Live plus someone else in the channel, and achievements are validated by the game or the activity backend. Offering them a checkbox would promise work the client cannot do.
   function isSupported(task, quest) {
     if (!task) return false;
@@ -139,7 +140,7 @@
         if (label) label.textContent = names[key] + ' ' + counts[key];
       }
       const totalBox = chart.querySelector('[data-chart-total]');
-      if (totalBox) totalBox.textContent = claimed + ' / ' + total + ' claimed';
+      if (totalBox) totalBox.textContent = claimed + ' / ' + total + ' claimed'; const dailyBox = chart.querySelector('[data-daily]'); if (dailyBox) { const daily = dailyQuestCount(state.quests); dailyBox.textContent = dailyCapText(state.quests); dailyBox.setAttribute('aria-label', daily + ' quest' + (daily === 1 ? '' : 's') + ' completed today. Discord limits accounts aged 13 to 17 to three quests per day.'); }
       const bar = chart.querySelector('[data-chart-bar]');
       if (bar) bar.setAttribute('aria-label', 'Claimed ' + claimed + ', ready ' + ready + ', running ' + running + ', waiting ' + waiting + ' of ' + total + ' quests');
       chart.setAttribute('aria-label', 'Quest status: ' + claimed + ' claimed, ' + ready + ' ready, ' + running + ' running, ' + waiting + ' waiting');

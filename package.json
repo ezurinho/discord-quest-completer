@@ -1,12 +1,12 @@
 {
   "name": "discord-quest-completer",
-  "version": "4.3.63",
+  "version": "4.3.64",
   "private": true,
   "description": "Paste-in-the-console script that completes Discord Quests from the desktop app",
   "scripts": {
     "build": "node tools/build.js",
     "build:check": "node tools/build.js --check",
-    "check": "node tools/check-english.js && node tools/english-comments.test.js && node tools/readme.test.js && node tools/check.js && node tools/authors.test.js && node tools/build.test.js && node tools/journal.test.js && node tools/cooldown.test.js && node tools/total-eta.test.js && node tools/game-limit.test.js && node tools/panel-shot.test.js && node tools/panel-remount.test.js && node tools/panel-channel.test.js && node tools/smoke.js --proto && node tools/smoke.js --name && node tools/smoke.js --resume && node tools/smoke.js --proto --suspended && node tools/smoke.js --retry && node tools/smoke.js --cooldown-reload && node tools/smoke.js --ratelimit && node tools/smoke.js --ratelimit-long && node tools/smoke.js --ratelimit-long-body && node tools/smoke.js --hang && node tools/smoke.js --stop && node tools/smoke.js --inflight && node tools/smoke.js --late-voice && node tools/smoke.js --corrupt-pos && node tools/panel-style.test.js && node tools/pct.test.js && node tools/contract.test.js && node tools/panel-layout.test.js",
+    "check": "node tools/check-english.js && node tools/english-comments.test.js && node tools/readme.test.js && node tools/check.js && node tools/authors.test.js && node tools/build.test.js && node tools/journal.test.js && node tools/cooldown.test.js && node tools/total-eta.test.js && node tools/daily-cap.test.js && node tools/game-limit.test.js && node tools/panel-shot.test.js && node tools/panel-remount.test.js && node tools/panel-channel.test.js && node tools/smoke.js --proto && node tools/smoke.js --name && node tools/smoke.js --resume && node tools/smoke.js --proto --suspended && node tools/smoke.js --retry && node tools/smoke.js --cooldown-reload && node tools/smoke.js --ratelimit && node tools/smoke.js --ratelimit-long && node tools/smoke.js --ratelimit-long-body && node tools/smoke.js --hang && node tools/smoke.js --stop && node tools/smoke.js --inflight && node tools/smoke.js --late-voice && node tools/smoke.js --corrupt-pos && node tools/panel-style.test.js && node tools/pct.test.js && node tools/contract.test.js && node tools/panel-layout.test.js",
     "test:real": "node tools/check-real-payload.js",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-exclude=\"tools/*.test.js\" --test-coverage-lines=97 --test-coverage-branches=76 --test-coverage-functions=97 tools/*.test.js",
     "test:panel": "node tools/panel-shot.js"

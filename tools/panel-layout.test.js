@@ -35,6 +35,7 @@ assert.deepEqual(
   ['CLAIM', 'DONE', 'NEEDS VOICE', 'QUEUE', 'RUNNING'],
 );
 assert.match(document.querySelector('[data-count]').textContent, /^1 \/ 5 claimed/);
+assert.match(document.querySelector('[data-daily]').textContent, /Daily 1 completed · teen cap 3/);
 assert.equal(document.querySelectorAll('#dqc-queue').length, 1);
 assert.match(document.querySelector('[data-queue]').textContent, /Quest queue/);
 assert.match(document.querySelector('[data-queue]').textContent, /RUNNING/);

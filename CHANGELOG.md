@@ -1,3 +1,7 @@
+## 4.3.64 - 2026-12-12
+
+- The quest chart shows how many quests completed today and names the three-quest teen cap from the Discord FAQ. A local-day test covers midnight, duplicates and bad dates.
+
 ## 4.3.63 - 2026-12-12
 
 - A quest with a bad target no longer hides the total time left for the other selected quests. The total test now covers that case.
