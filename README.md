@@ -60,3 +60,5 @@ The check reads the captured file with the same `allQuests` function the console
 - It does not guarantee that a quest endpoint will keep working; Discord can change it.
 
 Automating quests can break Discord's terms. Use an account you are willing to lose.
+
+Releases before round 47 were published by GitHub Actions. From round 47, ezurinho publishes each release.
