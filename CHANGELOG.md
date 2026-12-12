@@ -1,3 +1,7 @@
+## 4.3.66 - 2026-12-12
+
+- The seven-day summary now shows the current streak of days with at least one completed quest. A day still in progress does not break the run, and a gap stops it.
+
 ## 4.3.65 - 2026-12-12
 
 - The quest chart now shows a seven-day summary: total completed, best day and seven bars for the last seven local days. Repeated quests count once.
