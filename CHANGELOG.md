@@ -1,3 +1,7 @@
+## 4.3.67 - 2026-12-12
+
+- The quest chart shows completed quests per week for the last four weeks. The bars use current quest completions and saved journal claims, count each quest once and leave an empty week at zero. The panel also documents how to publish as `ezurinho` instead of the GitHub Actions bot.
+
 ## 4.3.66 - 2026-12-12
 
 - The seven-day summary now shows the current streak of days with at least one completed quest. A day still in progress does not break the run, and a gap stops it.
