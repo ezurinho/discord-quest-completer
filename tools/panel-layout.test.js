@@ -70,16 +70,15 @@ retryView.api.togglePause('watch');
 assert.match(retryView.document.querySelector('[data-queue]').textContent, /PAUSED/);
 retryView.api.state.retryLog = [{ name: 'One quest', tries: 2, at: Date.now() }];
 retryView.api.render();
-assert.match(retryView.document.querySelector('[data-retry-history]').textContent, /Retry history/);
-assert.match(retryView.document.querySelector('[data-retry-history]').textContent, /One quest/);
-assert.match(retryView.document.querySelector('[data-retry-history]').textContent, /attempt 2/);
+assert.match(retryView.document.querySelector('[data-retry-note]').textContent, /Retry history/);
+assert.match(retryView.document.querySelector('[data-retry-note]').textContent, /One quest x2/);
 retryView.api.togglePause('watch');
 assert.doesNotMatch(retryView.document.querySelector('[data-queue]').textContent, /PAUSED/);
 const partial = loadPanel(oneQuest({
   enrolledAt: new Date().toISOString(),
   progress: { WATCH_VIDEO: { value: 12.5 } },
 }));
-assert.match(partial.document.querySelector('.dqc-meta').textContent,
+assert.match(partial.document.querySelector('.dqc-card .dqc-meta').textContent,
   /^13 \/ 60 s \u00b7 21%/);
 // 99.5% is not complete: the card must not show 100% and hide the time left.
 const almost = loadPanel(oneQuest({
