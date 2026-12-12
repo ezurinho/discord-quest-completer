@@ -14,6 +14,7 @@ const fragments = [
   '20-client.js',
   '30-panel.js',
   '40-work.js',
+  '45-work-lanes.js',
   '50-lanes.js'
 ];
 
