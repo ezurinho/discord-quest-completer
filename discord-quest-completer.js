@@ -1,10 +1,10 @@
-/* Discord Quest Completer 4.3.58 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.59 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';  const NAME = 'Quest Completer';
-  const VERSION = '4.3.58';
+  const VERSION = '4.3.59';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -18,7 +18,7 @@
   if (typeof window.__dqcStop === 'function') {
     try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ }
   }
-  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), chosen: false, park: null };
+  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), retryUntil: new Map(), chosen: false, park: null };
   // Saved ids are scoped to the account and capped; a new account inherits none.
   const SAVED_LIMIT = 200;
   function loadIds(key) {
@@ -569,10 +569,8 @@
   // 5 s of video per 900 ms: the only honest ETA is that ratio, not a guess.
   const SPEED = 1;
   function etaText(value, target) {
-    const left = Math.max(0, target - value);
-    if (!left) return '';
-    const seconds = Math.ceil(left / SPEED);
-    if (seconds < 60) return '· ~' + seconds + 's left';
+    const left = Math.max(0, target - value); if (!left) return '';
+    const seconds = Math.ceil(left / SPEED); if (seconds < 60) return '· ~' + seconds + 's left';
     return '· ~' + Math.ceil(seconds / 60) + ' min left';
   }
   // Streams need a real Go Live plus someone else in the channel, and achievements are validated by the game or the activity backend. Offering them a checkbox would promise work the client cannot do.
@@ -588,13 +586,11 @@
   // Active first by progress, then the ones this script cannot drive, then the finished.
   function orderKey(quest) {
     if (quest.userStatus && quest.userStatus.completedAt) return 3;
-    const task = taskOf(quest);
-    if (!task || blocked.has(quest.id) || !isSupported(task, quest)) return 2;
+    const task = taskOf(quest); if (!task || blocked.has(quest.id) || !isSupported(task, quest)) return 2;
     return 1;
   }
   function pctOf(quest) {
-    const task = taskOf(quest);
-    const target = Number(task && task.target);
+    const task = taskOf(quest); const target = Number(task && task.target);
     if (!Number.isFinite(target) || target <= 0) return 0;
     return Math.min(100, Math.max(0, (questValue(quest, task.key) / target) * 100));
   }
@@ -677,8 +673,10 @@
       row.textContent = '';
       rows.forEach((quest) => {
         const task = taskOf(quest), pill = pillState(quest, task), retries = state.retries.get(quest.id) || 0;
+        const left = Math.max(0, Math.ceil(((state.retryUntil.get(quest.id) || 0) - Date.now()) / 1000));
         const item = document.createElement('div'); item.className = 'dqc-queue-item'; item.dataset.state = pill.label;
-        item.innerHTML = '<strong>' + esc(task ? task.name : quest.id) + '</strong><em>' + pill.label + (retries ? ' · retry ' + retries : '') + '</em>';
+        item.innerHTML = '<strong>' + esc(task ? task.name : quest.id) + '</strong><em>' + pill.label
+          + (retries ? ' · retry ' + retries + (left ? ' in ' + left + 's' : '') : '') + '</em>';
         row.appendChild(item);
       });
       if (!rows.length) { const empty = document.createElement('div'); empty.className = 'dqc-queue-item'; empty.innerHTML = '<strong>No active quest</strong><em>WAITING</em>'; row.appendChild(empty); }
@@ -769,14 +767,14 @@
   function joinOrRetry(quest, task) {
     log('not joined: ' + task.name + ' · asking to join', 'err');
     enroll(quest).then((joinedNow) => {
-      if (joinedNow || !state.running) return;
-      state.seen.delete(quest.id);
-      state.selected.delete(quest.id);
-      log('join will be retried: ' + task.name, 'err');
-    }).catch(() => {
-      state.seen.delete(quest.id);
-      state.selected.delete(quest.id);
-    });
+      if (joinedNow) { state.retryUntil.delete(quest.id); state.retries.delete(quest.id); state.sig = ''; render(); return; }
+      if (!state.running) return;
+      const tries = (state.retries.get(quest.id) || 0) + 1;
+      if (tries > 2) { state.seen.delete(quest.id); state.selected.delete(quest.id); state.retryUntil.delete(quest.id); state.sig = ''; render(); log('join gave up after 2 retries: ' + task.name, 'err'); return; }
+      state.seen.delete(quest.id); state.retries.set(quest.id, tries); state.retryUntil.set(quest.id, Date.now() + 15000); state.sig = ''; render();
+      log('join will be retried in 15s: ' + task.name, 'err');
+      ownedTimeout(() => { state.retryUntil.delete(quest.id); if (!state.running || paused.has(quest.id) || !state.selected.has(quest.id)) { state.sig = ''; render(); return; } joinOrRetry(quest, task); }, 15000);
+    }).catch(() => { state.seen.delete(quest.id); state.selected.delete(quest.id); state.retryUntil.delete(quest.id); });
   }
   async function videoTick(quest, task) {
     if (coolDownLeft() || blocked.has(quest.id)) return; // a window left is a parked lane
@@ -1111,6 +1109,8 @@
     if (paused.has(id)) {
       paused.delete(id); log('resumed ' + name, 'ok');
       if (state.mods) beatIfDriven(state.mods, quest);
+      const task = taskOf(quest);
+      if (state.running && task && !(quest.userStatus && quest.userStatus.enrolledAt)) joinOrRetry(quest, task);
     } else {
       paused.add(id);
       log('paused ' + name + ' · the rest keeps running');
@@ -1360,6 +1360,6 @@
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
   // The timer test drives the real heartbeat, not a copy of it.
-  if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
+  if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, togglePause, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
   window.addEventListener('beforeunload', stop);
 })();

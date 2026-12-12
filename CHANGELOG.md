@@ -1,3 +1,7 @@
+## 4.3.59 - 2026-12-11
+
+- Show the per-quest retry countdown in the queue and keep the paused state visible. A join that fails now retries after 15 seconds and gives up after two tries. A test checks the countdown and the pause toggle.
+
 # Changelog
 
 ## 4.3.58 - 2026-12-11

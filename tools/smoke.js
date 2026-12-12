@@ -815,9 +815,8 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     await new Promise((r) => setTimeout(r, 500));
   }
   if (loggedNow().indexOf('join will be retried') < 0) failures.push('a transient enroll failure was not scheduled for retry');
-  if (window.__dqc.selected().indexOf('q-retry') >= 0) failures.push('a quest with a failed join stayed selected');
-  if (window.__dqc && window.__dqc.pulse) window.__dqc.pulse();
-  for (let i = 0; i < 10 && calls.filter((c) => String(c.url || '').indexOf('/quests/q-retry/enroll') >= 0).length < 2; i += 1) {
+  if (window.__dqc.selected().indexOf('q-retry') < 0) failures.push('a quest with a failed join was not kept for retry');
+  for (let i = 0; i < 40 && calls.filter((c) => String(c.url || '').indexOf('/quests/q-retry/enroll') >= 0).length < 2; i += 1) {
     await new Promise((r) => setTimeout(r, 500));
   }
   if (calls.filter((c) => String(c.url || '').indexOf('/quests/q-retry/enroll') >= 0).length < 2) failures.push('a transient enroll failure was not retried');

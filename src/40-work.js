@@ -2,10 +2,8 @@
   // 5 s of video per 900 ms: the only honest ETA is that ratio, not a guess.
   const SPEED = 1;
   function etaText(value, target) {
-    const left = Math.max(0, target - value);
-    if (!left) return '';
-    const seconds = Math.ceil(left / SPEED);
-    if (seconds < 60) return '· ~' + seconds + 's left';
+    const left = Math.max(0, target - value); if (!left) return '';
+    const seconds = Math.ceil(left / SPEED); if (seconds < 60) return '· ~' + seconds + 's left';
     return '· ~' + Math.ceil(seconds / 60) + ' min left';
   }
   // Streams need a real Go Live plus someone else in the channel, and achievements are validated by the game or the activity backend. Offering them a checkbox would promise work the client cannot do.
@@ -21,13 +19,11 @@
   // Active first by progress, then the ones this script cannot drive, then the finished.
   function orderKey(quest) {
     if (quest.userStatus && quest.userStatus.completedAt) return 3;
-    const task = taskOf(quest);
-    if (!task || blocked.has(quest.id) || !isSupported(task, quest)) return 2;
+    const task = taskOf(quest); if (!task || blocked.has(quest.id) || !isSupported(task, quest)) return 2;
     return 1;
   }
   function pctOf(quest) {
-    const task = taskOf(quest);
-    const target = Number(task && task.target);
+    const task = taskOf(quest); const target = Number(task && task.target);
     if (!Number.isFinite(target) || target <= 0) return 0;
     return Math.min(100, Math.max(0, (questValue(quest, task.key) / target) * 100));
   }
@@ -110,8 +106,10 @@
       row.textContent = '';
       rows.forEach((quest) => {
         const task = taskOf(quest), pill = pillState(quest, task), retries = state.retries.get(quest.id) || 0;
+        const left = Math.max(0, Math.ceil(((state.retryUntil.get(quest.id) || 0) - Date.now()) / 1000));
         const item = document.createElement('div'); item.className = 'dqc-queue-item'; item.dataset.state = pill.label;
-        item.innerHTML = '<strong>' + esc(task ? task.name : quest.id) + '</strong><em>' + pill.label + (retries ? ' · retry ' + retries : '') + '</em>';
+        item.innerHTML = '<strong>' + esc(task ? task.name : quest.id) + '</strong><em>' + pill.label
+          + (retries ? ' · retry ' + retries + (left ? ' in ' + left + 's' : '') : '') + '</em>';
         row.appendChild(item);
       });
       if (!rows.length) { const empty = document.createElement('div'); empty.className = 'dqc-queue-item'; empty.innerHTML = '<strong>No active quest</strong><em>WAITING</em>'; row.appendChild(empty); }
@@ -202,14 +200,14 @@
   function joinOrRetry(quest, task) {
     log('not joined: ' + task.name + ' · asking to join', 'err');
     enroll(quest).then((joinedNow) => {
-      if (joinedNow || !state.running) return;
-      state.seen.delete(quest.id);
-      state.selected.delete(quest.id);
-      log('join will be retried: ' + task.name, 'err');
-    }).catch(() => {
-      state.seen.delete(quest.id);
-      state.selected.delete(quest.id);
-    });
+      if (joinedNow) { state.retryUntil.delete(quest.id); state.retries.delete(quest.id); state.sig = ''; render(); return; }
+      if (!state.running) return;
+      const tries = (state.retries.get(quest.id) || 0) + 1;
+      if (tries > 2) { state.seen.delete(quest.id); state.selected.delete(quest.id); state.retryUntil.delete(quest.id); state.sig = ''; render(); log('join gave up after 2 retries: ' + task.name, 'err'); return; }
+      state.seen.delete(quest.id); state.retries.set(quest.id, tries); state.retryUntil.set(quest.id, Date.now() + 15000); state.sig = ''; render();
+      log('join will be retried in 15s: ' + task.name, 'err');
+      ownedTimeout(() => { state.retryUntil.delete(quest.id); if (!state.running || paused.has(quest.id) || !state.selected.has(quest.id)) { state.sig = ''; render(); return; } joinOrRetry(quest, task); }, 15000);
+    }).catch(() => { state.seen.delete(quest.id); state.selected.delete(quest.id); state.retryUntil.delete(quest.id); });
   }
   async function videoTick(quest, task) {
     if (coolDownLeft() || blocked.has(quest.id)) return; // a window left is a parked lane

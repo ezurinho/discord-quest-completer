@@ -42,6 +42,8 @@
     if (paused.has(id)) {
       paused.delete(id); log('resumed ' + name, 'ok');
       if (state.mods) beatIfDriven(state.mods, quest);
+      const task = taskOf(quest);
+      if (state.running && task && !(quest.userStatus && quest.userStatus.enrolledAt)) joinOrRetry(quest, task);
     } else {
       paused.add(id);
       log('paused ' + name + ' · the rest keeps running');
@@ -291,6 +293,6 @@
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
   // The timer test drives the real heartbeat, not a copy of it.
-  if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
+  if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, togglePause, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
   window.addEventListener('beforeunload', stop);
 })();

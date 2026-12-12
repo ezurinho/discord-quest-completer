@@ -63,8 +63,13 @@ assert.equal(claimed.document.querySelector('[data-count]').textContent,
 const retryView = loadPanel();
 retryView.api.state.selected.add('claim');
 retryView.api.state.retries.set('claim', 2);
+retryView.api.state.retryUntil.set('claim', Date.now() + 12000);
 retryView.api.render();
-assert.match(retryView.document.querySelector('[data-queue]').textContent, /retry 2/);
+assert.match(retryView.document.querySelector('[data-queue]').textContent, /retry 2 in 1[0-2]s/);
+retryView.api.togglePause('watch');
+assert.match(retryView.document.querySelector('[data-queue]').textContent, /PAUSED/);
+retryView.api.togglePause('watch');
+assert.doesNotMatch(retryView.document.querySelector('[data-queue]').textContent, /PAUSED/);
 const partial = loadPanel(oneQuest({
   enrolledAt: new Date().toISOString(),
   progress: { WATCH_VIDEO: { value: 12.5 } },
