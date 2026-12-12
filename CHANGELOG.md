@@ -1,3 +1,8 @@
+## 4.3.70 - 2026-12-12
+
+- The paste build drops full-line comments. The artifact is 1,264 lines.
+- The paste limit is now 1,300 lines.
+
 ## 4.3.69 - 2026-12-12
 
 - The seven-day summary adds the average completed quests per active day.

@@ -1,25 +1,21 @@
-/* Discord Quest Completer 4.3.69 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.70 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
-  'use strict';  const NAME = 'Quest Completer';
-  const VERSION = '4.3.69';
-  // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
+  'use strict';
+  const NAME = 'Quest Completer';
+  const VERSION = '4.3.70';
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
-  // Progress may never outrun the clock. A store that lags a climbing `sent` is how a timestamp ends up ahead of the player it claims to be, which is what the endpoint answers with "not accepting progress".
   const VIDEO_SLACK_S = 3;
-  // Pasted twice? The old panel goes, not a second one: two copies would double every progress request and its timers (two video loops, two queues).
   const previous = document.getElementById('dqc-panel');
   if (previous) previous.remove();
-  // The old stylesheet and chip go with the old panel: a second paste must not leave two copies of either.
   for (const old of ['dqc-style', 'dqc-bubble']) { const node = document.getElementById(old); if (node) node.remove(); }
   if (typeof window.__dqcStop === 'function') {
     try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ }
   }
   const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), retryUntil: new Map(), retryLog: [], chosen: false, park: null };
-  // Saved ids are scoped to the account and capped; a new account inherits none.
   const SAVED_LIMIT = 200;
   function loadIds(key) {
     if (!key) return new Set();
@@ -32,7 +28,6 @@
     if (!key) return;
     try { localStorage.setItem(key, JSON.stringify(Array.from(ids).slice(-SAVED_LIMIT))); } catch (err) { /* private mode */ }
   }
-  // One journal per account owns done/failed/skipped and keeps the 200 newest.
   const JOURNAL_KEY = 'dqc-journal';
   const JOURNAL_STATES = ['done', 'skipped', 'failed'];
   const JOURNAL_TTL_MS = 12 * 60 * 60 * 1000;
@@ -44,12 +39,10 @@
     try { raw = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (err) { raw = {}; }
     const saved = journalRecent(Object.keys(raw).map((id) => [id, raw[id]]).filter(([, entry]) => entry && JOURNAL_STATES.indexOf(entry.state) >= 0 && Number(entry.at) > 0));
     saved.forEach(([id, entry]) => state.journal.set(id, { state: entry.state, at: Number(entry.at) }));
-    // The old done/failed lists are imported once and retired.
     let imported = false;
     for (const [base, stateName] of [['dqc-claimed', 'done'], ['dqc-claim-failed', 'failed']]) {
       const legacy = accountKey(base), ids = loadIds(legacy); if (!ids.size) continue;
       imported = true;
-      // An old list must not overwrite a newer journal result.
       ids.forEach((id) => {
         if (!state.journal.has(id)) state.journal.set(id, { state: stateName, at: Date.now() });
       });
@@ -80,7 +73,6 @@
     const parts = JOURNAL_STATES.filter((name) => counts[name]).map((name) => counts[name] + ' ' + name);
     return parts.length ? 'saved journal: ' + parts.join(', ') : '';
   }
-  // Resolve the account before Start too: the checkbox can be used while the panel is only being configured, and that choice still needs an owner.
   function resolveAccount() {
     try {
       const mods = state.mods || modules();
@@ -89,7 +81,6 @@
     } catch (err) { /* no user store */ }
     return state.account;
   }
-  // No stable account id means no key: sharing a bare key is worse than not persisting.
   function accountKey(base) { const account = resolveAccount(); return account ? `${base}:${account}` : null; }
   function syncAccount() {
     const next = resolveAccount(); if (next === state.account) return;
@@ -98,13 +89,11 @@
     blocked.clear();
     hydrateSaved(); coolDownRead();
   }
-  // The boxes must mean something before Start: checked means "drive this one".
   function chooseDefaults() {
     if (state.chosen) return;
     state.chosen = true;
     for (const quest of state.quests) {
       const task = taskOf(quest);
-      // A persisted opt-out is the user's choice, not a first-run default.
       if (isSupported(task, quest) && !state.optedOut.has(quest.id)) {
         state.selected.add(quest.id);
         state.seen.add(quest.id);
@@ -112,10 +101,8 @@
     }
     render();
   }
-  // 404 is permanent; a 429 pauses every video, and its cooldown and strikes are saved per account.
   const blocked = new Set();
   let pauseUntil = 0, limits = 0, enrollClosed = false;
-  // The deadline, its strikes and the key have one owner: callers only ask here.
   function coolDownLeft() { return Math.max(0, pauseUntil - Date.now()); }
   function coolDownStrike() { return limits; } function coolDownLabel(ms) { const left = Math.max(0, Number(ms) || 0); return left ? Math.max(1, Math.ceil(left / 60000)) + ' min left' : ''; }
   function coolDownClock(until) { const d = new Date(until); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
@@ -133,7 +120,6 @@
     pauseUntil = Math.max(pauseUntil, Date.now() + waitMs * (limits > 1 ? Math.min(8, Math.pow(2, limits - 1)) : 1));
     coolDownSave(); return limits;
   }
-  // Discord sends seconds in both the body and the headers; clamp to one hour.
   function retryAfterMs(err) {
     const body = (err && err.body) || {}, headers = (err && err.headers) || {};
     const raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter), header = Number(headers['retry-after'] !== undefined ? headers['retry-after'] : headers['x-ratelimit-reset-after']);
@@ -141,10 +127,8 @@
     const headerMs = Number.isFinite(header) && header > 0 ? header * 1000 : 0;
     return Math.min(Math.max(bodyMs, headerMs) || 5000, 3600000);
   }
-  // A scaled or coarse timer can fire early; the cooldown ends on the clock.
   async function waitCooldown() {
     while (Date.now() < pauseUntil) {
-      // A cancelled sleep returns false. Stop the wait, or it would spin.
       if (!(await sleep(Math.max(16, Math.min(1000, pauseUntil - Date.now()))))) return false;
     }
     return true;
@@ -155,8 +139,6 @@
     if (err.message) return err.message;
     return String(err);
   }
-  // Every timer this paste owns is in this table. Stop and a channel switch
-  // cancel them all, so no callback wakes after the panel is gone.
   const ownedTimers = new Map();
   function own(id, cancel) { ownedTimers.set(id, cancel); return id; }
   function ownedTimeout(fn, ms) {
@@ -171,8 +153,6 @@
     if (!cancel) { clearTimeout(id); clearInterval(id); return; }
     ownedTimers.delete(id); cancel();
   }
-  // A cancelled sleep resolves false at once, so the caller unwinds and sees
-  // `state.running` false. A plain clear would leave the promise waiting.
   function sleep(ms) {
     return new Promise((resolve) => {
       const id = setTimeout(() => { ownedTimers.delete(id); resolve(true); }, ms);
@@ -183,8 +163,7 @@
     const list = Array.from(ownedTimers.values());
     ownedTimers.clear();
     for (const cancel of list) cancel();
-  }  // ---- client internals -------------------------------------------------
-  // The mangled export keys (A, Bo, h, Ay) change between Discord builds, so each module is found by a method that cannot be anything else, and the key is read from the object that actually has it.
+  }
   function allModules() {
     const chunk = window.webpackChunkdiscord_app;
     if (!chunk) return [];
@@ -192,7 +171,6 @@
     chunk.pop();
     return Object.values(req.c || {}).map((mod) => mod && mod.exports);
   }
-  // Minified keys change between builds; the class name survives.
   function byDisplayName(exports, name) {
     if (!exports) return null;
     return Object.keys(exports).map((key) => exports[key]).find((value) => {
@@ -203,7 +181,6 @@
     if (!exports) return null;
     for (const key of keys) {
       const value = exports[key];
-      // A normal property lookup walks the prototype chain, so this covers both class instances and plain objects that carry the method directly.
       if (value && typeof value[protoMethod] === 'function') return value;
     }
     return null;
@@ -212,7 +189,6 @@
     const all = allModules();
     const find = (predicate) => all.find((e) => { try { return predicate(e); } catch (err) { return false; } }) || null;
     const stream = find((e) => pick(e, ['A', 'Z'], 'getStreamerActiveStreamMetadata'));
-    // Either signal is enough: a prototype method, or the class name when the method was renamed along with the export key.
     const quests = find((e) => pick(e, ['A', 'Z'], 'getQuest') || byDisplayName(e, 'QuestStore'));
     const dispatcher = find((e) => pick(e, ['h', 'Z'], 'flushWaitQueue'));
     const games = find((e) => (e && e.Ay && typeof e.Ay.getRunningGames === 'function') || (e && e.ZP && typeof e.ZP.getRunningGames === 'function'));
@@ -231,7 +207,6 @@
       guildChanStore: pick(guilds, ['A', 'Z'], 'getAllGuilds')
     };
   }
-  // An expired quest answers 404 on every endpoint, so it never enters the list; a completed quest keeps its place even past its expiry, because the reward is claimable.
   function isExpired(quest) {
     if (quest && quest.userStatus && quest.userStatus.completedAt) return false;
     const config = (quest && quest.config) || {};
@@ -239,21 +214,18 @@
     const at = raw ? new Date(raw).getTime() : 0;
     return Number.isFinite(at) && at > 0 && at < Date.now();
   }
-  // A quest that has not started yet answers 404 on enrol and reads as "cannot join". The client itself refuses to start one, so it is listed as SOON and left alone.
   function startsAt(quest) {
     const config = (quest && quest.config) || {};
     const raw = config.startsAt || config.starts_at || null;
     const at = raw ? new Date(raw).getTime() : 0;
     return Number.isFinite(at) && at > Date.now() ? at : 0;
   }
-  // Orbs are what most of these quests pay, and the sum is the only number worth putting on a card next to the progress.
   function orbsOf(quest) {
     const config = (quest && quest.config) || {};
     const rewards = config.rewards;
     const list = Array.isArray(rewards) ? rewards : (rewards && rewards.rewards) || [];
     return list.reduce((sum, reward) => sum + (Number(reward && (reward.orbQuantity || reward.orb_quantity)) || 0), 0);
   }
-  // Enrolment being blocked stops new quests; access being suspended stops every task type, video included. Reading only the first hammered a suspended account.
   function suspendedUntil(store) {
     if (!store) return null;
     const raw = store.questAccessSuspendedUntil;
@@ -275,7 +247,6 @@
   function taskAt(tasks, key) {
     return tasks instanceof Map ? tasks.get(key) : tasks && tasks[key];
   }
-  // Discord hands the same payload back as a Map on some builds; Object.keys on a Map is empty, which read as "quest without tasks" and skipped every one of them.
   function configOf(quest) {
     const config = (quest && quest.config) || {};
     const current = config.taskConfigV2;
@@ -290,20 +261,15 @@
     const keys = taskKeysOf(tasks);
     if (!keys.length) return null;
     const has = (needle) => keys.find((key) => key.indexOf(needle) >= 0);
-    // Video works reliably, so a quest that offers it is driven as video.
     const video = has('VIDEO') || has('WATCH');
-    // PLAY_ACTIVITY contains PLAY, and matching PLAY first classified every activity quest as a game: it was registered as a process and never sent a heartbeat.
     const activity = keys.find((key) => key.indexOf('ACTIVITY') >= 0 && key.indexOf('ACHIEVEMENT') < 0);
-    // Credited by the game, not by this script; a drivable key still wins.
     const achievement = has('ACHIEVEMENT');
-    // Console keys contain PLAY too, and only a linked console credits them.
     const consoleKey = keys.find((key) => /^PLAY_ON_(XBOX|PLAYSTATION)$/.test(key));
     const play = keys.find((key) => key.startsWith('PLAY') && key !== consoleKey);
     const key = video || activity || play || consoleKey || achievement || has('STREAM') || keys[0];
     const type = video ? 'VIDEO' : activity ? 'ACTIVITY' : play ? 'GAME' : consoleKey ? 'CONSOLE' : achievement ? 'ACHIEVEMENT' : has('STREAM') ? 'STREAM' : 'GAME';
     const messages = (quest.config && quest.config.messages) || {};
     const app = (quest.config && quest.config.application) || {};
-    // July 2026: the application id moved from config.application.id to taskConfigV2.tasks.<KEY>.applications[0].id. Reading only the old path returned undefined and every play quest silently did nothing.
     const task = taskAt(tasks, key) || {};
     const firstApp = (task.applications && task.applications[0]) || {};
     const appId = firstApp.id || app.id || null;
@@ -314,11 +280,9 @@
     const progress = quest.userStatus && quest.userStatus.progress;
     return Number(progress && progress[key] && progress[key].value) || 0;
   }
-  // One request at a time, and a 429 pauses the whole queue: Discord answers with retry_after in ms, and ignoring it turns a warning into a ban.
   const traffic = { queue: [], busy: false, post: null, abort: null };
   async function enqueue(url, body) {
     return new Promise((resolve, reject) => {
-      // The deadline belongs to the attempt, not the queue: waiting on a 429 does not expire the caller.
       traffic.queue.push({ url, body, resolve, reject });
       drain();
     });
@@ -334,11 +298,8 @@
     while (traffic.queue.length) {
       if (!state.running) { traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' })); break; }
       const req = traffic.queue.shift();
-      // A stuck post must not leave the queue waiting for it: the deadline still runs.
       let timer;
       const deadline = new Promise((_, reject) => {
-        // Stop aborts the attempt too: the reply may never come, and a busy
-        // queue would block the next Start.
         traffic.abort = reject;
         timer = ownedTimeout(() => reject({ status: 0, message: 'request timed out' }), 12000);
       });
@@ -366,13 +327,11 @@
           req.reject(err); cancelOwned(timer);
         }
       }
-      // A stopped run does not start another gap timer.
       if (!state.running) break;
-      // Jittered gaps: a fixed 300 ms between calls is a signature of its own.
       await sleep(250 + Math.random() * 250);
     }
     traffic.busy = false;
-  }  // ---- panel ------------------------------------------------------------
+  }
   const CSS = [
     "#dqc-panel{position:fixed;right:20px;top:64px;width:344px;z-index:2147483000;color:#e6e8ee;font:13px/1.5 \"Inter\",system-ui,sans-serif;border-radius:12px;border:1px solid #2e333d;background:#17191f;overflow:hidden;display:flex;flex-direction:column;max-height:calc(100vh - 84px)}#dqc-panel header{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#1e222a;border-bottom:1px solid #2e333d;cursor:grab;user-select:none;min-width:0;flex-wrap:wrap}#dqc-panel header>div:nth-child(2){min-width:0;flex:1 1 auto}#dqc-panel header:active{cursor:grabbing}#dqc-logo{width:28px;height:28px;border-radius:8px;background:#262b35;border:1px solid #343a46;color:#94a7ff;display:grid;place-items:center;flex:0 0 28px}#dqc-title{font-weight:650;font-size:14px;letter-spacing:0;line-height:1.2;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#dqc-ver{font-size:11px;color:#8e96a6;letter-spacing:0;margin-top:2px}#dqc-actions{flex:1 1 100%;margin-left:0;display:flex;justify-content:flex-end;gap:6px}.dqc-btn{border:1px solid #343a46;border-radius:7px;padding:7px 10px;font:600 11px/1 system-ui,sans-serif;letter-spacing:0;cursor:pointer;background:#22262e;color:#d9dde6;transition:background .12s,border-color .12s}",
     ".dqc-btn:hover{background:#2a2f39;border-color:#414858}.dqc-btn:active{background:#1c2027}.dqc-btn:disabled{opacity:.45;cursor:default}#dqc-start{background:#5b74ff;border-color:#5b74ff;color:#fff}#dqc-start:hover{background:#6c83ff;border-color:#6c83ff}#dqc-stop{background:#22262e;color:#d9dde6}#dqc-hide,#dqc-copy,#dqc-diag{background:transparent;border-color:transparent;color:#a7aebe;padding:7px 8px}#dqc-hide:hover,#dqc-copy:hover,#dqc-diag:hover{background:#262b35;border-color:#343a46;color:#e6e8ee}#dqc-chart{padding:12px 14px 10px;background:#191c23;border-bottom:1px solid #2e333d}",
@@ -409,7 +368,6 @@
     while (box.childElementCount > 140) box.removeChild(box.firstChild);
     box.scrollTop = box.scrollHeight;
   }
-  // A per-account journal keeps done/skipped/failed and the latest 200; copying it is what makes the panel useful when something fails.
   function journalRows() {
     return Array.from(state.journal.entries())
       .sort((a, b) => b[1].at - a[1].at)
@@ -426,8 +384,6 @@
     let copied = false;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        // writeText returns a promise: without await it logged "copied"
-        // even when the clipboard refused.
         await navigator.clipboard.writeText(text);
         copied = true;
       }
@@ -503,19 +459,16 @@
       saveIds(accountKey('dqc-opted-out'), state.optedOut);
       if (box.checked && state.mods) { const quest = state.quests.find((q) => q.id === box.dataset.id); if (quest) beatIfDriven(state.mods, quest); }
     });
-    // The quests can be configured before Start: render this account's list now.
     try {
       const mods = modules();
       if (mods.questStore) { state.mods = mods; state.quests = allQuests(mods); syncAccount(); render(); chooseDefaults(); }
     } catch (err) { /* the list stays empty until Start */ }
     drag(panel, panel.querySelector('[data-drag]'));
-    // Any path but this one closes the panel and takes the hooks with it.
     route.path = window.location.pathname;
     for (const name of ['pushState', 'replaceState']) { const real = name === 'pushState' ? route.push : route.replace; window.history[name] = function () { const out = real.apply(this, arguments); onRoute(); return out; }; }
     window.addEventListener('popstate', onRoute);
     return panel;
   }
-  // Hiding used to leave a re-paste as the only way back. A small chip in the corner brings the same panel back, so there is still exactly one copy running.
   function bubble() {
     if (document.getElementById('dqc-bubble')) return;
     const chip = document.createElement('button');
@@ -535,9 +488,6 @@
     panel.style.display = 'none';
     bubble();
   }
-  // The panel belongs to the channel where it was opened. Discord changes the
-  // channel through the history API, not a page load, so a path change closes
-  // the panel: timers stop, the style and chip go, and the hooks come off.
   const route = { path: window.location.pathname, push: window.history.pushState, replace: window.history.replaceState };
   function closePanel() {
     if (!state.ui && !state.running) return;
@@ -566,24 +516,20 @@
       moving = false;
       try { localStorage.setItem('dqc-pos', JSON.stringify({ left: panel.offsetLeft, top: panel.offsetTop })); } catch (err) { /* private mode */ }
     });
-  }  // ---- work: 5 s of video per 900 ms: the only honest ETA is that ratio, not a guess.
+  }
   const SPEED = 1;
   function etaText(value, target) { const left = Math.max(0, target - value); if (!left) return ''; const seconds = Math.ceil(left / SPEED); if (seconds < 60) return '· ~' + seconds + 's left'; return '· ~' + Math.ceil(seconds / 60) + ' min left'; }
   function totalLeftSeconds() { return state.quests.reduce((sum, quest) => { const task = taskOf(quest), target = Number(task && task.target); return sum + (task && Number.isFinite(target) && state.selected.has(quest.id) && !(quest.userStatus && quest.userStatus.completedAt) && !paused.has(quest.id) && isSupported(task, quest) ? Math.max(0, target - questValue(quest, task.key)) : 0); }, 0); }
   function totalEtaText() { const left = totalLeftSeconds(); return left ? etaText(0, left).replace(' left', ' total') : ''; } function finishClockText(now = Date.now()) { const left = totalLeftSeconds(); if (!left) return ''; const done = new Date(now + Math.ceil(left / SPEED) * 1000); return ' · done by ' + String(done.getHours()).padStart(2, '0') + ':' + String(done.getMinutes()).padStart(2, '0'); }
   function dailyQuestCount(quests, now = Date.now()) { const start = new Date(now); start.setHours(0, 0, 0, 0); const end = new Date(start); end.setDate(end.getDate() + 1); const ids = new Set(); for (const quest of quests || []) { const at = Date.parse(quest && quest.userStatus && quest.userStatus.completedAt); if (Number.isFinite(at) && at >= start.getTime() && at < end.getTime()) ids.add(quest.id); } return ids.size; } function dailyCapText(quests, now = Date.now()) { const done = dailyQuestCount(quests, now); return 'Daily ' + done + ' completed · teen cap 3' + (done >= 3 ? ' · cap reached' : ''); } function weeklyQuestCounts(quests, now = Date.now()) { const today = new Date(now); today.setHours(0, 0, 0, 0); const counts = [0, 0, 0, 0, 0, 0, 0]; const ids = new Set(); for (const quest of quests || []) { const at = Date.parse(quest && quest.userStatus && quest.userStatus.completedAt); if (!Number.isFinite(at) || at >= today.getTime() + 864e5) continue; const day = new Date(at); day.setHours(0, 0, 0, 0); const back = Math.round((today.getTime() - day.getTime()) / 864e5); if (back < 0 || back > 6) continue; const key = String(quest.id || '') + ':' + back; if (ids.has(key)) continue; ids.add(key); counts[6 - back] += 1; } return counts; }   function weeklyStreak(counts) { let index = 6; if (!counts[index]) index -= 1; let streak = 0; while (index >= 0 && counts[index] > 0) { streak += 1; index -= 1; } return streak; }   function weeklyQuestText(quests, now = Date.now()) { const counts = weeklyQuestCounts(quests, now); const total = counts.reduce((sum, value) => sum + value, 0); const best = Math.max.apply(null, counts); const streak = weeklyStreak(counts); const active = counts.filter((value) => value > 0).length; const average = active ? Math.round(total / active) : 0; return 'Last 7 days: ' + total + ' completed · best ' + best + ' in a day · streak ' + streak + (streak === 1 ? ' day' : ' days') + ' · avg ' + average + '/day'; }
   function monthlyQuestCounts(quests, journal, now = Date.now()) { const today = new Date(now); today.setHours(0, 0, 0, 0); const first = today.getTime() - 27 * 864e5; const counts = [0, 0, 0, 0]; const seen = new Set(); const add = (id, at) => { if (!Number.isFinite(at) || at < first || at >= today.getTime() + 864e5) return; const day = new Date(at); day.setHours(0, 0, 0, 0); const back = Math.round((today.getTime() - day.getTime()) / 864e5); if (back < 0 || back > 27) return; const key = String(id || '') + ':' + back; if (seen.has(key)) return; seen.add(key); counts[3 - Math.floor(back / 7)] += 1; }; for (const quest of quests || []) add(quest.id, Date.parse(quest && quest.userStatus && quest.userStatus.completedAt)); for (const row of journal || []) add(row.id, row.at); return counts; }
-  // Streams need a real Go Live plus someone else in the channel, and achievements are validated by the game or the activity backend. Offering them a checkbox would promise work the client cannot do.
   function isSupported(task, quest) {
     if (!task) return false;
     if (quest && startsAt(quest)) return false;
-    // A game without an application id has nothing to be: the stand-in would announce a process Discord cannot match to the quest, and it would sit at 0 % either way.
     if (task.type === 'GAME') return Boolean(task.appId);
     if (task.type === 'VIDEO') return true;
-    // An activity only progresses while the client can key a call, so it is offered only when that key can be built right now.
     return task.type === 'ACTIVITY' && Boolean(state.key);
   }
-  // Active first by progress, then the ones this script cannot drive, then the finished.
   function orderKey(quest) {
     if (quest.userStatus && quest.userStatus.completedAt) return 3;
     const task = taskOf(quest); if (!task || blocked.has(quest.id) || !isSupported(task, quest)) return 2;
@@ -594,7 +540,6 @@
     if (!Number.isFinite(target) || target <= 0) return 0;
     return Math.min(100, Math.max(0, (questValue(quest, task.key) / target) * 100));
   }
-  // Label, tooltip, data-id, ETA and pill class come from the same decision.
   function pillState(quest, task = taskOf(quest)) {
     const done = Boolean(quest.userStatus && quest.userStatus.completedAt), ok = isSupported(task, quest), later = startsAt(quest) > 0;
     const off = paused.has(quest.id), claim = journalState(quest.id) === 'failed', no = blocked.has(quest.id), pick = state.selected.has(quest.id), enrolled = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
@@ -625,7 +570,6 @@
       '<div class="dqc-meta">' + (target ? Math.round(value) + ' / ' + Math.round(target) + ' s' + (pct ? ' · ' + pct + '%' : '') + (showEta ? ' ' + etaText(value, target) : '') : 'waiting for a task config') + (orbs ? ' · ' + orbs + ' Orbs' : '') + '</div></div>';
     return card;
   }
-  // A signature of what is already on screen decides whether to touch the list.
   function signature() {
     return state.quests.map((quest) => {
       const task = taskOf(quest);
@@ -734,7 +678,6 @@
     }
     tally();
   }
-  // Discord seals an attribution blob per quest and echoes it back on every enroll and claim. Our old body sent `{ location: 1 }` and nothing else, which is why every enroll answered 404 on a quest the client would have accepted.
   function sealedFor(quest) {
     return (quest && quest.trafficMetadataSealed) || null;
   }
@@ -750,7 +693,6 @@
       log('joined ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'ok');
       return true;
     } catch (err) {
-      // 404 here means the account cannot join it at all: expired, region-locked, or already claimed elsewhere. Retrying would only burn the queue.
       if (err && err.status === 404) {
         blocked.add(quest.id);
         journalMark(quest.id, 'skipped');
@@ -761,7 +703,6 @@
       return false;
     }
   }
-  // A quest is marked seen before the request settles, so a timeout or an exhausted 5xx must undo that mark; otherwise every later pulse skips it and the quest stays NOT JOINED until a reload.
   function joinOrRetry(quest, task) {
     log('not joined: ' + task.name + ' · asking to join', 'err');
     enroll(quest).then((joinedNow) => {
@@ -788,12 +729,10 @@
     videoClock.set(quest.id, clock);
     const ceiling = clock.base + (Date.now() - clock.at) / 1000 + VIDEO_SLACK_S;
     const next = Math.min(task.target, ceiling, Number((current + step).toFixed(6)));
-    // A store that already sits at the ceiling means the player is ahead of us; posting a lower timestamp than the one stored is rejected, so the tick waits instead.
     if (next <= current) return;
     try {
       await enqueue('/quests/' + quest.id + '/video-progress', { timestamp: next });
       sent.set(quest.id, next);
-      // Four posts in a row with the store unchanged means Discord is not taking the progress, whatever the request returns.
       const observed = questValue(quest, task.key);
       const last = stalls.get(quest.id);
       const idle = last && observed <= last.value ? last.count + 1 : 0;
@@ -815,7 +754,6 @@
     }
   }
   const claimBusy = new Set();
-  // One journal owns the outcome (done, failed, skipped): these two read it, so no second list can disagree with the saved state.
   function journalState(id) { const entry = state.journal.get(id); return entry ? entry.state : ''; }
   function journalSettled(id) { const stateName = journalState(id); return stateName === 'done' || stateName === 'failed'; }
   function hydrateSaved() {
@@ -829,7 +767,6 @@
   }
   function rememberClaimed(id) { journalMark(id, 'done'); }
   function rememberClaimFailed(id) { journalMark(id, 'failed'); }
-  // Print what the client holds for these quests.
   function diagnose() {
     const mods = state.mods || modules();
     if (!mods.questStore) { log('diagnose: no quest store', 'err'); return; }
@@ -866,7 +803,6 @@
       rememberClaimed(quest.id);
       log('claimed ' + name, 'ok');
     } catch (err) {
-      // One retry: a claim that lost a race with the completion heartbeat is worth another try, a 404 is not.
       let done = false;
       if (err && err.status !== 404) {
         try {
@@ -894,15 +830,12 @@
     if (timer) clearInterval(timer);
     state.timers.delete(id);
   }
-  // One cadence for the whole account, not one per quest: five parallel loops are five times the request rate against the same bucket, which is exactly what earns a 34-minute 429.
   const sent = new Map();
-  // Per quest: the stored value and the moment this run started driving it. The ceiling for every timestamp is that base plus the wall clock.
   const videoClock = new Map();
   function nextVideoQuest() {
     const waiting = state.quests.filter((quest) => {
       if (quest.userStatus && quest.userStatus.completedAt) return false;
       if (blocked.has(quest.id)) return false;
-      // Unchecking a card mid-run used to leave its video loop alive until the next paste.
       if (!state.selected.has(quest.id)) return false;
       if (paused.has(quest.id)) return false;
       if (!quest.userStatus || !quest.userStatus.enrolledAt) return false;
@@ -925,9 +858,7 @@
     };
     state.video = ownedTimeout(loop, 500);
   }
-  // The client believes a game is running when the store says so and the running games event fired; both are needed, the event alone gets ignored by some quests. One stand-in per app, kept alive: Discord's own heartbeat reports progress every 60 s once the process is in RunningGameStore, so churning the pid only breaks it.
   const standIns = new Map();
-  // Canary derives quest eligibility from the visible and candidate views, not only from getRunningGames: a game missing from those never gets a heartbeat scheduled, which is why patching two methods parked every play quest at 0 %.
   const PATCHED = ['getRunningGames', 'getGameForPID', 'getVisibleGame', 'getVisibleRunningGames', 'getRunningDiscordApplicationIds', 'getCandidateGames'];
   function fakeGame(appId) {
     const id = appId || '000000000000000000';
@@ -958,7 +889,6 @@
       shortcutName: '',
       version: ''
     };
-    // Discord's RUNNING_GAMES_CHANGE handler lowercases fields of its own game objects. A field we never set came back undefined and threw "reading 'toLowerCase'" inside the client, four times a second, on every completed game quest. Own properties are real; any other string field answers '' so the handler reads a name, not a crash.
     const stand = new Proxy(game, {
       get(target, prop, receiver) {
         if (prop in target) return Reflect.get(target, prop, receiver);
@@ -974,7 +904,6 @@
     const store = mods && mods.runStore;
     if (!dispatcher || typeof dispatcher.dispatch !== 'function' || !store) return;
     try {
-      // `games` is not optional: the client's own handler reads it and threw "reading 'some'" when the field was missing.
       dispatcher.dispatch({ type: 'RUNNING_GAMES_CHANGE', added, removed, games: store.getRunningGames() });
     } catch (err) {
       log('the client refused the game event: ' + errorText(err), 'err');
@@ -1009,7 +938,6 @@
     store.__dqcReal = real;
     store.__dqcPatched = true;
   }
-  // PLAY_ACTIVITY is credited by heartbeat, not by a store: the request needs the call stream key the client itself builds (`call:` for a DM, `guild:` for a channel).
   function streamKey(mods) {
     try {
       const user = mods.userStore && mods.userStore.getCurrentUser && mods.userStore.getCurrentUser();
@@ -1040,7 +968,6 @@
     let idle = 0;
     let last = questValue(quest, task.key);
     try {
-      // Unticking or pausing a card stops its heartbeat too, not only the next tick.
       while (activityDriven(quest, task)) {
         const res = await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: false });
         const progress = (res && res.body && res.body.progress) || {};
@@ -1065,16 +992,10 @@
       beating.delete(quest.id);
     }
   }
-  // ---- lanes -----------------------------------------------------------
-  // Two lanes, the way the client itself splits these tasks. Video is a single cadence for the whole account and stays at one: five parallel loops are five times the request rate against the same bucket, which is what earns a 34-minute 429. Game is bounded by how many stand-ins are alive at once, because the client schedules a heartbeat per process.
   const activeGames = new Set();
   const gameApp = new Map();
   const paused = new Set();
   const GAME_LIMIT_KEY = 'dqc-game-limit';
-
-  // One rule for the stored limit: a value outside 1..3 is replaced by the
-  // nearest one the lanes can run, and the repaired value goes back to storage
-  // so the panel and the lanes cannot read different numbers.
   function clampLimit(value) { return Math.min(3, Math.max(1, Math.round(Number(value)) || 1)); }
   function gameLimit() {
     try {
@@ -1100,7 +1021,6 @@
     loadIds(key).forEach((id) => paused.add(id));
   }
   function pausedSave() { saveIds(accountKey('dqc-paused'), paused); }
-  // Pausing one quest is not stopping the run: the other lane keeps its cadence and the game lane backfills the freed slot with the next quest in the queue.
   function togglePause(id) {
     const quest = state.quests.find((q) => q.id === id);
     if (!quest) return;
@@ -1125,7 +1045,6 @@
     gameApp.delete(id);
     activeGames.delete(id);
     if (!appId || !mods) return;
-    // Two quests can name the same application; the process stays while another quest on this lane still wants it.
     if (Array.from(gameApp.values()).indexOf(appId) >= 0) return;
     const game = standIns.get(appId);
     if (!game) return;
@@ -1141,7 +1060,6 @@
     game.__dqcLive = true;
     dispatchGames(mods, [game], []);
   }
-  // Retire what no longer belongs on the lane, then fill the free slots up to the limit.
   function pumpGames(mods) {
     if (!mods) return;
     for (const id of Array.from(activeGames)) {
@@ -1180,21 +1098,18 @@
     panel.querySelector('#dqc-start').disabled = true;
     panel.querySelector('#dqc-stop').disabled = false;
     coolDownRead(); const left = coolDownLeft(); if (left) log('cooldown from a previous paste: ' + coolDownLabel(left), 'err');
-    // A saved window parks the whole start until it expires.
     if (left) {
       state.running = true;
       const parked = modules();
       if (parked && parked.questStore) state.quests = allQuests(parked);
       if (parked && parked.api) traffic.post = parked.api.post.bind(parked.api);
       render();
-      // One timer for its window: Stop cancels it and Start arms it again.
       state.park = ownedTimeout(() => { state.park = null; if (state.running) { stop(); run(); } }, left + 100);
       return;
     }
     log('reading the client modules');
     const mods = modules();
     blocked.clear();
-    // Fresh journal skips survive: a reload does not retry them.
     for (const [id, entry] of state.journal) {
       if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
     }
@@ -1203,7 +1118,6 @@
       stop();
       return;
     }
-    // A suspended account blocks every task lane: no heartbeat runs on it.
     const suspended = suspendedUntil(mods.questStore);
     if (suspended) {
       log('Discord suspended quest access ' + (suspended.getTime() === 0 ? 'on this account' : 'until ' + suspended.toLocaleString()) + ' · not starting', 'err');
@@ -1225,7 +1139,6 @@
     log(state.quests.length + ' quests on this account');
     const resumedNote = journalNote();
     if (resumedNote) log(resumedNote, 'ok');
-    // While the block is live every enrolment answers the same: ask once.
     const blockedUntil = mods.questStore && mods.questStore.questEnrollmentBlockedUntil;
     enrollClosed = Boolean(blockedUntil && new Date(blockedUntil).getTime() > Date.now());
     if (enrollClosed) log('Discord blocked enrolment until ' + new Date(blockedUntil).toLocaleString() + ' · driving joined quests only', 'err');
@@ -1238,9 +1151,7 @@
       const task = taskOf(quest);
       if (!task) continue;
       if (!state.selected.has(quest.id)) continue;
-      // A fresh skip from the journal is not retried; the card still says why.
       if (blocked.has(quest.id)) continue;
-      // No task or no support means no enrolment: it only returns 404 and blocks.
       if (!isSupported(task, quest)) continue;
       const value = questValue(quest, task.key);
       const joined = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
@@ -1256,13 +1167,9 @@
     function pulse() {
       if (!state.running) return;
       state.quests = allQuests(mods);
-      // "Join a voice channel first" is the card's remedy: re-read the key
-      // every pulse so joining after Start unlocks activity quests.
       state.key = streamKey(mods);
-      // The block may lift: read it again on every heartbeat.
       const blockedUntil = mods.questStore && mods.questStore.questEnrollmentBlockedUntil;
       enrollClosed = Boolean(blockedUntil && new Date(blockedUntil).getTime() > Date.now());
-      // Adopt every new quest, not only the ones missing from the previous list.
       for (const quest of state.quests) {
         if (state.seen.has(quest.id)) continue;
         const task = taskOf(quest);
@@ -1280,7 +1187,6 @@
         }
         if (!isSupported(task, quest)) continue;
         const joined = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
-        // Blocked: it stays unseen so the first heartbeat after the block picks it up.
         if (!joined && enrollClosed) continue;
         state.seen.add(quest.id);
         state.selected.add(quest.id);
@@ -1291,7 +1197,6 @@
       for (const quest of pending) beatIfDriven(mods, quest);
       pumpGames(mods);
       startVideos();
-      // A quest that finishes live is claimed here: `pending` excludes it.
       for (const quest of state.quests) {
         if (!quest.userStatus || !quest.userStatus.completedAt || quest.userStatus.claimedAt) continue;
         if (journalSettled(quest.id)) continue;
@@ -1309,10 +1214,8 @@
     state.key = null;
     if (state.park) cancelOwned(state.park);
     state.park = null;
-    // An in-flight request must unwind even when its reply never arrives.
     if (traffic.abort) { const abort = traffic.abort; traffic.abort = null; abort({ status: 0, message: 'stopped' }); }
     traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' }));
-    // Stand-ins are removed before restoring the store: nobody beats for a dead process.
     if (state.mods && standIns.size) dispatchGames(state.mods, [], Array.from(standIns.values()));
     activeGames.clear();
     gameApp.clear();
@@ -1323,7 +1226,6 @@
     if (state.pulse) cancelOwned(state.pulse);
     state.pulse = null;
     state.pulseFn = null;
-    // Waits inside the lanes (heartbeat, retry, queue gap) are timers too.
     clearOwnedTimers();
     const panel = state.ui;
     if (panel) {
@@ -1338,7 +1240,6 @@
     console.error('[dqc]', event.reason);
   });
   window.__dqcStop = closePanel;
-  // The console is the interface here, so the lanes are readable and drivable from it too.
   window.__dqc = {
     stop,
     pause: (id) => { if (!paused.has(id)) togglePause(id); },
@@ -1351,7 +1252,6 @@
       active: Array.from(activeGames),
       paused: Array.from(paused)
     }),
-    // The smoke suite drives the timer without waiting a minute for it.
     pulse: () => { if (state.pulseFn) state.pulseFn(); },
     selected: () => Array.from(state.selected)
   };
@@ -1359,7 +1259,6 @@
   mount();
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
-  // The timer test drives the real heartbeat, not a copy of it.
   if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, togglePause, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
   window.addEventListener('beforeunload', stop);
 })();

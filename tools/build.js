@@ -19,7 +19,14 @@ const fragments = [
 ];
 
 const BUDGET = require('./budget');
-const built = fragments.map((name) => fs.readFileSync(path.join(src, name), 'utf8')).join('');
+// The paste file keeps the code only. Full-line comments stay in src/ where
+// they can explain the code without using the paste budget. The banner block
+// stays because it is the first thing a reader sees in the console.
+const compact = (text) => text
+  .split('\n')
+  .filter((line) => line.trim() && !/^\s*\/\//.test(line))
+  .join('\n');
+const built = fragments.map((name) => compact(fs.readFileSync(path.join(src, name), 'utf8'))).join('\n') + '\n';
 const lines = built.split('\n').length - 1;
 const left = BUDGET - lines;
 // The wall lives in tools/budget.js: without this warning you find out when
