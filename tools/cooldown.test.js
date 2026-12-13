@@ -33,7 +33,7 @@ function grab(name) {
 
 const capLine = /const COOLDOWN_CAP_MS = [^;]+;/.exec(source);
 assert.ok(capLine, 'missing COOLDOWN_CAP_MS');
-const block = [capLine[0]].concat(['coolDownRead', 'coolDownSave', 'coolDownClear', 'coolDown', 'coolDownLeft', 'coolDownStrike', 'coolDownClock', 'coolDownLabel']
+const block = [capLine[0]].concat(['coolDownRead', 'coolDownSave', 'coolDownClear', 'coolDown', 'coolDownLeft', 'coolDownStrike', 'coolDownClock', 'coolDownLabel', 'retryAfterMs']
   .map(grab))
   .join('\n');
 
@@ -206,4 +206,16 @@ const KEY = 'dqc-pause:u1';
   assert.match(context.coolDownClock(new Date(2026, 0, 18, 3, 0).getTime(), noon), /^03:00 on /, 'a later deadline names the weekday');
 }
 
-console.log('cooldown  ok    46/46 checks passed');
+// Discord sends retry_after in seconds, and RFC 9110 also allows Retry-After
+// as an HTTP-date. Number() on a date was NaN, so a long wait fell back to 5 s.
+{
+  const { context } = sandbox();
+  assert.equal(context.retryAfterMs({ body: { retry_after: 90 } }), 90000, 'body seconds');
+  const soon = new Date(Date.now() + 120000).toUTCString();
+  const wait = context.retryAfterMs({ headers: { 'retry-after': soon } });
+  assert.ok(wait > 110000 && wait <= 121000, 'http-date header: ' + wait);
+  assert.equal(context.retryAfterMs({ headers: { 'Retry-After': 30 } }), 30000, 'capitalized header');
+  assert.equal(context.retryAfterMs({}), 5000, 'nothing usable falls back to five seconds');
+}
+
+console.log('cooldown  ok    50/50 checks passed');

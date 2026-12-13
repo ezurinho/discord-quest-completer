@@ -5,15 +5,15 @@ The console runs one paste file. The work code lives in short functions in
 
 | ID | What it is | Selector that opens it | Function that paints it | Source | Artifact |
 | --- | --- | --- | --- | --- | --- |
-| `#dqc-panel` | Root quest panel | Boot calls `mount()`. The `#dqc-bubble` button calls `mount()` again. | `mount()` | `src/30-panel.js:61` | `discord-quest-completer.js:399` |
-| `#dqc-bubble` | Small QC chip shown after Hide | `#dqc-hide` calls `hide()`, which calls `bubble()` | `bubble()` | `src/30-panel.js:137` | `discord-quest-completer.js:472` |
-| `#dqc-chart` | Quest status, daily count, seven days and four weeks | It sits inside the root panel | `tally()` | `src/40-work.js:76` | `discord-quest-completer.js:581` |
-| `#dqc-queue` | Active quest queue | It sits inside the root panel | `tally()` | `src/40-work.js:76` | `discord-quest-completer.js:581` |
-| `#dqc-body [data-list]` | Quest card list | It sits inside the root panel | `render()` | `src/40-work.js:140` | `discord-quest-completer.js:645` |
-| `#dqc-log` | Activity log | It sits inside the root panel | `log()` | `src/30-panel.js:20` | `discord-quest-completer.js:362` |
-| `#dqc-foot` | Count, lane limit, pause all and footer | It sits inside the root panel | `tally()` | `src/40-work.js:76` | `discord-quest-completer.js:581` |
+| `#dqc-panel` | Root quest panel | Boot calls `mount()`. The `#dqc-bubble` button calls `mount()` again. | `mount()` | `src/30-panel.js:61` | `discord-quest-completer.js:403` |
+| `#dqc-bubble` | Small QC chip shown after Hide | `#dqc-hide` calls `hide()`, which calls `bubble()` | `bubble()` | `src/30-panel.js:137` | `discord-quest-completer.js:476` |
+| `#dqc-chart` | Quest status, daily count, seven days and four weeks | It sits inside the root panel | `tally()` | `src/40-work.js:76` | `discord-quest-completer.js:585` |
+| `#dqc-queue` | Active quest queue | It sits inside the root panel | `tally()` | `src/40-work.js:76` | `discord-quest-completer.js:585` |
+| `#dqc-body [data-list]` | Quest card list | It sits inside the root panel | `render()` | `src/40-work.js:140` | `discord-quest-completer.js:649` |
+| `#dqc-log` | Activity log | It sits inside the root panel | `log()` | `src/30-panel.js:20` | `discord-quest-completer.js:366` |
+| `#dqc-foot` | Count, lane limit, pause all and footer | It sits inside the root panel | `tally()` | `src/40-work.js:76` | `discord-quest-completer.js:585` |
 
 The panel does not have tabs or separate windows. These IDs are regions of the
 same root panel. The only selector that opens a hidden panel is `#dqc-bubble`.
 
-| `#dqc-doctor` | Setup check screen | The `#dqc-doctor-open` button opens it | `openDoctor()` | `src/45-work-lanes.js:103` | `discord-quest-completer.js:762` |
+| `#dqc-doctor` | Setup check screen | The `#dqc-doctor-open` button opens it | `openDoctor()` | `src/45-work-lanes.js:103` | `discord-quest-completer.js:766` |

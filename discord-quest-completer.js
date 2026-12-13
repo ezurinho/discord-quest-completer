@@ -127,9 +127,13 @@
   }
   function retryAfterMs(err) {
     const body = (err && err.body) || {}, headers = (err && err.headers) || {};
-    const raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter), header = Number(headers['retry-after'] !== undefined ? headers['retry-after'] : headers['x-ratelimit-reset-after']);
+    const raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter);
+    const headerRaw = headers['retry-after'] !== undefined ? headers['retry-after'] : headers['Retry-After'] !== undefined ? headers['Retry-After'] : headers['x-ratelimit-reset-after'];
+    const numeric = Number(headerRaw);
+    const dated = typeof headerRaw === 'string' && !/^\s*\d+(\.\d+)?\s*$/.test(headerRaw) ? Date.parse(headerRaw) : NaN;
+    const header = Number.isFinite(numeric) ? numeric : Number.isFinite(dated) ? Math.max(0, dated - Date.now()) / 1000 : 0;
     const bodyMs = Number.isFinite(raw) && raw > 0 ? raw * 1000 : 0;
-    const headerMs = Number.isFinite(header) && header > 0 ? header * 1000 : 0;
+    const headerMs = header > 0 ? header * 1000 : 0;
     return Math.min(Math.max(bodyMs, headerMs) || 5000, 3600000);
   }
   async function waitCooldown() {
@@ -379,7 +383,7 @@
   function journalText() {
     const rows = journalRows().map(([id, entry]) => new Date(entry.at).toISOString() + ' ' + entry.state + ' ' + id);
     const queue = totalLeftSeconds() ? totalEtaText() + finishClockText() : '';
-    const cool = coolDownLeft() ? ' · cooldown ' + coolDownLabel(coolDownLeft()) + (coolDownStrike() ? ' · strike ' + coolDownStrike() : '') : '';
+    const cool = coolDownLeft() ? ' · cooldown ' + coolDownLabel(coolDownLeft()) + ' · ends ' + coolDownClock(Date.now() + coolDownLeft()) + (coolDownStrike() ? ' · strike ' + coolDownStrike() : '') : '';
     return ['quest journal: ' + rows.length + ' entries · ' + paused.size + ' paused · ' + dailyCapText(state.quests) + cool + queue + ' · v' + VERSION].concat(rows).join('\n');
   }
   async function copyJournal() {
@@ -1190,40 +1194,30 @@
         if (journalSettled(quest.id)) continue;
         claim(quest).catch(() => {});
       }
-      render();
-      if (!pending.length) stop();
+      render(); if (!pending.length) stop();
     }
-    state.pulseFn = pulse;
-    state.pulse = ownedRepeat(pulse, 60000);
+    state.pulseFn = pulse; state.pulse = ownedRepeat(pulse, 60000);
     log('running: leave the app open', 'ok');
   }
   function stop() {
-    state.running = false; state.key = null;
-    if (state.park) cancelOwned(state.park); state.park = null;
-    if (traffic.abort) { const abort = traffic.abort; traffic.abort = null; abort({ status: 0, message: 'stopped' }); }
-    traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' }));
+    state.running = false; state.key = null; if (state.park) cancelOwned(state.park); state.park = null;
+    if (traffic.abort) { const abort = traffic.abort; traffic.abort = null; abort({ status: 0, message: 'stopped' }); } traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' }));
     if (state.mods && standIns.size) dispatchGames(state.mods, [], Array.from(standIns.values()));
-    activeGames.clear(); gameApp.clear();
-    unpatchRunStore(state.mods);
-    if (state.video) cancelOwned(state.video);
-    state.video = null;
+    activeGames.clear(); gameApp.clear(); unpatchRunStore(state.mods);
+    if (state.video) cancelOwned(state.video); state.video = null;
     for (const id of Array.from(state.timers.keys())) stopVideo(id);
-    if (state.pulse) cancelOwned(state.pulse);
-    state.pulse = null; state.pulseFn = null;
+    if (state.pulse) cancelOwned(state.pulse); state.pulse = null; state.pulseFn = null;
     clearOwnedTimers();
     const panel = state.ui;
     if (panel) {
-      panel.querySelector('#dqc-start').disabled = false;
-      panel.querySelector('#dqc-stop').disabled = true;
+      panel.querySelector('#dqc-start').disabled = false; panel.querySelector('#dqc-stop').disabled = true;
       render();
     }
     log('stopped');
   }
   window.addEventListener('unhandledrejection', (event) => {
-    log('unhandled: ' + errorText(event.reason), 'err');
-    console.error('[dqc]', event.reason);
-  });
-  window.__dqcStop = closePanel;
+    log('unhandled: ' + errorText(event.reason), 'err'); console.error('[dqc]', event.reason);
+  }); window.__dqcStop = closePanel;
   window.__dqc = {
     stop,
     pause: (id) => { if (!paused.has(id)) togglePause(id); },
@@ -1239,9 +1233,7 @@
     pulse: () => { if (state.pulseFn) state.pulseFn(); },
     selected: () => Array.from(state.selected)
   };
-  pausedLoad();
-  mount();
-  log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
+  pausedLoad(); mount(); log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
       if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
   window.addEventListener('beforeunload', stop);

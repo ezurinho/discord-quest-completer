@@ -227,43 +227,33 @@
         if (journalSettled(quest.id)) continue;
         claim(quest).catch(() => {});
       }
-      render();
-      if (!pending.length) stop();
+      render(); if (!pending.length) stop();
     }
-    state.pulseFn = pulse;
-    state.pulse = ownedRepeat(pulse, 60000);
+    state.pulseFn = pulse; state.pulse = ownedRepeat(pulse, 60000);
     log('running: leave the app open', 'ok');
   }
   function stop() {
-    state.running = false; state.key = null;
-    if (state.park) cancelOwned(state.park); state.park = null;
+    state.running = false; state.key = null; if (state.park) cancelOwned(state.park); state.park = null;
     // An in-flight request must unwind even when its reply never arrives.
-    if (traffic.abort) { const abort = traffic.abort; traffic.abort = null; abort({ status: 0, message: 'stopped' }); }
-    traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' }));
+    if (traffic.abort) { const abort = traffic.abort; traffic.abort = null; abort({ status: 0, message: 'stopped' }); } traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' }));
     // Stand-ins are removed before restoring the store: nobody beats for a dead process.
     if (state.mods && standIns.size) dispatchGames(state.mods, [], Array.from(standIns.values()));
-    activeGames.clear(); gameApp.clear();
-    unpatchRunStore(state.mods);
-    if (state.video) cancelOwned(state.video);
-    state.video = null;
+    activeGames.clear(); gameApp.clear(); unpatchRunStore(state.mods);
+    if (state.video) cancelOwned(state.video); state.video = null;
     for (const id of Array.from(state.timers.keys())) stopVideo(id);
-    if (state.pulse) cancelOwned(state.pulse);
-    state.pulse = null; state.pulseFn = null;
+    if (state.pulse) cancelOwned(state.pulse); state.pulse = null; state.pulseFn = null;
     // Waits inside the lanes (heartbeat, retry, queue gap) are timers too.
     clearOwnedTimers();
     const panel = state.ui;
     if (panel) {
-      panel.querySelector('#dqc-start').disabled = false;
-      panel.querySelector('#dqc-stop').disabled = true;
+      panel.querySelector('#dqc-start').disabled = false; panel.querySelector('#dqc-stop').disabled = true;
       render();
     }
     log('stopped');
   }
   window.addEventListener('unhandledrejection', (event) => {
-    log('unhandled: ' + errorText(event.reason), 'err');
-    console.error('[dqc]', event.reason);
-  });
-  window.__dqcStop = closePanel;
+    log('unhandled: ' + errorText(event.reason), 'err'); console.error('[dqc]', event.reason);
+  }); window.__dqcStop = closePanel;
   // The console is the interface here, so the lanes are readable and drivable from it too.
   window.__dqc = {
     stop,
@@ -281,9 +271,7 @@
     pulse: () => { if (state.pulseFn) state.pulseFn(); },
     selected: () => Array.from(state.selected)
   };
-  pausedLoad();
-  mount();
-  log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
+  pausedLoad(); mount(); log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
   // The timer test drives the real heartbeat, not a copy of it.
       if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };

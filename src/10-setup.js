@@ -145,9 +145,16 @@
   // Discord sends seconds in both the body and the headers; clamp to one hour.
   function retryAfterMs(err) {
     const body = (err && err.body) || {}, headers = (err && err.headers) || {};
-    const raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter), header = Number(headers['retry-after'] !== undefined ? headers['retry-after'] : headers['x-ratelimit-reset-after']);
+    const raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter);
+    const headerRaw = headers['retry-after'] !== undefined ? headers['retry-after'] : headers['Retry-After'] !== undefined ? headers['Retry-After'] : headers['x-ratelimit-reset-after'];
+    // RFC 9110 allows Retry-After as an HTTP-date, and a proxy may keep the
+    // header in its capitalized form. Number() on a date was NaN, so a long
+    // wait became the five-second fallback.
+    const numeric = Number(headerRaw);
+    const dated = typeof headerRaw === 'string' && !/^\s*\d+(\.\d+)?\s*$/.test(headerRaw) ? Date.parse(headerRaw) : NaN;
+    const header = Number.isFinite(numeric) ? numeric : Number.isFinite(dated) ? Math.max(0, dated - Date.now()) / 1000 : 0;
     const bodyMs = Number.isFinite(raw) && raw > 0 ? raw * 1000 : 0;
-    const headerMs = Number.isFinite(header) && header > 0 ? header * 1000 : 0;
+    const headerMs = header > 0 ? header * 1000 : 0;
     return Math.min(Math.max(bodyMs, headerMs) || 5000, 3600000);
   }
   // A scaled or coarse timer can fire early; the cooldown ends on the clock.
