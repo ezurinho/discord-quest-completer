@@ -7,7 +7,8 @@ const BUDGET = require('./budget');
 const root = path.join(__dirname, '..');
 const file = path.join(root, 'discord-quest-completer.js');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-const source = fs.readFileSync(file, 'utf8');
+// A Windows checkout brings CRLF; every rule below reads lines.
+const source = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 const newline = String.fromCharCode(10);
 const lines = source.split(newline);
 const trimmed = lines.filter((line) => line.trim());

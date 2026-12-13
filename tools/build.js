@@ -23,6 +23,8 @@ const BUDGET = require('./budget');
 // they can explain the code without using the paste budget. The banner block
 // stays because it is the first thing a reader sees in the console.
 const compact = (text) => text
+  // A Windows checkout hands CRLF to the source; the artifact is always LF.
+  .replace(/\r\n/g, '\n')
   .split('\n')
   .filter((line) => line.trim() && !/^\s*\/\//.test(line))
   .join('\n');
@@ -34,7 +36,10 @@ const left = BUDGET - lines;
 const budget = `(${lines} lines, ${left} left)`;
 
 if (process.argv.includes('--check')) {
-  const current = fs.readFileSync(artifact, 'utf8');
+  // Git on Windows checks the artifact out with CRLF while this tool writes
+  // LF: the bytes differ but the file is the same, so the gate must compare
+  // lines, not raw endings. A clean clone used to fail before anything ran.
+  const current = fs.readFileSync(artifact, 'utf8').replace(/\r\n/g, '\n');
   if (current !== built) {
     console.error('build: discord-quest-completer.js is out of sync with src/; run npm run build');
     process.exit(1);

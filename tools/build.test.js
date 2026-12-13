@@ -30,6 +30,11 @@ try {
   const expected = fs.readFileSync(path.join(root, 'discord-quest-completer.js'), 'utf8');
   if (written !== expected) throw new Error('build did not rewrite the artifact');
   execFileSync(process.execPath, [path.join(temp, 'tools', 'build.js'), '--check'], { stdio: 'pipe' });
+  // A Windows checkout turns the artifact into CRLF. The same file must still
+  // pass: the gate compares lines, not raw endings.
+  fs.writeFileSync(path.join(temp, 'discord-quest-completer.js'),
+    expected.replace(/\n/g, '\r\n'));
+  execFileSync(process.execPath, [path.join(temp, 'tools', 'build.js'), '--check'], { stdio: 'pipe' });
   const checkWorkflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'check.yml'), 'utf8');
 const assetWorkflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'release-asset.yml'), 'utf8');
 if (!checkWorkflow.includes('npm run check')) throw new Error('check.yml does not gate the artifact');

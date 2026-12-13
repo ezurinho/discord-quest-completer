@@ -176,6 +176,8 @@
       // No task or no support means no enrolment: it only returns 404 and blocks.
       if (!isSupported(task, quest)) continue;
       const value = questValue(quest, task.key);
+      // The card says the quest expires; this says the lane cannot get there in time, so Start is not a silent loss.
+      if (task.type === 'VIDEO' && expiresIn(quest) && (task.target - value) * 1000 * Math.max(1, videoLaneSize()) > expiresIn(quest)) log(task.name + ': cannot finish before it expires', 'err');
       const joined = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
       if (!joined) {
         joinOrRetry(quest, task);

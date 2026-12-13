@@ -8,7 +8,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const map = fs.readFileSync(path.join(ROOT, 'docs', 'PANEL-MAP.md'), 'utf8');
+// A Windows checkout brings CRLF; the row rule below reads lines.
+const map = fs.readFileSync(path.join(ROOT, 'docs', 'PANEL-MAP.md'), 'utf8').replace(/\r\n/g, '\n');
 const rows = map.split('\n').filter((line) => line.startsWith('| `#'));
 assert.ok(rows.length >= 7, 'the map has a row for each panel region');
 
