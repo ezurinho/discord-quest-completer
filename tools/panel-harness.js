@@ -75,9 +75,10 @@ function boot(context) {
   return context.__dqcTest;
 }
 
-function loadPanel(quests = QUESTS) {
+function loadPanel(quests = QUESTS, options = {}) {
   const document = createDocument();
   const store = new Map();
+  if (options.pos) store.set('dqc-pos', JSON.stringify(options.pos));
   const listeners = new Map();
   const location = { pathname: '/channels/@me/1001' };
   const history = {
@@ -111,6 +112,8 @@ function loadPanel(quests = QUESTS) {
       removeItem: (key) => store.delete(key),
     },
     console: { log() {}, error() {}, warn() {} },
+    innerWidth: options.width || 1280,
+    innerHeight: options.height || 800,
     addEventListener(type, handler) {
       if (!listeners.has(type)) listeners.set(type, []);
       listeners.get(type).push(handler);

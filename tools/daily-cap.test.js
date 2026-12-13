@@ -98,4 +98,17 @@ const secondCycle = vm.runInNewContext(
 );
 assert.equal(secondCycle, new Date(2026, 11, 15, 0, 40, 0).getTime());
 
-console.log('daily-cap: 18/18 checks passed');
+// 5 h 59 min 30 s left rounds up to 6 h 0 min, never "5 h 60 min".
+const windowAtNoon = [
+  quest('a', new Date(2026, 11, 12, 12, 0, 0).toISOString()),
+  quest('b', new Date(2026, 11, 12, 12, 0, 0).toISOString()),
+  quest('c', new Date(2026, 11, 12, 12, 0, 0).toISOString()),
+];
+const nearReset = vm.runInNewContext(
+  grab('dailyQuestCount') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText')
+    + '\n;dailyCapText(quests, laterNow);',
+  { quests: windowAtNoon, laterNow: new Date(2026, 11, 13, 6, 0, 30).getTime() },
+);
+assert.match(nearReset, /resets in 6h 0m/);
+
+console.log('daily-cap: 19/19 checks passed');

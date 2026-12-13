@@ -53,6 +53,16 @@
     state.sig = '';
     render();
   }
+  // The whole run can stand down without losing its place: Stop tears the
+  // lanes down, this only parks every selected quest and resumes on a second
+  // press. A quest that was already paused by hand stays paused on resume.
+  function pauseAllToggle() {
+    const live = state.quests.filter((quest) => state.selected.has(quest.id) && !(quest.userStatus && quest.userStatus.completedAt) && isSupported(taskOf(quest), quest));
+    if (!live.length) { log('no quest to pause or resume', 'warn'); return; }
+    const parking = live.some((quest) => !paused.has(quest.id));
+    for (const quest of live) { if (parking) paused.add(quest.id); else if (paused.has(quest.id)) { paused.delete(quest.id); if (state.mods) beatIfDriven(state.mods, quest); if (state.running) { const task = taskOf(quest); if (task && !(quest.userStatus && quest.userStatus.enrolledAt)) joinOrRetry(quest, task); } } }
+    pausedSave(); if (state.mods) pumpGames(state.mods); log((parking ? 'paused ' : 'resumed ') + live.length + ' quest' + (live.length === 1 ? '' : 's') + ' · the run keeps its place'); state.sig = ''; render();
+  }
   function releaseGame(mods, id) {
     const appId = gameApp.get(id);
     gameApp.delete(id);
@@ -295,6 +305,6 @@
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
   // The timer test drives the real heartbeat, not a copy of it.
-  if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, togglePause, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
+      if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, togglePause, pauseAllToggle, clampPanelPos, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
   window.addEventListener('beforeunload', stop);
 })();

@@ -65,7 +65,9 @@
     else if (stateName === 'done') state.retries.delete(id);
     journalSave();
   }
-  function journalFresh(entry) { return Boolean(entry) && Date.now() - entry.at < JOURNAL_TTL_MS; }
+  // A saved time in the future is not a fresh skip: a clock change or a
+  // corrupt entry would keep a quest blocked until the clock caught up.
+  function journalFresh(entry) { const age = entry ? Date.now() - Number(entry.at) : NaN; return Number.isFinite(age) && age >= 0 && age < JOURNAL_TTL_MS; }
   function journalNote() {
     const live = new Set(state.quests.map((quest) => quest.id));
     const counts = { done: 0, skipped: 0, failed: 0 };
@@ -178,4 +180,11 @@
     const list = Array.from(ownedTimers.values());
     ownedTimers.clear();
     for (const cancel of list) cancel();
+  }
+  // A saved panel position from a wider screen would put the panel outside the
+  // window, with no way back: clamp it to the current viewport. An unknown
+  // viewport leaves the position alone.
+  function clampPanelPos(left, top, width, height, panelWidth, panelHeight) {
+    const x = Number(left) || 0, y = Number(top) || 0; if (!(Number(width) > 0) || !(Number(height) > 0)) return { left: x, top: y };
+    return { left: Math.min(Math.max(0, x), Math.max(0, width - (Number(panelWidth) || 0))), top: Math.min(Math.max(0, y), Math.max(0, height - (Number(panelHeight) || 0))) };
   }

@@ -148,6 +148,17 @@ ok('a new outcome is written once, not to a second list', () => {
   assert.deepEqual(JSON.parse(store.get('dqc-claim-failed')), [], 'no separate failed write');
 });
 
+ok('a saved time in the future is not a fresh entry', () => {
+  const { state, api } = sandbox();
+  const now = Date.now();
+  state.journal.set('ahead', { state: 'skipped', at: now + 60 * 60 * 1000 });
+  state.journal.set('fresh', { state: 'skipped', at: now - 1000 });
+  state.journal.set('old', { state: 'skipped', at: now - 13 * 60 * 60 * 1000 });
+  assert.equal(api.journalFresh(state.journal.get('ahead')), false);
+  assert.equal(api.journalFresh(state.journal.get('fresh')), true);
+  assert.equal(api.journalFresh(state.journal.get('old')), false);
+});
+
 ok('the resume note counts the live quests, not the whole journal', () => {
   const { state, api } = sandbox();
   const now = Date.now();
