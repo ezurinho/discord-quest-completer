@@ -49,6 +49,11 @@ assert.equal(document.querySelector('[data-mix-total]').textContent, '5 quests')
 assert.equal(document.querySelector('[data-mix-bar]').getAttribute('aria-label'), 'Video 1 of 3, game 0 of 1, other 0 of 1 quests');
 assert.match(document.querySelector('[data-month-total]').textContent, /^1 in 4 weeks$/);
 assert.match(document.querySelector('[data-month-bars]').getAttribute('aria-label'), /Completed quests per week/);
+assert.equal(document.querySelectorAll('[data-expiry-rows] .dqc-due-row').length, 3);
+assert.equal(document.querySelector('[data-expiry-rows] .dqc-due-row b').textContent, '6h');
+assert.equal(document.querySelector('[data-expiry-count]').textContent, 'urgent · 6h');
+assert.match(document.querySelector('[data-expiry]').getAttribute('aria-label'), /Deadline runway.*in 6 hours/);
+assert.match(document.querySelector('[data-expiry-rows]').textContent, /Watch 15 minutes/);
 const withHistory = loadPanel();
 withHistory.api.state.journal.set('older', { state: 'done', at: Date.now() - 8 * 864e5 });
 withHistory.api.render();
@@ -73,6 +78,7 @@ function oneQuest(status, target = 60) {
 const waiting = loadPanel(oneQuest({ completedAt: new Date().toISOString() }));
 assert.equal(waiting.document.querySelector('[data-count]').textContent,
   '0 / 1 claimed \u00b7 10 Orbs');
+assert.equal(waiting.document.querySelector('[data-expiry-rows]').textContent, 'No dated quest.');
 const claimed = loadPanel(oneQuest({
   completedAt: new Date().toISOString(),
   claimedAt: new Date().toISOString(),

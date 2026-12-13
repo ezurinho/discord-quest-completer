@@ -68,6 +68,7 @@
     const list = Array.isArray(rewards) ? rewards : (rewards && rewards.rewards) || [];
     return list.reduce((sum, reward) => sum + (Number(reward && (reward.orbQuantity || reward.orb_quantity)) || 0), 0);
   }
+  function expiryRows(quests, now = Date.now()) { return (quests || []).map((quest) => { const config = (quest && quest.config) || {}; const at = new Date(config.expiresAt || config.expires_at || (quest && quest.expiresAt) || 0).getTime(); return { quest, at, hours: (at - now) / 36e5 }; }).filter((row) => row.at > now && !(row.quest.userStatus && row.quest.userStatus.completedAt)).sort((a, b) => a.at - b.at).slice(0, 4); }
   // Enrolment being blocked stops new quests; access being suspended stops every task type, video included. Reading only the first hammered a suspended account.
   function suspendedUntil(store) {
     if (!store) return null;

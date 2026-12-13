@@ -46,6 +46,7 @@ const invariants = [
   ['the stand-in fills unknown string fields', 'new Proxy(game'],
   ['a quest access suspension stops the run', 'questAccessSuspendedUntil'],
   ['a quest that has not started is left alone', 'startsAt'],
+  ['the deadline runway reads expiry', 'expiryRows'],
   ['a failed claim is manual, not a loop', "journalMark(id, 'failed')"],
   ['the game lane is bounded', 'pumpGames'],
   ['one quest can be paused on its own', 'togglePause'],

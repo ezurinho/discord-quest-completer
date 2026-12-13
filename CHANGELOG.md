@@ -1,3 +1,7 @@
+## 4.3.77 - 2026-12-13
+
+- Add a flat Deadline runway for the next four expiring quests, with hours or days left and an urgent label under 24 hours.
+
 ## 4.3.76 - 2026-12-13
 
 - The setup check compares release versions numerically. An older tag is not "newer".

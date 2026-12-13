@@ -47,7 +47,9 @@ assert.equal(older[3].value, '0 quests loaded', 'a loaded empty store is not mis
 assert.equal(older[4].value, 'nothing');
 assert.equal(sandbox.rows({ version: '4.3.10', latest: '4.3.9', account: true, quests: 0, loaded: true })[1].value, 'no', 'numeric compare, not text');
 
+assert.ok(source.includes('data-expiry'), 'deadline runway exists');
+assert.ok(source.includes('expiryRows'), 'deadline rows read the expiry');
 assert.ok(source.includes('data-mix-bar'), 'quest mix chart exists');
 assert.ok(source.includes("data-mixseg=\"video\""), 'quest mix has a real video segment');
 assert.ok(source.includes('counts[key][0]'), 'quest mix counts claimed per type');
-console.log('doctor: 13/13 checks passed');
+console.log('doctor: 15/15 checks passed');
