@@ -4,7 +4,8 @@
 2. Press **Check my setup** in the panel.
 3. The screen must show your installed version, `Newer release`, `Discord account`, `Quest data`, `What is missing` and `Last error`.
 4. If `Discord account` says `not found`, open Discord while signed in and paste again.
-5. If `Quest data` says `not loaded`, open the Quests page once and reopen the check.
+5. If `Quest data` says `not loaded`, open the Quests page once and reopen the check. If it says `0 quests loaded`, the store is loaded and empty; that is not missing data.
+6. `Newer release` is `yes` only when the latest tag is higher. `4.3.77` is newer than `4.3.76`; `4.3.75` is not.
 
 The check reads saved data and makes one read-only GitHub request. It does not start a quest.
 

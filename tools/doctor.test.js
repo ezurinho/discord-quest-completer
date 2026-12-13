@@ -6,7 +6,9 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'discord-quest-completer.js'), 'utf8');
-const at = source.indexOf('function doctorRows(');
+const start = source.indexOf('function newerRelease(');
+const at = source.indexOf('function doctorRows(', start);
+assert.ok(start >= 0, 'newerRelease exists');
 assert.ok(at >= 0, 'doctorRows exists');
 let depth = 0;
 let end = source.indexOf('{', at);
@@ -18,26 +20,34 @@ for (; end < source.length; end += 1) {
   }
 }
 const sandbox = {};
-vm.runInNewContext(source.slice(at, end + 1) + '\nthis.rows = doctorRows;', sandbox);
+vm.runInNewContext(source.slice(start, end + 1) + '\nthis.rows = doctorRows;', sandbox);
 const rows = sandbox.rows({
-  version: '4.3.75',
-  latest: '4.3.76',
+  version: '4.3.76',
+  latest: '4.3.77',
   account: false,
   quests: 0,
+  loaded: false,
   missing: 'Open the Quests page once.',
   lastError: 'HTTP 404 · not available on this account',
 });
 const text = rows.map((row) => row.label + ': ' + row.value).join('\n');
-assert.match(text, /Installed version: 4\.3\.75/);
-assert.match(text, /Newer release: yes · 4\.3\.76/);
+assert.match(text, /Installed version: 4\.3\.76/);
+assert.match(text, /Newer release: yes · 4\.3\.77/);
 assert.match(text, /Discord account: not found/);
 assert.match(text, /Quest data: not loaded/);
 assert.match(text, /What is missing: Open the Quests page once\./);
 assert.match(text, /Last error: HTTP 404/);
-const current = sandbox.rows({ version: '4.3.75', latest: '4.3.75', account: true, quests: 4 });
+const current = sandbox.rows({ version: '4.3.76', latest: '4.3.76', account: true, quests: 4, loaded: true });
 assert.equal(current[1].value, 'no', 'same version is not a newer release');
 assert.equal(current[2].value, 'connected');
+assert.equal(current[3].value, '4 quests loaded');
+const older = sandbox.rows({ version: '4.3.76', latest: '4.3.75', account: true, quests: 0, loaded: true });
+assert.equal(older[1].value, 'no', 'an older release is not newer');
+assert.equal(older[3].value, '0 quests loaded', 'a loaded empty store is not missing data');
+assert.equal(older[4].value, 'nothing');
+assert.equal(sandbox.rows({ version: '4.3.10', latest: '4.3.9', account: true, quests: 0, loaded: true })[1].value, 'no', 'numeric compare, not text');
 
 assert.ok(source.includes('data-mix-bar'), 'quest mix chart exists');
 assert.ok(source.includes("data-mixseg=\"video\""), 'quest mix has a real video segment');
-console.log('doctor: 8/8 checks passed');
+assert.ok(source.includes('counts[key][0]'), 'quest mix counts claimed per type');
+console.log('doctor: 13/13 checks passed');

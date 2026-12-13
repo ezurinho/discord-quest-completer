@@ -93,16 +93,18 @@
   function rememberClaimed(id) { journalMark(id, 'done'); }
   function rememberClaimFailed(id) { journalMark(id, 'failed'); }
   // A setup check is a pure list: same input, same screen, no account needed.
+  function newerRelease(latest, current) { const a = String(latest).split('.').map(Number), b = String(current).split('.').map(Number); for (let i = 0; i < Math.max(a.length, b.length); i += 1) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); return false; }
   function doctorRows(info) {
     const i = info || {};
-    const newer = i.latest && i.latest !== i.version ? 'yes · ' + i.latest : i.latest ? 'no' : 'not checked';
-    return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.quests ? i.quests + ' quests loaded' : 'not loaded'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
+    const newer = !i.latest ? 'not checked' : newerRelease(i.latest, i.version) ? 'yes · ' + i.latest : 'no';
+    return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.loaded ? i.quests + ' quests loaded' : 'not loaded'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
   }
   function doctorInfo() {
     const last = state.lines.slice().reverse().find((line) => line.kind === 'err');
     const account = resolveAccount();
-    const missing = !account ? 'Open Discord while signed in.' : !state.quests.length ? 'Open the Quests page once.' : !state.mods ? 'Reload Discord and paste again.' : '';
-    return { version: VERSION, latest: state.latestRelease || '', account, quests: state.quests.length, missing, lastError: last ? last.text : '' };
+    const loaded = Boolean(state.mods && state.mods.questStore);
+    const missing = !account ? 'Open Discord while signed in.' : !loaded ? 'Open the Quests page once.' : '';
+    return { version: VERSION, latest: state.latestRelease || '', account, quests: state.quests.length, loaded, missing, lastError: last ? last.text : '' };
   }
   function renderDoctor(rows) {
     const box = state.ui && state.ui.querySelector('[data-doctor]');

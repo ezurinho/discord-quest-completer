@@ -1,3 +1,9 @@
+## 4.3.76 - 2026-12-13
+
+- The setup check compares release versions numerically. An older tag is not "newer".
+- A loaded quest store with zero quests says `0 quests loaded`, not `not loaded`.
+- The quest mix shows claimed/total by type, for example `Video 1/3`.
+
 ## 4.3.75 - 2026-12-13
 
 - Add a Check my setup screen that reads saved data only.

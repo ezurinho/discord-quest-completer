@@ -42,7 +42,11 @@ assert.match(document.querySelector('[data-week]').getAttribute('aria-label'), /
 assert.equal(document.querySelectorAll('[data-week-bars] i').length, 7);
 assert.equal(document.querySelectorAll('[data-month-bars] .dqc-month-col').length, 4);
 assert.equal(document.querySelectorAll('[data-mix-bar] [data-mixseg]').length, 3);
-assert.match(document.querySelector('[data-mix-bar]').getAttribute('aria-label'), /quests/);
+assert.equal(document.querySelector('[data-mixkey="video"]').textContent, 'Video 1/3');
+assert.equal(document.querySelector('[data-mixkey="game"]').textContent, 'Game 0/1');
+assert.equal(document.querySelector('[data-mixkey="other"]').textContent, 'Other 0/1');
+assert.equal(document.querySelector('[data-mix-total]').textContent, '5 quests');
+assert.equal(document.querySelector('[data-mix-bar]').getAttribute('aria-label'), 'Video 1 of 3, game 0 of 1, other 0 of 1 quests');
 assert.match(document.querySelector('[data-month-total]').textContent, /^1 in 4 weeks$/);
 assert.match(document.querySelector('[data-month-bars]').getAttribute('aria-label'), /Completed quests per week/);
 const withHistory = loadPanel();

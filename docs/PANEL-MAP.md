@@ -1,7 +1,7 @@
 # Panel map
 
 The console runs one paste file. The work code lives in short functions in
-`40-work.js` and `45-work-lanes.js`. This map uses the 1,264-line artifact.
+`40-work.js` and `45-work-lanes.js`. This map uses the 1,297-line artifact.
 
 | ID | What it is | Selector that opens it | Function that paints it | Source | Artifact |
 | --- | --- | --- | --- | --- | --- |
@@ -16,4 +16,4 @@ The console runs one paste file. The work code lives in short functions in
 The panel does not have tabs or separate windows. These IDs are regions of the
 same root panel. The only selector that opens a hidden panel is `#dqc-bubble`.
 
-| `#dqc-doctor` | Setup check screen | The `#dqc-doctor-open` button opens it | `openDoctor()` | `src/45-work-lanes.js:114` | `discord-quest-completer.js:793` |
+| `#dqc-doctor` | Setup check screen | The `#dqc-doctor-open` button opens it | `openDoctor()` | `src/45-work-lanes.js:116` | `discord-quest-completer.js:795` |
