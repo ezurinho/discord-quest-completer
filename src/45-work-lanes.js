@@ -15,8 +15,7 @@
     } catch (err) {
       // 404 here means the account cannot join it at all: expired, region-locked, or already claimed elsewhere. Retrying would only burn the queue.
       if (err && err.status === 404) {
-        blocked.add(quest.id);
-        journalMark(quest.id, 'skipped');
+        blocked.add(quest.id); journalMark(quest.id, 'skipped');
         log('cannot join: ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'err');
         return true;
       }
@@ -47,8 +46,7 @@
       return;
     }
     const step = (VIDEO_MIN_MS + Math.random() * (VIDEO_MAX_MS - VIDEO_MIN_MS)) / 1000;
-    const clock = videoClock.get(quest.id) || { base: current, at: Date.now() };
-    videoClock.set(quest.id, clock);
+    const clock = videoClock.get(quest.id) || { base: current, at: Date.now() }; videoClock.set(quest.id, clock);
     const ceiling = clock.base + (Date.now() - clock.at) / 1000 + VIDEO_SLACK_S;
     const next = Math.min(task.target, ceiling, Number((current + step).toFixed(6)));
     // A store that already sits at the ceiling means the player is ahead of us; posting a lower timestamp than the one stored is rejected, so the tick waits instead.
@@ -84,8 +82,7 @@
   function hydrateSaved() {
     const saved = accountKey('dqc-opted-out');
     if (saved) state.optedOut = new Set([...state.optedOut, ...loadIds(saved)]);
-    journalLoad();
-    blocked.clear();
+    journalLoad(); blocked.clear();
     state.journal.forEach((entry, id) => {
       if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
     });
@@ -101,8 +98,7 @@
     return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.quests ? i.quests + ' quests loaded' : 'not loaded'], ['Paused by hand', i.paused ? i.paused + ' quest' + (i.paused === 1 ? '' : 's') : 'none'], ['Saved cooldown', i.cooldown || 'none'], ['Saved journal', i.journal || 'none'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
   }
   function doctorInfo() {
-    const last = state.lines.slice().reverse().find((line) => line.kind === 'err');
-    const account = resolveAccount();
+    const last = state.lines.slice().reverse().find((line) => line.kind === 'err'), account = resolveAccount();
     const missing = !account ? 'Open Discord while signed in.' : !state.quests.length ? 'Open the Quests page once.' : !state.mods ? 'Reload Discord and paste again.' : '';
     return { version: VERSION, latest: state.latestRelease || '', checkedAt: state.doctorAt || 0, checkFailed: Boolean(state.doctorErr), account, quests: state.quests.length, paused: paused.size, cooldown: coolDownLeft() ? coolDownLabel(coolDownLeft()) : '', journal: journalNote().replace('saved journal: ', ''), missing, lastError: last ? last.text : '' };
   }

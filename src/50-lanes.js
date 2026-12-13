@@ -66,13 +66,11 @@
   }
   function releaseGame(mods, id) {
     const appId = gameApp.get(id);
-    gameApp.delete(id);
-    activeGames.delete(id);
+    gameApp.delete(id); activeGames.delete(id);
     if (!appId || !mods) return;
     // Two quests can name the same application; the process stays while another quest on this lane still wants it.
     if (Array.from(gameApp.values()).indexOf(appId) >= 0) return;
-    const game = standIns.get(appId);
-    if (!game) return;
+    const game = standIns.get(appId); if (!game) return;
     standIns.delete(appId);
     dispatchGames(mods, [], [game]);
   }
@@ -82,8 +80,7 @@
     gameApp.set(quest.id, task.appId);
     activeGames.add(quest.id);
     if (game.__dqcLive) return;
-    game.__dqcLive = true;
-    dispatchGames(mods, [game], []);
+    game.__dqcLive = true; dispatchGames(mods, [game], []);
   }
   // Retire what no longer belongs on the lane, then fill the free slots up to the limit.
   function pumpGames(mods) {
@@ -113,8 +110,7 @@
     try {
       await runOnce();
     } catch (err) {
-      log('crash: ' + errorText(err), 'err');
-      console.error('[dqc]', err);
+      log('crash: ' + errorText(err), 'err'); console.error('[dqc]', err);
       stop();
     }
   }
@@ -137,8 +133,7 @@
       return;
     }
     log('reading the client modules');
-    const mods = modules();
-    blocked.clear();
+    const mods = modules(); blocked.clear();
     // Fresh journal skips survive: a reload does not retry them.
     for (const [id, entry] of state.journal) {
       if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
@@ -156,9 +151,7 @@
       return;
     }
     state.running = true;
-    sent.clear();
-    stalls.clear();
-    videoClock.clear();
+    sent.clear(); stalls.clear(); videoClock.clear();
     state.sig = '';
     traffic.post = mods.api.post.bind(mods.api);
     state.mods = mods;
@@ -252,24 +245,20 @@
     log('running: leave the app open', 'ok');
   }
   function stop() {
-    state.running = false;
-    state.key = null;
-    if (state.park) cancelOwned(state.park);
-    state.park = null;
+    state.running = false; state.key = null;
+    if (state.park) cancelOwned(state.park); state.park = null;
     // An in-flight request must unwind even when its reply never arrives.
     if (traffic.abort) { const abort = traffic.abort; traffic.abort = null; abort({ status: 0, message: 'stopped' }); }
     traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' }));
     // Stand-ins are removed before restoring the store: nobody beats for a dead process.
     if (state.mods && standIns.size) dispatchGames(state.mods, [], Array.from(standIns.values()));
-    activeGames.clear();
-    gameApp.clear();
+    activeGames.clear(); gameApp.clear();
     unpatchRunStore(state.mods);
     if (state.video) cancelOwned(state.video);
     state.video = null;
     for (const id of Array.from(state.timers.keys())) stopVideo(id);
     if (state.pulse) cancelOwned(state.pulse);
-    state.pulse = null;
-    state.pulseFn = null;
+    state.pulse = null; state.pulseFn = null;
     // Waits inside the lanes (heartbeat, retry, queue gap) are timers too.
     clearOwnedTimers();
     const panel = state.ui;

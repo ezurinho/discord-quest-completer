@@ -170,3 +170,15 @@ ok('the resume note counts the live quests, not the whole journal', () => {
   state.journal.set('gone', { state: 'done', at: now });
   assert.equal(api.journalNote(), 'saved journal: 1 done, 1 skipped, 1 failed');
 });
+
+ok('a timestamp that is not a real date stays out of the journal', () => {
+  const { store, state, api } = sandbox();
+  store.set('dqc-journal', JSON.stringify({
+    good: { state: 'done', at: Date.now() },
+    huge: { state: 'done', at: 1e20 },
+  }));
+  api.journalLoad();
+  assert.equal(state.journal.has('huge'), false, 'an out-of-range time is not a date');
+  assert.equal(state.journal.has('good'), true);
+  for (const [, entry] of state.journal) assert.doesNotThrow(() => new Date(entry.at).toISOString());
+});

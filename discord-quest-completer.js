@@ -38,7 +38,8 @@
     const key = accountKey(JOURNAL_KEY); if (!key) return;
     let raw = {};
     try { raw = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (err) { raw = {}; }
-    const saved = journalRecent(Object.keys(raw).map((id) => [id, raw[id]]).filter(([, entry]) => entry && JOURNAL_STATES.indexOf(entry.state) >= 0 && Number(entry.at) > 0));
+    const isTime = (at) => Number(at) > 0 && Number.isFinite(new Date(Number(at)).getTime());
+    const saved = journalRecent(Object.keys(raw).map((id) => [id, raw[id]]).filter(([, entry]) => entry && JOURNAL_STATES.indexOf(entry.state) >= 0 && isTime(entry.at)));
     saved.forEach(([id, entry]) => state.journal.set(id, { state: entry.state, at: Number(entry.at) }));
     let imported = false;
     for (const [base, stateName] of [['dqc-claimed', 'done'], ['dqc-claim-failed', 'failed']]) {
@@ -381,7 +382,7 @@
   }
   function journalText() {
     const rows = journalRows().map(([id, entry]) => new Date(entry.at).toISOString() + ' ' + entry.state + ' ' + id);
-    return ['quest journal: ' + rows.length + ' entries · ' + paused.size + ' paused · ' + dailyCapText(state.quests)].concat(rows).join('\n');
+    return ['quest journal: ' + rows.length + ' entries · ' + paused.size + ' paused · ' + dailyCapText(state.quests) + ' · v' + VERSION].concat(rows).join('\n');
   }
   async function copyJournal() {
     const text = journalText();
@@ -697,8 +698,7 @@
       return true;
     } catch (err) {
       if (err && err.status === 404) {
-        blocked.add(quest.id);
-        journalMark(quest.id, 'skipped');
+        blocked.add(quest.id); journalMark(quest.id, 'skipped');
         log('cannot join: ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'err');
         return true;
       }
@@ -728,8 +728,7 @@
       return;
     }
     const step = (VIDEO_MIN_MS + Math.random() * (VIDEO_MAX_MS - VIDEO_MIN_MS)) / 1000;
-    const clock = videoClock.get(quest.id) || { base: current, at: Date.now() };
-    videoClock.set(quest.id, clock);
+    const clock = videoClock.get(quest.id) || { base: current, at: Date.now() }; videoClock.set(quest.id, clock);
     const ceiling = clock.base + (Date.now() - clock.at) / 1000 + VIDEO_SLACK_S;
     const next = Math.min(task.target, ceiling, Number((current + step).toFixed(6)));
     if (next <= current) return;
@@ -762,8 +761,7 @@
   function hydrateSaved() {
     const saved = accountKey('dqc-opted-out');
     if (saved) state.optedOut = new Set([...state.optedOut, ...loadIds(saved)]);
-    journalLoad();
-    blocked.clear();
+    journalLoad(); blocked.clear();
     state.journal.forEach((entry, id) => {
       if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
     });
@@ -777,8 +775,7 @@
     return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.quests ? i.quests + ' quests loaded' : 'not loaded'], ['Paused by hand', i.paused ? i.paused + ' quest' + (i.paused === 1 ? '' : 's') : 'none'], ['Saved cooldown', i.cooldown || 'none'], ['Saved journal', i.journal || 'none'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
   }
   function doctorInfo() {
-    const last = state.lines.slice().reverse().find((line) => line.kind === 'err');
-    const account = resolveAccount();
+    const last = state.lines.slice().reverse().find((line) => line.kind === 'err'), account = resolveAccount();
     const missing = !account ? 'Open Discord while signed in.' : !state.quests.length ? 'Open the Quests page once.' : !state.mods ? 'Reload Discord and paste again.' : '';
     return { version: VERSION, latest: state.latestRelease || '', checkedAt: state.doctorAt || 0, checkFailed: Boolean(state.doctorErr), account, quests: state.quests.length, paused: paused.size, cooldown: coolDownLeft() ? coolDownLabel(coolDownLeft()) : '', journal: journalNote().replace('saved journal: ', ''), missing, lastError: last ? last.text : '' };
   }
@@ -1075,12 +1072,10 @@
   }
   function releaseGame(mods, id) {
     const appId = gameApp.get(id);
-    gameApp.delete(id);
-    activeGames.delete(id);
+    gameApp.delete(id); activeGames.delete(id);
     if (!appId || !mods) return;
     if (Array.from(gameApp.values()).indexOf(appId) >= 0) return;
-    const game = standIns.get(appId);
-    if (!game) return;
+    const game = standIns.get(appId); if (!game) return;
     standIns.delete(appId);
     dispatchGames(mods, [], [game]);
   }
@@ -1090,8 +1085,7 @@
     gameApp.set(quest.id, task.appId);
     activeGames.add(quest.id);
     if (game.__dqcLive) return;
-    game.__dqcLive = true;
-    dispatchGames(mods, [game], []);
+    game.__dqcLive = true; dispatchGames(mods, [game], []);
   }
   function pumpGames(mods) {
     if (!mods) return;
@@ -1120,8 +1114,7 @@
     try {
       await runOnce();
     } catch (err) {
-      log('crash: ' + errorText(err), 'err');
-      console.error('[dqc]', err);
+      log('crash: ' + errorText(err), 'err'); console.error('[dqc]', err);
       stop();
     }
   }
@@ -1142,8 +1135,7 @@
       return;
     }
     log('reading the client modules');
-    const mods = modules();
-    blocked.clear();
+    const mods = modules(); blocked.clear();
     for (const [id, entry] of state.journal) {
       if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
     }
@@ -1159,9 +1151,7 @@
       return;
     }
     state.running = true;
-    sent.clear();
-    stalls.clear();
-    videoClock.clear();
+    sent.clear(); stalls.clear(); videoClock.clear();
     state.sig = '';
     traffic.post = mods.api.post.bind(mods.api);
     state.mods = mods;
@@ -1245,22 +1235,18 @@
     log('running: leave the app open', 'ok');
   }
   function stop() {
-    state.running = false;
-    state.key = null;
-    if (state.park) cancelOwned(state.park);
-    state.park = null;
+    state.running = false; state.key = null;
+    if (state.park) cancelOwned(state.park); state.park = null;
     if (traffic.abort) { const abort = traffic.abort; traffic.abort = null; abort({ status: 0, message: 'stopped' }); }
     traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' }));
     if (state.mods && standIns.size) dispatchGames(state.mods, [], Array.from(standIns.values()));
-    activeGames.clear();
-    gameApp.clear();
+    activeGames.clear(); gameApp.clear();
     unpatchRunStore(state.mods);
     if (state.video) cancelOwned(state.video);
     state.video = null;
     for (const id of Array.from(state.timers.keys())) stopVideo(id);
     if (state.pulse) cancelOwned(state.pulse);
-    state.pulse = null;
-    state.pulseFn = null;
+    state.pulse = null; state.pulseFn = null;
     clearOwnedTimers();
     const panel = state.ui;
     if (panel) {

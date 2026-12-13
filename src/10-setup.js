@@ -39,7 +39,9 @@
     const key = accountKey(JOURNAL_KEY); if (!key) return;
     let raw = {};
     try { raw = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (err) { raw = {}; }
-    const saved = journalRecent(Object.keys(raw).map((id) => [id, raw[id]]).filter(([, entry]) => entry && JOURNAL_STATES.indexOf(entry.state) >= 0 && Number(entry.at) > 0));
+    // A huge `at` passes > 0 but is not a date: it makes toISOString() throw when the journal is copied.
+    const isTime = (at) => Number(at) > 0 && Number.isFinite(new Date(Number(at)).getTime());
+    const saved = journalRecent(Object.keys(raw).map((id) => [id, raw[id]]).filter(([, entry]) => entry && JOURNAL_STATES.indexOf(entry.state) >= 0 && isTime(entry.at)));
     saved.forEach(([id, entry]) => state.journal.set(id, { state: entry.state, at: Number(entry.at) }));
     // The old done/failed lists are imported once and retired.
     let imported = false;

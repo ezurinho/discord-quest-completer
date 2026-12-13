@@ -69,6 +69,7 @@ api.state.selected.add('play');
 api.togglePause('play');
 const copied = api.journalText();
 assert.match(copied, /^quest journal: 3 entries · 1 paused · Daily 1 completed/);
+assert.match(copied, /· v\d+\.\d+\.\d+$/m, 'the copied journal names the build');
 assert.match(copied, /\n/);
 api.togglePause('play');
 api.state.journal.delete('watch');

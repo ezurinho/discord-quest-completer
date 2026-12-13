@@ -43,7 +43,7 @@
   }
   function journalText() {
     const rows = journalRows().map(([id, entry]) => new Date(entry.at).toISOString() + ' ' + entry.state + ' ' + id);
-    return ['quest journal: ' + rows.length + ' entries · ' + paused.size + ' paused · ' + dailyCapText(state.quests)].concat(rows).join('\n');
+    return ['quest journal: ' + rows.length + ' entries · ' + paused.size + ' paused · ' + dailyCapText(state.quests) + ' · v' + VERSION].concat(rows).join('\n');
   }
   async function copyJournal() {
     const text = journalText();
