@@ -19,8 +19,7 @@
   function setGameLimit(next) {
     try { localStorage.setItem(GAME_LIMIT_KEY, String(clampLimit(next))); } catch (err) { /* private mode */ } if (state.mods) pumpGames(state.mods); state.sig = ''; render();
   }
-  function pausedLoad() {
-    paused.clear(); pauseAllKept.clear(); const key = accountKey('dqc-paused'); if (!key) return;
+  function pausedLoad() { paused.clear(); pauseAllKept.clear(); const key = accountKey('dqc-paused'); if (!key) return;
     // Both reads catch a blocked store: this used to throw before the panel was built.
     let saved = loadIds(key); const legacy = loadIds('dqc-paused'); // the old global list, adopted once
     if (!saved.size && legacy.size) { saved = legacy; saveIds(key, saved); saveIds('dqc-paused', new Set()); }
@@ -28,9 +27,7 @@
   }
   function pausedSave() { saveIds(accountKey('dqc-paused'), paused); } function pausedKeptSave() { saveIds(accountKey('dqc-pause-kept'), pauseAllKept); }
   // Pausing one quest is not stopping the run: the other lane keeps its cadence and the game lane backfills the freed slot with the next quest in the queue.
-  function togglePause(id) {
-    const quest = state.quests.find((q) => q.id === id);
-    if (!quest) return;
+  function togglePause(id) { const quest = state.quests.find((q) => q.id === id); if (!quest) return;
     if (!paused.has(id) && (!state.selected.has(id) || !isSupported(taskOf(quest), quest) || startsAt(quest) || (quest.userStatus && quest.userStatus.completedAt))) { log('not a quest this script drives', 'warn'); return; }
     const name = taskOf(quest) ? taskOf(quest).name : id;
     if (paused.has(id)) {
@@ -58,18 +55,14 @@
     else { for (const quest of live) { if (pauseAllKept.has(quest.id) || !paused.has(quest.id)) continue; paused.delete(quest.id); resumed += 1; if (state.mods) beatIfDriven(state.mods, quest); if (state.running) { const task = taskOf(quest); if (task && !(quest.userStatus && quest.userStatus.enrolledAt)) joinOrRetry(quest, task); } } pauseAllKept.clear(); }
     pausedSave(); pausedKeptSave(); if (state.mods) pumpGames(state.mods); log((parking ? 'paused ' + live.length : 'resumed ' + resumed) + ' quest' + (live.length === 1 ? '' : 's') + ' · the run keeps its place'); state.sig = ''; render();
   }
-  function releaseGame(mods, id) {
-    const appId = gameApp.get(id);
-    gameApp.delete(id); activeGames.delete(id);
+  function releaseGame(mods, id) { const appId = gameApp.get(id); gameApp.delete(id); activeGames.delete(id);
     if (!appId || !mods) return;
     // Two quests can name the same application; the process stays while another quest on this lane still wants it.
     if (Array.from(gameApp.values()).indexOf(appId) >= 0) return;
     const game = standIns.get(appId); if (!game) return; standIns.delete(appId);
     dispatchGames(mods, [], [game]);
   }
-  function activateGame(mods, quest, task) {
-    if (!task.appId) return;
-    const game = fakeGame(task.appId);
+  function activateGame(mods, quest, task) { if (!task.appId) return; const game = fakeGame(task.appId);
     gameApp.set(quest.id, task.appId);
     activeGames.add(quest.id);
     if (game.__dqcLive) return;

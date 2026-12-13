@@ -18,24 +18,20 @@
   const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), retryUntil: new Map(), retryLog: [], chosen: false, park: null };
   function resetRetryState() { state.retries.clear(); state.retryUntil.clear(); state.retryLog = []; }
   const SAVED_LIMIT = 200;
-  function loadIds(key) {
-    if (!key) return new Set();
+  function loadIds(key) { if (!key) return new Set();
     try {
       const raw = JSON.parse(localStorage.getItem(key) || '[]');
       return new Set(Array.isArray(raw) ? raw.slice(-SAVED_LIMIT).map(String) : []);
     } catch (err) { return new Set(); }
   }
-  function saveIds(key, ids) {
-    if (!key) return;
+  function saveIds(key, ids) { if (!key) return;
     try { localStorage.setItem(key, JSON.stringify(Array.from(ids).slice(-SAVED_LIMIT))); } catch (err) { /* private mode */ }
   }
   const JOURNAL_KEY = 'dqc-journal';
   const JOURNAL_STATES = ['done', 'skipped', 'failed'];
   const JOURNAL_TTL_MS = 12 * 60 * 60 * 1000;
   const journalRecent = (list) => list.sort((a, b) => b[1].at - a[1].at).slice(0, SAVED_LIMIT);
-  function journalLoad() {
-    state.journal = new Map();
-    const key = accountKey(JOURNAL_KEY); if (!key) return;
+  function journalLoad() { state.journal = new Map(); const key = accountKey(JOURNAL_KEY); if (!key) return;
     let raw = {};
     try { raw = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (err) { raw = {}; }
     const isTime = (at) => Number(at) > 0 && Number.isFinite(new Date(Number(at)).getTime());
@@ -52,14 +48,11 @@
     }
     if (imported) journalSave();
   }
-  function journalSave() {
-    const key = accountKey(JOURNAL_KEY);
-    if (!key) return;
+  function journalSave() { const key = accountKey(JOURNAL_KEY); if (!key) return;
     const out = {}; journalRecent(Array.from(state.journal.entries())).forEach(([id, entry]) => { out[id] = { state: entry.state, at: entry.at }; });
     try { localStorage.setItem(key, JSON.stringify(out)); } catch (err) { /* private mode */ }
   }
-  function journalMark(id, stateName) {
-    if (!id || JOURNAL_STATES.indexOf(stateName) < 0) return;
+  function journalMark(id, stateName) { if (!id || JOURNAL_STATES.indexOf(stateName) < 0) return;
     state.journal.set(id, { state: stateName, at: Date.now() });
     if (stateName === 'failed') state.retries.set(id, (state.retries.get(id) || 0) + 1);
     else if (stateName === 'done') state.retries.delete(id);
@@ -84,8 +77,7 @@
     return state.account;
   }
   function accountKey(base) { const account = resolveAccount(); return account ? `${base}:${account}` : null; }
-  function syncAccount() {
-    const next = resolveAccount(); if (next === state.account) return;
+  function syncAccount() { const next = resolveAccount(); if (next === state.account) return;
     state.selected.clear(); state.seen.clear(); state.chosen = false;
     if (state.account) state.optedOut.clear(); state.account = next;
     blocked.clear();
@@ -168,13 +160,10 @@
       ownedTimers.set(id, () => { clearTimeout(id); resolve(false); });
     });
   }
-  function clearOwnedTimers() {
-    const list = Array.from(ownedTimers.values());
-    ownedTimers.clear();
+  function clearOwnedTimers() { const list = Array.from(ownedTimers.values()); ownedTimers.clear();
     for (const cancel of list) cancel();
   }
-  function clampPanelPos(left, top, width, height, panelWidth, panelHeight) {
-    const x = Number(left) || 0, y = Number(top) || 0; if (!(Number(width) > 0) || !(Number(height) > 0)) return { left: x, top: y };
+  function clampPanelPos(left, top, width, height, panelWidth, panelHeight) { const x = Number(left) || 0, y = Number(top) || 0; if (!(Number(width) > 0) || !(Number(height) > 0)) return { left: x, top: y };
     return { left: Math.min(Math.max(0, x), Math.max(0, width - (Number(panelWidth) || 0))), top: Math.min(Math.max(0, y), Math.max(0, height - (Number(panelHeight) || 0))) };
   }
   function allModules() {
@@ -383,7 +372,7 @@
   function journalText() {
     const rows = journalRows().map(([id, entry]) => new Date(entry.at).toISOString() + ' ' + entry.state + ' ' + id);
     const queue = totalLeftSeconds() ? totalEtaText() + finishClockText() : '';
-    const cool = coolDownLeft() ? ' · cooldown ' + coolDownLabel(coolDownLeft()) + ' · ends ' + coolDownClock(Date.now() + coolDownLeft()) + (coolDownStrike() ? ' · strike ' + coolDownStrike() : '') : '';
+    const cool = (coolDownLeft() ? ' · cooldown ' + coolDownLabel(coolDownLeft()) + ' · ends ' + coolDownClock(Date.now() + coolDownLeft()) + (coolDownStrike() ? ' · strike ' + coolDownStrike() : '') : '') + ' · lanes video ' + (state.video ? 1 : 0) + '/1 · game ' + activeGames.size + '/' + gameLimit();
     return ['quest journal: ' + rows.length + ' entries · ' + paused.size + ' paused · ' + dailyCapText(state.quests) + cool + queue + ' · v' + VERSION].concat(rows).join('\n');
   }
   async function copyJournal() {
@@ -526,7 +515,9 @@
   function totalLeftSeconds() { return state.quests.reduce((sum, quest) => { const task = taskOf(quest), target = Number(task && task.target); return sum + (task && Number.isFinite(target) && state.selected.has(quest.id) && !(quest.userStatus && quest.userStatus.completedAt) && !paused.has(quest.id) && !blocked.has(quest.id) && isSupported(task, quest) ? Math.max(0, target - questValue(quest, task.key)) : 0); }, 0); }
   function totalEtaText() { const left = totalLeftSeconds(); return left ? etaText(0, left).replace(' left', ' total') : ''; } function finishClockText(now = Date.now()) { const left = totalLeftSeconds(); if (!left) return ''; return ' · done by ' + coolDownClock(now + Math.ceil(left / SPEED) * 1000, now); }
   function dailyQuestCount(quests, now = Date.now()) { const start = new Date(now); start.setHours(0, 0, 0, 0); const end = new Date(start); end.setDate(end.getDate() + 1); const ids = new Set(); for (const quest of quests || []) { const at = Date.parse(quest && quest.userStatus && quest.userStatus.completedAt); if (Number.isFinite(at) && at >= start.getTime() && at < end.getTime()) ids.add(quest.id); } return ids.size; } // Discord starts its 24 h timer when the third quest closes, so the window is not a calendar day: it can still be open at 00:30. The old reset read only today's completions and went quiet after midnight while the account was still capped.
-  function dailyCapResetAt(quests, now = Date.now()) { const done = new Map(); for (const quest of quests || []) { const at = Date.parse(quest && quest.userStatus && quest.userStatus.completedAt); if (Number.isFinite(at) && at <= now && !done.has(quest.id)) done.set(quest.id, at); } const times = [...done.values()].sort((a, b) => a - b); let three = 0, until = 0; for (const at of times) { if (at < until) continue; three += 1; if (three === 3) { three = 0; until = at + 864e5; } } return until > now ? until : 0; } function dailyCapText(quests, now = Date.now()) { const done = dailyQuestCount(quests, now); const reset = dailyCapResetAt(quests, now); let text = 'Daily ' + done + ' completed · teen cap 3'; if (reset) { const left = reset - now; const total = Math.max(1, Math.ceil(left / 6e4)); const at = new Date(reset); const hh = String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0'); const tomorrow = new Date(now).toDateString() !== at.toDateString(); text += ' · cap reached · resets in ' + Math.floor(total / 60) + 'h ' + (total % 60) + 'm · at ' + hh + (tomorrow ? ' tomorrow' : ''); } return text; } function weeklyQuestCounts(quests, now = Date.now(), journal = []) { const today = new Date(now); today.setHours(0, 0, 0, 0); const counts = [0, 0, 0, 0, 0, 0, 0]; const ids = new Set(); const add = (id, at) => { if (!Number.isFinite(at) || at >= today.getTime() + 864e5) return; const day = new Date(at); day.setHours(0, 0, 0, 0); const back = Math.round((today.getTime() - day.getTime()) / 864e5); if (back < 0 || back > 6) return; const key = String(id || '') + ':' + back; if (ids.has(key)) return; ids.add(key); counts[6 - back] += 1; }; for (const quest of quests || []) add(quest.id, Date.parse(quest && quest.userStatus && quest.userStatus.completedAt)); for (const row of journal || []) add(row.id, row.at); return counts; }   function weeklyStreak(counts) { let index = 6; if (!counts[index]) index -= 1; let streak = 0; while (index >= 0 && counts[index] > 0) { streak += 1; index -= 1; } return streak; }   function weeklyQuestText(quests, now = Date.now(), journal = []) { const counts = weeklyQuestCounts(quests, now, journal); const total = counts.reduce((sum, value) => sum + value, 0); const best = Math.max.apply(null, counts); const streak = weeklyStreak(counts); const active = counts.filter((value) => value > 0).length; const average = active ? Math.round(total / active) : 0; const day = total ? ' · top ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(new Date(now).setHours(0, 0, 0, 0) - (6 - counts.indexOf(best)) * 864e5).getDay()] : ''; return 'Last 7 days: ' + total + ' completed · best ' + best + ' in a day · streak ' + streak + (streak === 1 ? ' day' : ' days') + ' · avg ' + average + '/day' + day; }
+  function dailyCapWindow(quests, now = Date.now()) { const done = new Map(); for (const quest of quests || []) { const at = Date.parse(quest && quest.userStatus && quest.userStatus.completedAt); if (Number.isFinite(at) && at <= now && !done.has(quest.id)) done.set(quest.id, at); } const times = [...done.values()].sort((a, b) => a - b); let three = 0, until = 0, first = 0; for (const at of times) { if (at < until) continue; if (!three) first = at; three += 1; if (three === 3) { three = 0; until = at + 864e5; } } return until > now ? { until, first } : null; }
+  function dailyCapResetAt(quests, now = Date.now()) { const window = dailyCapWindow(quests, now); return window ? window.until : 0; }
+  function dailyCapText(quests, now = Date.now()) { const window = dailyCapWindow(quests, now); const ids = new Set(); for (const quest of quests || []) { const at = Date.parse(quest && quest.userStatus && quest.userStatus.completedAt); if (window && Number.isFinite(at) && at >= window.first && at <= now) ids.add(quest.id); } const done = window ? ids.size : dailyQuestCount(quests, now); let text = 'Daily ' + done + ' completed · teen cap 3'; if (window) { const left = window.until - now; const total = Math.max(1, Math.ceil(left / 6e4)); const at = new Date(window.until); const hh = String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0'); const tomorrow = new Date(now).toDateString() !== at.toDateString(); text += ' · cap reached · resets in ' + Math.floor(total / 60) + 'h ' + (total % 60) + 'm · at ' + hh + (tomorrow ? ' tomorrow' : ''); } return text; } function weeklyQuestCounts(quests, now = Date.now(), journal = []) { const today = new Date(now); today.setHours(0, 0, 0, 0); const counts = [0, 0, 0, 0, 0, 0, 0]; const ids = new Set(); const add = (id, at) => { if (!Number.isFinite(at) || at >= today.getTime() + 864e5) return; const day = new Date(at); day.setHours(0, 0, 0, 0); const back = Math.round((today.getTime() - day.getTime()) / 864e5); if (back < 0 || back > 6) return; const key = String(id || '') + ':' + back; if (ids.has(key)) return; ids.add(key); counts[6 - back] += 1; }; for (const quest of quests || []) add(quest.id, Date.parse(quest && quest.userStatus && quest.userStatus.completedAt)); for (const row of journal || []) add(row.id, row.at); return counts; }   function weeklyStreak(counts) { let index = 6; if (!counts[index]) index -= 1; let streak = 0; while (index >= 0 && counts[index] > 0) { streak += 1; index -= 1; } return streak; }   function weeklyQuestText(quests, now = Date.now(), journal = []) { const counts = weeklyQuestCounts(quests, now, journal); const total = counts.reduce((sum, value) => sum + value, 0); const best = Math.max.apply(null, counts); const streak = weeklyStreak(counts); const active = counts.filter((value) => value > 0).length; const average = active ? Math.round(total / active) : 0; const day = total ? ' · top ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(new Date(now).setHours(0, 0, 0, 0) - (6 - counts.indexOf(best)) * 864e5).getDay()] : ''; return 'Last 7 days: ' + total + ' completed · best ' + best + ' in a day · streak ' + streak + (streak === 1 ? ' day' : ' days') + ' · avg ' + average + '/day' + day; }
   function journalDoneRows() { const rows = []; state.journal.forEach((entry, id) => { if (entry.state === 'done') rows.push({ id, at: entry.at }); }); return rows; }
   function monthlyQuestCounts(quests, journal, now = Date.now()) { const today = new Date(now); today.setHours(0, 0, 0, 0); const first = today.getTime() - 27 * 864e5; const counts = [0, 0, 0, 0]; const seen = new Set(); const add = (id, at) => { if (!Number.isFinite(at) || at < first || at >= today.getTime() + 864e5) return; const day = new Date(at); day.setHours(0, 0, 0, 0); const back = Math.round((today.getTime() - day.getTime()) / 864e5); if (back < 0 || back > 27) return; const key = String(id || '') + ':' + back; if (seen.has(key)) return; seen.add(key); counts[3 - Math.floor(back / 7)] += 1; }; for (const quest of quests || []) add(quest.id, Date.parse(quest && quest.userStatus && quest.userStatus.completedAt)); for (const row of journal || []) add(row.id, row.at); return counts; }
   function isSupported(task, quest) {
@@ -636,7 +627,7 @@
         if (label) label.textContent = names[key] + ' ' + counts[key];
       }
       const totalBox = chart.querySelector('[data-chart-total]');
-      if (totalBox) totalBox.textContent = claimed + ' / ' + total + ' claimed'; const dailyBox = chart.querySelector('[data-daily]'); if (dailyBox) { const daily = dailyQuestCount(state.quests); dailyBox.textContent = dailyCapText(state.quests); dailyBox.setAttribute('aria-label', daily + ' quest' + (daily === 1 ? '' : 's') + ' completed today. Discord limits accounts aged 13 to 17 to three quests per day.'); } const weekBox = chart.querySelector('[data-week]'); const weekBars = chart.querySelector('[data-week-bars]'); const doneRows = journalDoneRows(), now = Date.now(); if (weekBox) { const counts = weeklyQuestCounts(state.quests, now, doneRows); const label = weeklyQuestText(state.quests, now, doneRows); weekBox.textContent = label;         weekBox.setAttribute('aria-label', label + '. A streak counts consecutive days with at least one completed quest. The seven bars are the last seven local days, oldest first.'); if (weekBars) { if (weekBars.children.length !== 7) { weekBars.textContent = ''; for (let i = 0; i < 7; i += 1) weekBars.appendChild(document.createElement('i')); } const peak = Math.max(1, Math.max.apply(null, counts)); for (let i = 0; i < 7; i += 1) { const bar = weekBars.children[i]; bar.setAttribute('style', 'height:' + (4 + Math.round(counts[i] / peak * 12)) + 'px'); bar.setAttribute('title', (i === 6 ? 'Today' : (6 - i) + ' days ago') + ': ' + counts[i] + ' completed'); bar.setAttribute('aria-label', (i === 6 ? 'Today' : (6 - i) + ' days ago') + ': ' + counts[i] + ' completed'); } } }
+      if (totalBox) totalBox.textContent = claimed + ' / ' + total + ' claimed'; const dailyBox = chart.querySelector('[data-daily]'); if (dailyBox) { const capText = dailyCapText(state.quests); dailyBox.textContent = capText; dailyBox.setAttribute('aria-label', capText + '. Discord limits accounts aged 13 to 17 to three quests per day.'); } const weekBox = chart.querySelector('[data-week]'); const weekBars = chart.querySelector('[data-week-bars]'); const doneRows = journalDoneRows(), now = Date.now(); if (weekBox) { const counts = weeklyQuestCounts(state.quests, now, doneRows); const label = weeklyQuestText(state.quests, now, doneRows); weekBox.textContent = label;         weekBox.setAttribute('aria-label', label + '. A streak counts consecutive days with at least one completed quest. The seven bars are the last seven local days, oldest first.'); if (weekBars) { if (weekBars.children.length !== 7) { weekBars.textContent = ''; for (let i = 0; i < 7; i += 1) weekBars.appendChild(document.createElement('i')); } const peak = Math.max(1, Math.max.apply(null, counts)); for (let i = 0; i < 7; i += 1) { const bar = weekBars.children[i]; bar.setAttribute('style', 'height:' + (4 + Math.round(counts[i] / peak * 12)) + 'px'); bar.setAttribute('title', (i === 6 ? 'Today' : (6 - i) + ' days ago') + ': ' + counts[i] + ' completed'); bar.setAttribute('aria-label', (i === 6 ? 'Today' : (6 - i) + ' days ago') + ': ' + counts[i] + ' completed'); } } }
       const monthBox = chart.querySelector('[data-month-total]'), monthBars = chart.querySelector('[data-month-bars]'); if (monthBox) { const monthCounts = monthlyQuestCounts(state.quests, doneRows); const monthTotal = monthCounts.reduce((sum, value) => sum + value, 0); const monthLabels = ['4w', '3w', '2w', '7d']; monthBox.textContent = monthTotal + ' in 4 weeks'; if (monthBars) { if (monthBars.children.length !== 4) { monthBars.textContent = ''; for (let i = 0; i < 4; i += 1) { const col = document.createElement('div'); col.className = 'dqc-month-col'; col.appendChild(document.createElement('b')); col.appendChild(document.createElement('i')); col.appendChild(document.createElement('span')); monthBars.appendChild(col); } } const monthPeak = Math.max(1, Math.max.apply(null, monthCounts)); for (let i = 0; i < 4; i += 1) { const col = monthBars.children[i]; col.children[0].textContent = String(monthCounts[i]); col.children[1].setAttribute('style', 'height:' + (monthCounts[i] ? 6 + Math.round(monthCounts[i] / monthPeak * 20) : 0) + 'px'); col.children[2].textContent = monthLabels[i]; col.setAttribute('title', monthLabels[i] + ': ' + monthCounts[i] + ' completed'); col.setAttribute('aria-label', monthLabels[i] + ': ' + monthCounts[i] + ' completed'); } monthBars.setAttribute('aria-label', 'Completed quests per week, oldest first: ' + monthCounts.join(', ')); } }
       const mix = chart.querySelector('[data-mix-bar]');
       if (mix) { const counts = { video: 0, game: 0, other: 0 }; state.quests.forEach((q) => { const task = taskOf(q); const key = task && task.type === 'VIDEO' ? 'video' : task && task.type === 'GAME' ? 'game' : 'other'; counts[key] += 1; }); for (const key of Object.keys(counts)) { const seg = mix.querySelector('[data-mixseg="' + key + '"]'); const label = chart.querySelector('[data-mixkey="' + key + '"]'); const pct = total ? Math.round(counts[key] / total * 100) : 0; if (seg) { seg.setAttribute('style', 'width:' + pct + '%;display:' + (counts[key] ? 'block' : 'none')); seg.setAttribute('aria-label', key + ' ' + counts[key]); } if (label) label.textContent = key[0].toUpperCase() + key.slice(1) + ' ' + counts[key]; } const mixTotal = chart.querySelector('[data-mix-total]'); if (mixTotal) mixTotal.textContent = total + ' quest' + (total === 1 ? '' : 's'); mix.setAttribute('aria-label', 'Video ' + counts.video + ', game ' + counts.game + ', other ' + counts.other + ' quests'); }
@@ -1007,16 +998,13 @@
   function setGameLimit(next) {
     try { localStorage.setItem(GAME_LIMIT_KEY, String(clampLimit(next))); } catch (err) { /* private mode */ } if (state.mods) pumpGames(state.mods); state.sig = ''; render();
   }
-  function pausedLoad() {
-    paused.clear(); pauseAllKept.clear(); const key = accountKey('dqc-paused'); if (!key) return;
+  function pausedLoad() { paused.clear(); pauseAllKept.clear(); const key = accountKey('dqc-paused'); if (!key) return;
     let saved = loadIds(key); const legacy = loadIds('dqc-paused'); // the old global list, adopted once
     if (!saved.size && legacy.size) { saved = legacy; saveIds(key, saved); saveIds('dqc-paused', new Set()); }
     saved.forEach((id) => paused.add(id)); loadIds(accountKey('dqc-pause-kept')).forEach((id) => pauseAllKept.add(id));
   }
   function pausedSave() { saveIds(accountKey('dqc-paused'), paused); } function pausedKeptSave() { saveIds(accountKey('dqc-pause-kept'), pauseAllKept); }
-  function togglePause(id) {
-    const quest = state.quests.find((q) => q.id === id);
-    if (!quest) return;
+  function togglePause(id) { const quest = state.quests.find((q) => q.id === id); if (!quest) return;
     if (!paused.has(id) && (!state.selected.has(id) || !isSupported(taskOf(quest), quest) || startsAt(quest) || (quest.userStatus && quest.userStatus.completedAt))) { log('not a quest this script drives', 'warn'); return; }
     const name = taskOf(quest) ? taskOf(quest).name : id;
     if (paused.has(id)) {
@@ -1041,17 +1029,13 @@
     else { for (const quest of live) { if (pauseAllKept.has(quest.id) || !paused.has(quest.id)) continue; paused.delete(quest.id); resumed += 1; if (state.mods) beatIfDriven(state.mods, quest); if (state.running) { const task = taskOf(quest); if (task && !(quest.userStatus && quest.userStatus.enrolledAt)) joinOrRetry(quest, task); } } pauseAllKept.clear(); }
     pausedSave(); pausedKeptSave(); if (state.mods) pumpGames(state.mods); log((parking ? 'paused ' + live.length : 'resumed ' + resumed) + ' quest' + (live.length === 1 ? '' : 's') + ' · the run keeps its place'); state.sig = ''; render();
   }
-  function releaseGame(mods, id) {
-    const appId = gameApp.get(id);
-    gameApp.delete(id); activeGames.delete(id);
+  function releaseGame(mods, id) { const appId = gameApp.get(id); gameApp.delete(id); activeGames.delete(id);
     if (!appId || !mods) return;
     if (Array.from(gameApp.values()).indexOf(appId) >= 0) return;
     const game = standIns.get(appId); if (!game) return; standIns.delete(appId);
     dispatchGames(mods, [], [game]);
   }
-  function activateGame(mods, quest, task) {
-    if (!task.appId) return;
-    const game = fakeGame(task.appId);
+  function activateGame(mods, quest, task) { if (!task.appId) return; const game = fakeGame(task.appId);
     gameApp.set(quest.id, task.appId);
     activeGames.add(quest.id);
     if (game.__dqcLive) return;

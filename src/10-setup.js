@@ -18,15 +18,13 @@
   function resetRetryState() { state.retries.clear(); state.retryUntil.clear(); state.retryLog = []; }
   // Saved ids are scoped to the account and capped; a new account inherits none.
   const SAVED_LIMIT = 200;
-  function loadIds(key) {
-    if (!key) return new Set();
+  function loadIds(key) { if (!key) return new Set();
     try {
       const raw = JSON.parse(localStorage.getItem(key) || '[]');
       return new Set(Array.isArray(raw) ? raw.slice(-SAVED_LIMIT).map(String) : []);
     } catch (err) { return new Set(); }
   }
-  function saveIds(key, ids) {
-    if (!key) return;
+  function saveIds(key, ids) { if (!key) return;
     try { localStorage.setItem(key, JSON.stringify(Array.from(ids).slice(-SAVED_LIMIT))); } catch (err) { /* private mode */ }
   }
   // One journal per account owns done/failed/skipped and keeps the 200 newest.
@@ -34,9 +32,7 @@
   const JOURNAL_STATES = ['done', 'skipped', 'failed'];
   const JOURNAL_TTL_MS = 12 * 60 * 60 * 1000;
   const journalRecent = (list) => list.sort((a, b) => b[1].at - a[1].at).slice(0, SAVED_LIMIT);
-  function journalLoad() {
-    state.journal = new Map();
-    const key = accountKey(JOURNAL_KEY); if (!key) return;
+  function journalLoad() { state.journal = new Map(); const key = accountKey(JOURNAL_KEY); if (!key) return;
     let raw = {};
     try { raw = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (err) { raw = {}; }
     // A huge `at` passes > 0 but is not a date: it makes toISOString() throw when the journal is copied.
@@ -56,14 +52,11 @@
     }
     if (imported) journalSave();
   }
-  function journalSave() {
-    const key = accountKey(JOURNAL_KEY);
-    if (!key) return;
+  function journalSave() { const key = accountKey(JOURNAL_KEY); if (!key) return;
     const out = {}; journalRecent(Array.from(state.journal.entries())).forEach(([id, entry]) => { out[id] = { state: entry.state, at: entry.at }; });
     try { localStorage.setItem(key, JSON.stringify(out)); } catch (err) { /* private mode */ }
   }
-  function journalMark(id, stateName) {
-    if (!id || JOURNAL_STATES.indexOf(stateName) < 0) return;
+  function journalMark(id, stateName) { if (!id || JOURNAL_STATES.indexOf(stateName) < 0) return;
     state.journal.set(id, { state: stateName, at: Date.now() });
     if (stateName === 'failed') state.retries.set(id, (state.retries.get(id) || 0) + 1);
     else if (stateName === 'done') state.retries.delete(id);
@@ -92,8 +85,7 @@
   }
   // No stable account id means no key: sharing a bare key is worse than not persisting.
   function accountKey(base) { const account = resolveAccount(); return account ? `${base}:${account}` : null; }
-  function syncAccount() {
-    const next = resolveAccount(); if (next === state.account) return;
+  function syncAccount() { const next = resolveAccount(); if (next === state.account) return;
     state.selected.clear(); state.seen.clear(); state.chosen = false;
     if (state.account) state.optedOut.clear(); state.account = next;
     blocked.clear();
@@ -195,15 +187,12 @@
       ownedTimers.set(id, () => { clearTimeout(id); resolve(false); });
     });
   }
-  function clearOwnedTimers() {
-    const list = Array.from(ownedTimers.values());
-    ownedTimers.clear();
+  function clearOwnedTimers() { const list = Array.from(ownedTimers.values()); ownedTimers.clear();
     for (const cancel of list) cancel();
   }
   // A saved panel position from a wider screen would put the panel outside the
   // window, with no way back: clamp it to the current viewport. An unknown
   // viewport leaves the position alone.
-  function clampPanelPos(left, top, width, height, panelWidth, panelHeight) {
-    const x = Number(left) || 0, y = Number(top) || 0; if (!(Number(width) > 0) || !(Number(height) > 0)) return { left: x, top: y };
+  function clampPanelPos(left, top, width, height, panelWidth, panelHeight) { const x = Number(left) || 0, y = Number(top) || 0; if (!(Number(width) > 0) || !(Number(height) > 0)) return { left: x, top: y };
     return { left: Math.min(Math.max(0, x), Math.max(0, width - (Number(panelWidth) || 0))), top: Math.min(Math.max(0, y), Math.max(0, height - (Number(panelHeight) || 0))) };
   }

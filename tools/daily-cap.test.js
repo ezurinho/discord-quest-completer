@@ -27,7 +27,7 @@ const yesterday = new Date(2026, 11, 11, 23, 59, 0).toISOString();
 
 function run(quests) {
   return vm.runInNewContext(
-    grab('dailyQuestCount') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText') + '\n;({ count: dailyQuestCount(quests, now), text: dailyCapText(quests, now), reset: dailyCapResetAt(quests, now) });',
+    grab('dailyQuestCount') + '\n' + grab('dailyCapWindow') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText') + '\n;({ count: dailyQuestCount(quests, now), text: dailyCapText(quests, now), reset: dailyCapResetAt(quests, now) });',
     { quests, now },
   );
 }
@@ -60,7 +60,7 @@ const staggered = [
   quest('c', new Date(2026, 11, 12, 12, 0, 0).toISOString()),
 ];
 const later = vm.runInNewContext(
-  grab('dailyQuestCount') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText')
+  grab('dailyQuestCount') + '\n' + grab('dailyCapWindow') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText')
     + '\n;({ text: dailyCapText(quests, laterNow), reset: dailyCapResetAt(quests, laterNow) });',
   { quests: staggered, laterNow: new Date(2026, 11, 12, 13, 0, 0).getTime() },
 );
@@ -78,12 +78,13 @@ const night = [
   quest('c', new Date(2026, 11, 12, 23, 0, 0).toISOString()),
 ];
 const afterMidnight = vm.runInNewContext(
-  grab('dailyQuestCount') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText')
+  grab('dailyQuestCount') + '\n' + grab('dailyCapWindow') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText')
     + '\n;({ count: dailyQuestCount(night, nextDay), text: dailyCapText(night, nextDay), reset: dailyCapResetAt(night, nextDay) });',
   { night, nextDay: new Date(2026, 11, 13, 0, 30, 0).getTime() },
 );
 assert.equal(afterMidnight.count, 0, 'the daily count is a calendar day');
 assert.equal(afterMidnight.reset, new Date(2026, 11, 13, 23, 0, 0).getTime());
+assert.match(afterMidnight.text, /^Daily 3 completed/, 'the text counts the active 24 h window, not the calendar day');
 assert.match(afterMidnight.text, /cap reached/);
 assert.match(afterMidnight.text, /resets in 22h 30m/);
 assert.match(afterMidnight.text, /· at 23:00$/, 'same-day reset needs no tomorrow');
@@ -95,7 +96,7 @@ const cycles = night.concat([
   quest('f', new Date(2026, 11, 14, 0, 40, 0).toISOString()),
 ]);
 const secondCycle = vm.runInNewContext(
-  grab('dailyCapResetAt') + '\n;dailyCapResetAt(cycles, later2);',
+  grab('dailyCapWindow') + '\n' + grab('dailyCapResetAt') + '\n;dailyCapResetAt(cycles, later2);',
   { cycles, later2: new Date(2026, 11, 14, 1, 0, 0).getTime() },
 );
 assert.equal(secondCycle, new Date(2026, 11, 15, 0, 40, 0).getTime());
@@ -107,7 +108,7 @@ const windowAtNoon = [
   quest('c', new Date(2026, 11, 12, 12, 0, 0).toISOString()),
 ];
 const nearReset = vm.runInNewContext(
-  grab('dailyQuestCount') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText')
+  grab('dailyQuestCount') + '\n' + grab('dailyCapWindow') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText')
     + '\n;dailyCapText(quests, laterNow);',
   { quests: windowAtNoon, laterNow: new Date(2026, 11, 13, 6, 0, 30).getTime() },
 );

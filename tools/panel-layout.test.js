@@ -76,6 +76,7 @@ api.coolDown(60000);
 const copied = api.journalText();
 assert.match(copied, /^quest journal: 3 entries · 1 paused · Daily 1 completed/);
 assert.match(copied, / · cooldown 1 min left · ends \d{2}:\d{2}( tomorrow| on [A-Z][a-z]{2})? · strike 1/, 'a pasted journal says a rate limit is why nothing runs, when it ends and its strike');
+assert.match(copied, / · lanes video 0\/1 · game 0\/1/, 'a pasted journal says which lanes are occupied');
 assert.match(copied, /· v\d+\.\d+\.\d+$/m, 'the copied journal names the build');
 assert.match(copied, /· ~\d+ min total · done by \d{2}:\d{2}( tomorrow| on [A-Z][a-z]{2})? · v\d+\.\d+\.\d+$/m, 'the copied journal names the time left');
 assert.match(copied, /\n/);
