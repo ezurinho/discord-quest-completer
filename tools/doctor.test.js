@@ -49,7 +49,10 @@ assert.equal(sandbox.rows({ version: '4.3.10', latest: '4.3.9', account: true, q
 
 assert.ok(source.includes('data-expiry'), 'deadline runway exists');
 assert.ok(source.includes('expiryRows'), 'deadline rows read the expiry');
+assert.ok(source.includes('planRows'), 'deadline plan compares work with the time left');
+assert.ok(source.includes('Intl.RelativeTimeFormat'), 'deadlines have a locale-aware label');
+assert.ok(source.includes('aria-modal="true"'), 'the setup check is a modal dialog');
 assert.ok(source.includes('data-mix-bar'), 'quest mix chart exists');
 assert.ok(source.includes("data-mixseg=\"video\""), 'quest mix has a real video segment');
 assert.ok(source.includes('counts[key][0]'), 'quest mix counts claimed per type');
-console.log('doctor: 15/15 checks passed');
+console.log('doctor: 18/18 checks passed');

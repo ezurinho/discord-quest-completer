@@ -1,3 +1,13 @@
+# Changelog
+
+## 4.3.78 - 2026-12-13
+
+- Show the work left and a `fits`, `late` or `manual` state in the Deadline runway.
+- Add the cumulative serial plan, relative deadline labels and a chart text alternative.
+- Make Check my setup a modal dialog: focus enters, Tab stays inside, Escape closes and focus returns.
+- Write the dragged panel once per animation frame, not once per pointer event.
+- Test the fit and late rows, the modal focus path and reduced-motion CSS.
+
 ## 4.3.77 - 2026-12-13
 
 - Add a flat Deadline runway for the next four expiring quests, with hours or days left and an urgent label under 24 hours.
@@ -71,8 +81,6 @@
 ## 4.3.61 - 2026-12-11
 
 - Show the per-quest retry countdown in the queue and keep the paused state visible. A join that fails now retries after 15 seconds and gives up after two tries. A test checks the countdown and the pause toggle.
-
-# Changelog
 
 ## 4.3.58 - 2026-12-11
 

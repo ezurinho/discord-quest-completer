@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.77 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.78 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer/blob/master/docs/PANEL-MAP.md
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.77';
+  const VERSION = '4.3.78';
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
   const VIDEO_SLACK_S = 3;
@@ -227,6 +227,7 @@
     return list.reduce((sum, reward) => sum + (Number(reward && (reward.orbQuantity || reward.orb_quantity)) || 0), 0);
   }
   function expiryRows(quests, now = Date.now()) { return (quests || []).map((quest) => { const config = (quest && quest.config) || {}; const at = new Date(config.expiresAt || config.expires_at || (quest && quest.expiresAt) || 0).getTime(); return { quest, at, hours: (at - now) / 36e5 }; }).filter((row) => row.at > now && !(row.quest.userStatus && row.quest.userStatus.completedAt)).sort((a, b) => a.at - b.at).slice(0, 4); }
+  function planRows(quests, now = Date.now()) { let queue = 0; return expiryRows(quests, now).map((row) => { const task = taskOf(row.quest); const supported = Boolean(task && isSupported(task, row.quest)); const effort = supported ? Math.max(0, task.target - questValue(row.quest, task.key)) : 0; if (supported) queue += effort; return { ...row, task, effort, queue, state: !supported ? 'manual' : queue <= row.hours * 3600 ? 'fits' : 'late' }; }); }
   function suspendedUntil(store) {
     if (!store) return null;
     const raw = store.questAccessSuspendedUntil;
@@ -342,7 +343,7 @@
     ".dqc-card.done .dqc-pill{background:#22352c;color:#7fe4b3}.dqc-track{height:5px;border-radius:3px;background:#2a2f39;margin-top:7px;overflow:hidden}.dqc-fill{height:100%;width:0;background:#5b74ff;transition:width .3s ease}.dqc-card.done .dqc-fill{background:#3fbf83}.dqc-pill[data-id]{cursor:pointer}.dqc-pill[data-id]:hover{background:#343a46}.dqc-btn:focus-visible,.dqc-pill[data-id]:focus-visible,.dqc-claim:focus-visible,#dqc-bubble:focus-visible,#dqc-foot [data-lanes]:focus-visible,.dqc-pick:focus-visible{outline:2px solid #8fa2ff;outline-offset:2px}.dqc-pause{background:#333944!important;color:#c9d0dd!important}#dqc-foot [data-lanes]{cursor:pointer;color:#98a1b0}",
     ".dqc-month{margin-top:9px;padding-top:8px;border-top:1px solid #2b303a}.dqc-month .dqc-chart-head{margin-bottom:5px}.dqc-month-bars{display:flex;align-items:flex-end;gap:8px;height:48px}.dqc-month-col{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px}.dqc-month-col b{font:600 10px/1 ui-monospace,SFMono-Regular,Consolas,monospace;color:#d9dde6}.dqc-month-col i{display:block;width:100%;max-width:42px;background:#5b74ff;border-radius:2px}.dqc-month-col span{font:10px/1 ui-monospace,SFMono-Regular,Consolas,monospace;color:#8e96a6}",
     "#dqc-foot [data-lanes]:hover{color:#c3ccff}.dqc-week{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:11px;color:#8e96a6}.dqc-week-bars{display:flex;align-items:flex-end;gap:3px;height:16px}.dqc-week-bars i{display:block;width:7px;background:#5b74ff;border-radius:2px}.dqc-claim{cursor:pointer;background:#3a3020!important;color:#f0c27a!important}.dqc-claim:hover{background:#4a3c27!important}.dqc-queue{padding:9px 14px;border-bottom:1px solid #2e333d;background:#171a20;font-size:11px;color:#8e96a6}.dqc-queue-head{display:flex;justify-content:space-between;margin-bottom:6px}.dqc-queue-head b{color:#d9dde6;font-weight:600}.dqc-queue-row{display:flex;gap:8px;overflow:hidden}.dqc-queue-item{min-width:0;flex:1;padding:6px 7px;border:1px solid #2b303a;border-radius:6px;background:#1d2027}.dqc-queue-item strong{display:block;color:#d9dde6;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dqc-queue-item em{display:block;color:#98a0b0;font-style:normal;margin-top:2px}.dqc-queue-item[data-state=RUNNING] em{color:#aab6ff}.dqc-queue-item[data-state=CLAIM] em{color:#f0c27a}.dqc-queue-item[data-state=DONE] em{color:#7fe4b3}.dqc-meta{font-size:11px;color:#8e96a6;margin-top:5px;letter-spacing:0}#dqc-log{margin:8px 10px 0;padding:9px 10px;max-height:124px;flex:0 0 auto;overflow:auto;border-radius:7px;background:#111319;border:1px solid #262b35;font:11px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:#98a0b0;white-space:pre-wrap}#dqc-log .ok{color:#7fe4b3}#dqc-log .err{color:#ff9aa4}#dqc-log .time{color:#737c8d}#dqc-bubble{position:fixed;right:20px;bottom:20px;z-index:2147483000;width:44px;height:44px;border:1px solid #343a46;border-radius:8px;background:#1e222a;color:#d9dde6;font:700 12px/1 system-ui,sans-serif;cursor:pointer;letter-spacing:.3px}",
-    "#dqc-bubble:hover{background:#2a2f39}#dqc-foot{padding:10px 14px 12px;font-size:10px;color:#8e96a6;letter-spacing:0;display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between}#dqc-foot b{color:#a7aebe;font-weight:600}.dqc-made{color:#737c8d;letter-spacing:.02em}.dqc-due{margin-top:9px;padding-top:8px;border-top:1px solid #2b303a}.dqc-due-rows{display:grid;gap:4px;margin-top:6px}.dqc-due-row{display:grid;grid-template-columns:118px 1fr 22px;gap:6px;align-items:center;font-size:10px;color:#8e96a6}.dqc-due-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dqc-due-row i{height:5px;background:#5b74ff;border-radius:2px;min-width:4px}.dqc-due-row b{text-align:right;color:#d9dde6;font:600 10px ui-monospace,SFMono-Regular,Consolas,monospace}@media (max-width:359px){.dqc-pill{float:none;display:block;width:max-content;margin:0 0 4px}.dqc-name{font-size:11.5px}}"
+    "#dqc-bubble:hover{background:#2a2f39}#dqc-foot{padding:10px 14px 12px;font-size:10px;color:#8e96a6;letter-spacing:0;display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:space-between}#dqc-foot b{color:#a7aebe;font-weight:600}.dqc-made{color:#737c8d;letter-spacing:.02em}.dqc-due{margin-top:9px;padding-top:8px;border-top:1px solid #2b303a}.dqc-due-rows{display:grid;gap:4px;margin-top:6px}.dqc-due-row{display:grid;grid-template-columns:104px 1fr 54px;gap:6px;align-items:center;font-size:10px;color:#8e96a6}.dqc-due-row span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dqc-due-track{height:5px;background:#2a2f39;border-radius:2px;overflow:hidden}.dqc-due-work{display:block;height:100%;background:#5b74ff;border-radius:2px}.dqc-due-row[data-plan=fits] .dqc-due-work{background:#3fbf83}.dqc-due-row[data-plan=late] .dqc-due-work{background:#e0a54a}.dqc-due-row[data-plan=manual] .dqc-due-work{background:#4a515f}.dqc-due-num{text-align:right;line-height:1.15}.dqc-due-num b{display:block;color:#d9dde6;font:600 10px ui-monospace,SFMono-Regular,Consolas,monospace}.dqc-due-num em{display:block;color:#8e96a6;font:9px ui-monospace,SFMono-Regular,Consolas,monospace;font-style:normal}.dqc-due-row[data-plan=late] .dqc-due-num em{color:#f0c27a}@media (prefers-reduced-motion:reduce){.dqc-btn,.dqc-fill{transition:none}}@media (max-width:359px){.dqc-pill{float:none;display:block;width:max-content;margin:0 0 4px}.dqc-name{font-size:11.5px}}"
   ].join('');
   const ICON = {
     bolt: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4.5 13.5H11l-1 8.5 9-12h-6l1-8z"/></svg>',
@@ -412,7 +413,7 @@
       '</div></header>',
       '<div id="dqc-chart" data-chart aria-label="Quest status summary"><div class="dqc-chart-head"><span>Quest status</span><button class="dqc-btn" id="dqc-doctor-open" title="Check this setup without an account">Check my setup</button><b data-chart-total>0 / 0</b></div><div class="dqc-meta" data-daily title="Discord limits accounts aged 13 to 17 to three quests per day">Daily 0 completed · teen cap 3</div><div class="dqc-chart-bar" data-chart-bar role="img" aria-label="No quests"><span data-seg="done"></span><span data-seg="ready"></span><span data-seg="running"></span><span data-seg="waiting"></span></div><div class="dqc-chart-key"><span data-key="done">Claimed 0</span><span data-key="ready">Ready 0</span><span data-key="running">Running 0</span><span data-key="waiting">Waiting 0</span></div><div class="dqc-week"><span class="dqc-week-bars" data-week-bars role="img" aria-label="Last 7 days: no completed quests"></span><span data-week>Last 7 days: 0 completed · best 0 in a day · streak 0 days · avg 0/day</span></div><div class="dqc-mix"><div class="dqc-chart-head"><span>Quest mix by type</span><b data-mix-total>0 quests</b></div><div class="dqc-chart-bar" data-mix-bar role="img" aria-label="No quests"><span data-mixseg="video"></span><span data-mixseg="game"></span><span data-mixseg="other"></span></div><div class="dqc-chart-key"><span data-mixkey="video">Video 0</span><span data-mixkey="game">Game 0</span><span data-mixkey="other">Other 0</span></div></div><div class="dqc-due" data-expiry aria-label="Deadline runway"><div class="dqc-chart-head"><span>Deadline runway</span><b data-expiry-count>none</b></div><div class="dqc-due-rows" data-expiry-rows></div></div><div class="dqc-month"><div class="dqc-chart-head"><span>Quests per week</span><b data-month-total>0 in 4 weeks</b></div><div class="dqc-month-bars" data-month-bars role="img" aria-label="Last 4 weeks: no completed quests"></div></div></div>',
       '<div id="dqc-queue" data-queue aria-label="Quest queue"><div class="dqc-queue-head"><span>Quest queue</span><b data-queue-count>0 active</b></div><div class="dqc-queue-row" data-queue-row></div><div class="dqc-meta" data-retry-note></div></div>',
-      '<div id="dqc-doctor" hidden aria-label="Setup check"><h2>Check my setup</h2><div data-doctor></div><button class="dqc-btn" id="dqc-doctor-close">Close</button></div>',
+      '<div id="dqc-doctor" hidden role="dialog" aria-modal="true" aria-labelledby="dqc-doctor-title"><h2 id="dqc-doctor-title">Check my setup</h2><div data-doctor></div><button class="dqc-btn" id="dqc-doctor-close">Close</button></div>',
       '<div id="dqc-body"><div data-list aria-label="Quests"></div></div>',
       '<div id="dqc-log" data-log role="log" aria-live="polite" aria-label="Activity log" tabindex="0"></div>',
       '<div id="dqc-foot"><span data-count>—</span><span data-lanes role="button" tabindex="0" aria-label="Change the game lane limit" title="Click to change the game lane limit"></span><span class="dqc-made">made by ezur</span><span><b>Ctrl+Shift+I</b> to reopen</span></div>'
@@ -423,7 +424,7 @@
     panel.querySelector('#dqc-stop').addEventListener('click', () => stop());
     panel.querySelector('#dqc-copy').addEventListener('click', () => copyJournal());
     panel.querySelector('#dqc-doctor-open').addEventListener('click', () => openDoctor());
-    panel.querySelector('#dqc-doctor-close').addEventListener('click', () => { panel.querySelector('#dqc-doctor').hidden = true; });
+    panel.querySelector('#dqc-doctor-close').addEventListener('click', () => closeDoctor(true)); panel.querySelector('#dqc-doctor').addEventListener('keydown', (event) => { if (event.key === 'Escape') { event.preventDefault(); closeDoctor(true); } if (event.key === 'Tab') { event.preventDefault(); panel.querySelector('#dqc-doctor-close').focus(); } });
     panel.querySelector('#dqc-diag').addEventListener('click', () => diagnose());
     panel.querySelector('#dqc-hide').addEventListener('click', () => hide());
     try {
@@ -502,7 +503,7 @@
   }
   function onRoute() { if (state.ui && window.location.pathname !== route.path) closePanel(); }
   function drag(panel, handle) {
-    let ox = 0, oy = 0, moving = false;
+    let ox = 0, oy = 0, moving = false, frame = 0, nx = 0, ny = 0;
     handle.addEventListener('pointerdown', (event) => {
       if (event.target.closest('button')) return;
       moving = true;
@@ -512,12 +513,12 @@
     });
     handle.addEventListener('pointermove', (event) => {
       if (!moving) return;
-      panel.style.left = (event.clientX - ox) + 'px';
-      panel.style.top = (event.clientY - oy) + 'px';
-      panel.style.right = 'auto';
+      nx = event.clientX - ox; ny = event.clientY - oy;
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; panel.style.left = nx + 'px'; panel.style.top = ny + 'px'; panel.style.right = 'auto'; });
     });
     handle.addEventListener('pointerup', () => {
-      moving = false;
+      moving = false; if (frame) { cancelAnimationFrame(frame); frame = 0; }
+      panel.style.left = nx + 'px'; panel.style.top = ny + 'px'; panel.style.right = 'auto';
       try { localStorage.setItem('dqc-pos', JSON.stringify({ left: panel.offsetLeft, top: panel.offsetTop })); } catch (err) { /* private mode */ }
     });
   }
@@ -657,7 +658,7 @@
       const monthBox = chart.querySelector('[data-month-total]'), monthBars = chart.querySelector('[data-month-bars]'); if (monthBox) { const history = []; state.journal.forEach((entry, id) => { if (entry.state === 'done') history.push({ id, at: entry.at }); }); const monthCounts = monthlyQuestCounts(state.quests, history); const monthTotal = monthCounts.reduce((sum, value) => sum + value, 0); const monthLabels = ['4w', '3w', '2w', '7d']; monthBox.textContent = monthTotal + ' in 4 weeks'; if (monthBars) { if (monthBars.children.length !== 4) { monthBars.textContent = ''; for (let i = 0; i < 4; i += 1) { const col = document.createElement('div'); col.className = 'dqc-month-col'; col.appendChild(document.createElement('b')); col.appendChild(document.createElement('i')); col.appendChild(document.createElement('span')); monthBars.appendChild(col); } } const monthPeak = Math.max(1, Math.max.apply(null, monthCounts)); for (let i = 0; i < 4; i += 1) { const col = monthBars.children[i]; col.children[0].textContent = String(monthCounts[i]); col.children[1].setAttribute('style', 'height:' + (monthCounts[i] ? 6 + Math.round(monthCounts[i] / monthPeak * 20) : 0) + 'px'); col.children[2].textContent = monthLabels[i]; col.setAttribute('title', monthLabels[i] + ': ' + monthCounts[i] + ' completed'); col.setAttribute('aria-label', monthLabels[i] + ': ' + monthCounts[i] + ' completed'); } monthBars.setAttribute('aria-label', 'Completed quests per week, oldest first: ' + monthCounts.join(', ')); } }
       const mix = chart.querySelector('[data-mix-bar]');
       if (mix) { const counts = { video: [0, 0], game: [0, 0], other: [0, 0] }; state.quests.forEach((q) => { const task = taskOf(q); const key = task && task.type === 'VIDEO' ? 'video' : task && task.type === 'GAME' ? 'game' : 'other'; counts[key][1] += 1; if (q.userStatus && q.userStatus.claimedAt) counts[key][0] += 1; }); for (const key of Object.keys(counts)) { const seg = mix.querySelector('[data-mixseg="' + key + '"]'); const label = chart.querySelector('[data-mixkey="' + key + '"]'); const pct = total ? Math.round(counts[key][1] / total * 100) : 0; if (seg) { seg.setAttribute('style', 'width:' + pct + '%;display:' + (counts[key][1] ? 'block' : 'none')); seg.setAttribute('aria-label', key + ' ' + counts[key][0] + ' of ' + counts[key][1]); } if (label) label.textContent = key[0].toUpperCase() + key.slice(1) + ' ' + counts[key][0] + '/' + counts[key][1]; } const mixTotal = chart.querySelector('[data-mix-total]'); if (mixTotal) mixTotal.textContent = total + ' quest' + (total === 1 ? '' : 's'); mix.setAttribute('aria-label', 'Video ' + counts.video[0] + ' of ' + counts.video[1] + ', game ' + counts.game[0] + ' of ' + counts.game[1] + ', other ' + counts.other[0] + ' of ' + counts.other[1] + ' quests'); }
-      const due = chart.querySelector('[data-expiry]'); if (due) { const rows = expiryRows(state.quests); const max = Math.max(24, Math.max.apply(null, rows.map((row) => row.hours))); const label = (row) => taskOf(row.quest) ? taskOf(row.quest).name : row.quest.id; due.querySelector('[data-expiry-count]').textContent = rows.length ? (rows[0].hours <= 24 ? 'urgent · ' + Math.ceil(rows[0].hours) + 'h' : rows.length + ' dated') : 'none'; due.querySelector('[data-expiry-rows]').innerHTML = rows.length ? rows.map((row) => '<div class="dqc-due-row"><span>' + esc(label(row)) + '</span><i style="width:' + Math.max(5, Math.round(row.hours / max * 100)) + '%"></i><b>' + (row.hours < 24 ? Math.ceil(row.hours) + 'h' : Math.ceil(row.hours / 24) + 'd') + '</b></div>').join('') : '<div class="dqc-meta">No dated quest.</div>'; due.setAttribute('aria-label', 'Deadline runway. ' + (rows.length ? rows.map((row) => label(row) + ' in ' + Math.ceil(row.hours) + ' hours').join(', ') : 'No quest has a deadline.')); }
+      const due = chart.querySelector('[data-expiry]'); if (due) { const rows = planRows(state.quests); const label = (row) => row.task ? row.task.name : row.quest.id; const work = (row) => row.state === 'manual' ? 'manual' : !row.effort ? 'ready' : row.effort < 60 ? Math.ceil(row.effort) + 's' : row.effort < 3600 ? Math.ceil(row.effort / 60) + 'm' : Math.round(row.effort / 360) / 10 + 'h'; const count = (name) => rows.filter((row) => row.state === name).length; const parts = [count('fits') + ' fit', count('late') + ' late', count('manual') + ' manual'].filter((text) => text[0] !== '0'); const rtf = new Intl.RelativeTimeFormat(undefined, { style: 'long' }); due.querySelector('[data-expiry-count]').textContent = rows.length ? parts.join(' · ') : 'none'; due.querySelector('[data-expiry-rows]').innerHTML = rows.length ? rows.map((row) => '<div class="dqc-due-row" data-plan="' + row.state + '" title="' + esc(label(row) + ': ' + work(row) + ' work, ' + (row.hours < 24 ? Math.ceil(row.hours) + 'h' : Math.ceil(row.hours / 24) + 'd') + ' left') + '"><span>' + esc(label(row)) + '</span><span class="dqc-due-track" aria-hidden="true"><span class="dqc-due-work" style="width:' + Math.min(100, Math.round(row.effort / (row.hours * 3600) * 100)) + '%"></span></span><span class="dqc-due-num"><b>' + (row.hours < 24 ? Math.ceil(row.hours) + 'h' : Math.ceil(row.hours / 24) + 'd') + '</b><em>' + esc(work(row)) + '</em></span></div>').join('') : '<div class="dqc-meta">No dated quest.</div>'; due.setAttribute('aria-label', 'Deadline runway. ' + (rows.length ? rows.map((row) => label(row) + ': ' + work(row) + ' work, ' + (row.hours < 24 ? rtf.format(Math.ceil(row.hours), 'hour') : rtf.format(Math.ceil(row.hours / 24), 'day')) + ', ' + row.state).join('; ') : 'No quest has a deadline.') + '.'); }
       const bar = chart.querySelector('[data-chart-bar]');
       if (bar) bar.setAttribute('aria-label', 'Claimed ' + claimed + ', ready ' + ready + ', running ' + running + ', waiting ' + waiting + ' of ' + total + ' quests');
       chart.setAttribute('aria-label', 'Quest status: ' + claimed + ' claimed, ' + ready + ' ready, ' + running + ' running, ' + waiting + ' waiting');
@@ -781,21 +782,19 @@
     return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.loaded ? i.quests + ' quests loaded' : 'not loaded'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
   }
   function doctorInfo() {
-    const last = state.lines.slice().reverse().find((line) => line.kind === 'err');
-    const account = resolveAccount();
-    const loaded = Boolean(state.mods && state.mods.questStore);
+    const last = state.lines.slice().reverse().find((line) => line.kind === 'err'), account = resolveAccount(), loaded = Boolean(state.mods && state.mods.questStore);
     const missing = !account ? 'Open Discord while signed in.' : !loaded ? 'Open the Quests page once.' : '';
     return { version: VERSION, latest: state.latestRelease || '', account, quests: state.quests.length, loaded, missing, lastError: last ? last.text : '' };
   }
   function renderDoctor(rows) {
-    const box = state.ui && state.ui.querySelector('[data-doctor]');
-    if (!box) return;
-    box.textContent = '';
-    for (const row of rows) { const line = document.createElement('div'); line.className = 'dqc-doctor-row'; line.innerHTML = '<span>' + esc(row.label) + '</span><b>' + esc(row.value) + '</b>'; box.appendChild(line); }
+    const box = state.ui && state.ui.querySelector('[data-doctor]'); if (!box) return;
+    box.textContent = ''; for (const row of rows) { const line = document.createElement('div'); line.className = 'dqc-doctor-row'; line.innerHTML = '<span>' + esc(row.label) + '</span><b>' + esc(row.value) + '</b>'; box.appendChild(line); }
     box.hidden = false;
   }
+  function closeDoctor(restore) { const panel = state.ui, doctor = panel && panel.querySelector('#dqc-doctor'); if (!doctor || doctor.hidden) return; doctor.hidden = true; const opener = panel.querySelector('#dqc-doctor-open'); if (restore && opener && opener.focus) opener.focus(); }
   function openDoctor() {
-    renderDoctor(doctorRows(doctorInfo()));
+    const doctor = state.ui && state.ui.querySelector('#dqc-doctor'), close = doctor && doctor.querySelector('#dqc-doctor-close'); if (!doctor) return;
+    doctor.hidden = false; if (close && close.focus) close.focus(); renderDoctor(doctorRows(doctorInfo()));
     fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((release) => {
       if (!release || !release.tag_name) return;
       state.latestRelease = String(release.tag_name).replace(/^v/, '');

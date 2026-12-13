@@ -22,6 +22,12 @@ assert.doesNotMatch(sheet, /#dqc-body\{[^}]*max-height:340px/);
 assert.match(sheet, /\.dqc-name\{[^}]*white-space:normal/);
 assert.doesNotMatch(sheet, /\.dqc-name\{[^}]*text-overflow/);
 assert.doesNotMatch(sheet, /gradient\(|drop-shadow|text-shadow/);
+assert.match(sheet, /prefers-reduced-motion:reduce/);
+const panelSource = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', '30-panel.js'), 'utf8');
+assert.match(panelSource, /#dqc-doctor-open'\)\.addEventListener\('click', \(\) => openDoctor\(\)\)/);
+assert.match(panelSource, /#dqc-doctor'\)\.addEventListener\('keydown'/);
+assert.match(panelSource, /event\.key === 'Escape'/);
+assert.match(panelSource, /event\.key === 'Tab'/);
 
 // The real mount() built this panel, not the harness.
 assert.equal(document.querySelectorAll('#dqc-panel').length, 1);
@@ -51,9 +57,27 @@ assert.match(document.querySelector('[data-month-total]').textContent, /^1 in 4 
 assert.match(document.querySelector('[data-month-bars]').getAttribute('aria-label'), /Completed quests per week/);
 assert.equal(document.querySelectorAll('[data-expiry-rows] .dqc-due-row').length, 3);
 assert.equal(document.querySelector('[data-expiry-rows] .dqc-due-row b').textContent, '6h');
-assert.equal(document.querySelector('[data-expiry-count]').textContent, 'urgent · 6h');
-assert.match(document.querySelector('[data-expiry]').getAttribute('aria-label'), /Deadline runway.*in 6 hours/);
+assert.equal(document.querySelector('[data-expiry-rows] .dqc-due-row em').textContent, '9m');
+assert.equal(document.querySelector('[data-expiry-count]').textContent, '3 fit');
+assert.match(document.querySelector('[data-expiry]').getAttribute('aria-label'), /Deadline runway.*in 6 hours, fits/);
 assert.match(document.querySelector('[data-expiry-rows]').textContent, /Watch 15 minutes/);
+assert.equal(document.querySelector('#dqc-doctor').getAttribute('role'), 'dialog');
+assert.equal(document.querySelector('#dqc-doctor').getAttribute('aria-modal'), 'true');
+assert.equal(document.querySelector('#dqc-doctor').getAttribute('aria-labelledby'), 'dqc-doctor-title');
+assert.equal(document.querySelector('#dqc-doctor-title').textContent, 'Check my setup');
+const latePanel = loadPanel([{
+  id: 'late',
+  config: {
+    messages: { questName: 'Long watch' },
+    expiresAt: new Date(Date.now() + 2 * 3600000).toISOString(),
+    taskConfigV2: { tasks: { WATCH_VIDEO: { target: 10800, applications: [{ id: '9' }] } } },
+  },
+  userStatus: { progress: { WATCH_VIDEO: { value: 0 } } },
+}]);
+assert.equal(latePanel.document.querySelector('[data-expiry-count]').textContent, '1 late');
+assert.equal(latePanel.document.querySelector('.dqc-due-row').dataset.plan, 'late');
+assert.equal(latePanel.document.querySelector('.dqc-due-num em').textContent, '3h');
+assert.match(latePanel.document.querySelector('[data-expiry]').getAttribute('aria-label'), /in 2 hours, late/);
 const withHistory = loadPanel();
 withHistory.api.state.journal.set('older', { state: 'done', at: Date.now() - 8 * 864e5 });
 withHistory.api.render();
