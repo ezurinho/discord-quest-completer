@@ -105,6 +105,7 @@
   }
   const blocked = new Set();
   let pauseUntil = 0, limits = 0, enrollClosed = false, storageWarned = false;
+  const COOLDOWN_CAP_MS = 8 * 3600000;
   function coolDownLeft() { return Math.max(0, pauseUntil - Date.now()); }
   function coolDownStrike() { return limits; } function coolDownLabel(ms) { const left = Math.max(0, Number(ms) || 0); return left ? Math.max(1, Math.ceil(left / 60000)) + ' min left' : ''; }
   function coolDownClock(until, now = Date.now()) { const d = new Date(until), n = new Date(now), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); if (d.toDateString() === n.toDateString()) return hm; const t = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); return hm + (t.toDateString() === d.toDateString() ? ' tomorrow' : ' on ' + d.toLocaleDateString([], { weekday: 'short' })); }
@@ -113,7 +114,8 @@
     let raw = null; try { raw = key ? localStorage.getItem(key) : null; } catch (err) { if (!storageWarned) { storageWarned = true; log('storage is off: pauses and cooldowns reset on reload', 'err'); } }
     let saved = null; try { saved = raw ? JSON.parse(raw) : null; } catch (err) { saved = raw ? Number(raw) : null; }
     const until = Number(saved && saved.until !== undefined ? saved.until : saved) || 0;
-    pauseUntil = until > Date.now() ? until : 0; limits = pauseUntil ? Math.max(0, Math.floor(Number(saved && saved.strikes) || 0)) : 0;
+    const left = until - Date.now(); pauseUntil = left > 0 && left <= COOLDOWN_CAP_MS ? until : 0; limits = pauseUntil ? Math.max(0, Math.floor(Number(saved && saved.strikes) || 0)) : 0;
+    if (left > COOLDOWN_CAP_MS) log('saved cooldown was outside the supported range: cleared', 'warn');
     if (!pauseUntil) coolDownClear(); // the same owner drops a stale key
   }
   function coolDownSave() { try { const key = accountKey('dqc-pause'); if (key) localStorage.setItem(key, JSON.stringify({ until: pauseUntil, strikes: limits })); } catch (err) { /* private */ } }
@@ -377,7 +379,8 @@
   function journalText() {
     const rows = journalRows().map(([id, entry]) => new Date(entry.at).toISOString() + ' ' + entry.state + ' ' + id);
     const queue = totalLeftSeconds() ? totalEtaText() + finishClockText() : '';
-    return ['quest journal: ' + rows.length + ' entries · ' + paused.size + ' paused · ' + dailyCapText(state.quests) + queue + ' · v' + VERSION].concat(rows).join('\n');
+    const cool = coolDownLeft() ? ' · cooldown ' + coolDownLabel(coolDownLeft()) : '';
+    return ['quest journal: ' + rows.length + ' entries · ' + paused.size + ' paused · ' + dailyCapText(state.quests) + cool + queue + ' · v' + VERSION].concat(rows).join('\n');
   }
   async function copyJournal() {
     const text = journalText();
@@ -552,7 +555,6 @@
     const target = task ? task.target : 0;
     const pill = pillState(quest, task);
     const rawPct = target ? Math.min(100, (value / target) * 100) : pill.done ? 100 : 0; const pct = target && rawPct < 100 ? Math.min(99, Math.round(rawPct)) : Math.round(rawPct);
-    const showEta = pill.showEta;
     const lanes = task && task.type === 'VIDEO' ? Math.max(1, videoLaneSize()) : 1;
     const icon = task && task.type === 'VIDEO' ? ICON.video : task && (task.type === 'GAME' || task.type === 'ACTIVITY') ? ICON.game : ICON.clock;
     const orbs = orbsOf(quest);
@@ -567,27 +569,13 @@
       '<div class="dqc-main"><div class="dqc-name">' + pillHtml +
       esc(task ? task.name : quest.id) + '</div>' +
       '<div class="dqc-track"><div class="dqc-fill" style="width:' + pct + '%"></div></div>' +
-      '<div class="dqc-meta">' + (target ? Math.round(value) + ' / ' + Math.round(target) + ' s' + (pct ? ' · ' + pct + '%' : '') + (showEta ? ' ' + etaText(value, target, lanes) : '') : 'waiting for a task config') + (orbs ? ' · ' + orbs + ' Orbs' : '') + endsIn(quest) + '</div></div>';
+      '<div class="dqc-meta">' + (target ? Math.round(value) + ' / ' + Math.round(target) + ' s' + (pct ? ' · ' + pct + '%' : '') + (pill.showEta ? ' ' + etaText(value, target, lanes) : '') : 'waiting for a task config') + (orbs ? ' · ' + orbs + ' Orbs' : '') + endsIn(quest) + '</div></div>';
     return card;
   }
   function signature() {
     return state.quests.map((quest) => {
       const task = taskOf(quest);
-      return [
-        quest.id,
-        task && task.type,
-        task && task.target,
-        task ? questValue(quest, task.key) : 0,
-        quest.userStatus && quest.userStatus.completedAt ? 1 : 0,
-        blocked.has(quest.id) ? 1 : 0,
-        state.selected.has(quest.id) ? 1 : 0,
-        journalState(quest.id) === 'failed' ? 1 : 0,
-        paused.has(quest.id) ? 1 : 0,
-        startsAt(quest) ? 1 : 0,
-        state.running ? 1 : 0,
-        state.key ? 1 : 0,
-        state.retries.get(quest.id) || 0
-      ].join('|');
+      return [quest.id, task && task.type, task && task.target, task ? questValue(quest, task.key) : 0, quest.userStatus && quest.userStatus.completedAt ? 1 : 0, blocked.has(quest.id) ? 1 : 0, state.selected.has(quest.id) ? 1 : 0, journalState(quest.id) === 'failed' ? 1 : 0, paused.has(quest.id) ? 1 : 0, startsAt(quest) ? 1 : 0, state.running ? 1 : 0, state.key ? 1 : 0, state.retries.get(quest.id) || 0].join('|');
     }).join(',');
   }
   function tally() {
@@ -602,10 +590,8 @@
       + (suspended ? ' · QUEST ACCESS SUSPENDED' : '')
       + (journalNote() ? ' · ' + journalNote() : '');
     const laneBox = state.ui.querySelector('[data-lanes]'); if (laneBox) { laneBox.textContent = 'Video ' + (state.video ? 1 : 0) + '/1 · Game ' + activeGames.size + '/' + gameLimit() + (paused.size ? ' · ' + paused.size + ' paused' : ''); laneBox.setAttribute('aria-label', 'Video ' + (state.video ? 1 : 0) + ' of 1, game lane limit ' + activeGames.size + ' of ' + gameLimit() + (paused.size ? ', ' + paused.size + ' paused' : '') + '. Activate to change the game lane limit.'); }
-    const pauseAll = state.ui.querySelector('[data-pause-all]');
-    if (pauseAll) { const live = state.quests.filter((quest) => state.selected.has(quest.id) && !(quest.userStatus && quest.userStatus.completedAt) && isSupported(taskOf(quest), quest)); const label = live.some((quest) => !paused.has(quest.id)) ? 'pause all' : 'resume all'; pauseAll.textContent = label; pauseAll.setAttribute('aria-label', label + ' · ' + live.length + ' quest' + (live.length === 1 ? '' : 's')); }
-    const queue = state.ui.querySelector('[data-queue]');
-    if (queue) {
+    const pauseAll = state.ui.querySelector('[data-pause-all]'); if (pauseAll) { const live = state.quests.filter((quest) => state.selected.has(quest.id) && !(quest.userStatus && quest.userStatus.completedAt) && isSupported(taskOf(quest), quest)); const label = live.some((quest) => !paused.has(quest.id)) ? 'pause all' : 'resume all'; pauseAll.textContent = label; pauseAll.setAttribute('aria-label', label + ' · ' + live.length + ' quest' + (live.length === 1 ? '' : 's')); }
+    const queue = state.ui.querySelector('[data-queue]'); if (queue) {
       const rows = state.quests.filter((quest) => !(quest.userStatus && quest.userStatus.claimedAt) && (state.selected.has(quest.id) || Boolean(quest.userStatus && quest.userStatus.completedAt))), shown = rows.slice(0, 3);
       const row = queue.querySelector('[data-queue-row]'), count = queue.querySelector('[data-queue-count]');
       row.textContent = '';
@@ -1269,6 +1255,6 @@
   mount();
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
-      if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, blocked, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
+      if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
   window.addEventListener('beforeunload', stop);
 })();

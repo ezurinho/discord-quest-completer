@@ -116,6 +116,9 @@
   // 404 is permanent; a 429 pauses every video, and its cooldown and strikes are saved per account.
   const blocked = new Set();
   let pauseUntil = 0, limits = 0, enrollClosed = false, storageWarned = false;
+  // One 429 may ask for an hour; strikes scale it to eight. More than that on
+  // disk is a corrupt value or a clock that moved back, not a wait.
+  const COOLDOWN_CAP_MS = 8 * 3600000;
   // The deadline, its strikes and the key have one owner: callers only ask here.
   function coolDownLeft() { return Math.max(0, pauseUntil - Date.now()); }
   function coolDownStrike() { return limits; } function coolDownLabel(ms) { const left = Math.max(0, Number(ms) || 0); return left ? Math.max(1, Math.ceil(left / 60000)) + ' min left' : ''; }
@@ -126,7 +129,8 @@
     let raw = null; try { raw = key ? localStorage.getItem(key) : null; } catch (err) { if (!storageWarned) { storageWarned = true; log('storage is off: pauses and cooldowns reset on reload', 'err'); } }
     let saved = null; try { saved = raw ? JSON.parse(raw) : null; } catch (err) { saved = raw ? Number(raw) : null; }
     const until = Number(saved && saved.until !== undefined ? saved.until : saved) || 0;
-    pauseUntil = until > Date.now() ? until : 0; limits = pauseUntil ? Math.max(0, Math.floor(Number(saved && saved.strikes) || 0)) : 0;
+    const left = until - Date.now(); pauseUntil = left > 0 && left <= COOLDOWN_CAP_MS ? until : 0; limits = pauseUntil ? Math.max(0, Math.floor(Number(saved && saved.strikes) || 0)) : 0;
+    if (left > COOLDOWN_CAP_MS) log('saved cooldown was outside the supported range: cleared', 'warn');
     if (!pauseUntil) coolDownClear(); // the same owner drops a stale key
   }
   function coolDownSave() { try { const key = accountKey('dqc-pause'); if (key) localStorage.setItem(key, JSON.stringify({ until: pauseUntil, strikes: limits })); } catch (err) { /* private */ } }

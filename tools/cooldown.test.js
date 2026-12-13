@@ -31,8 +31,10 @@ function grab(name) {
   throw new Error('unbalanced ' + name);
 }
 
-const block = ['coolDownRead', 'coolDownSave', 'coolDownClear', 'coolDown', 'coolDownLeft', 'coolDownStrike', 'coolDownClock', 'coolDownLabel']
-  .map(grab)
+const capLine = /const COOLDOWN_CAP_MS = [^;]+;/.exec(source);
+assert.ok(capLine, 'missing COOLDOWN_CAP_MS');
+const block = [capLine[0]].concat(['coolDownRead', 'coolDownSave', 'coolDownClear', 'coolDown', 'coolDownLeft', 'coolDownStrike', 'coolDownClock', 'coolDownLabel']
+  .map(grab))
   .join('\n');
 
 function sandbox() {
@@ -46,6 +48,7 @@ function sandbox() {
       removeItem: (key) => store.delete(key),
     },
     accountKey: (base) => base + ':u1',
+    log: () => {},
   };
   vm.runInNewContext(block + '\n;', context);
   return { context, store };
@@ -128,6 +131,26 @@ const KEY = 'dqc-pause:u1';
   assert.equal(context.coolDownLabel(34 * 60000), '34 min left');
 }
 
+// A deadline years away is corrupt storage or a clock that moved back, not a
+// wait: it used to freeze every video until the clock caught up.
+{
+  const { context, store } = sandbox();
+  store.set(KEY, JSON.stringify({ until: Date.now() + 9 * 3600000, strikes: 4 }));
+  context.coolDownRead();
+  assert.equal(context.coolDownLeft(), 0, 'a deadline beyond the cap is not a wait');
+  assert.equal(context.coolDownStrike(), 0, 'its strikes go with it');
+  assert.equal(store.has(KEY), false, 'and the stale key is removed');
+}
+
+// The cap must not eat a real eight-hour wait after a few strikes.
+{
+  const { context, store } = sandbox();
+  store.set(KEY, JSON.stringify({ until: Date.now() + 7 * 3600000, strikes: 2 }));
+  context.coolDownRead();
+  assert.ok(context.coolDownLeft() > 6 * 3600000, 'a legitimate long cooldown is kept');
+  assert.equal(context.coolDownStrike(), 2, 'with its strikes');
+}
+
 // The key, the deadline and its serialization live in one fragment: every caller
 // asks the owner instead of reading the state or touching the storage.
 {
@@ -170,4 +193,4 @@ const KEY = 'dqc-pause:u1';
   assert.match(context.coolDownClock(new Date(2026, 0, 18, 3, 0).getTime(), noon), /^03:00 on /, 'a later deadline names the weekday');
 }
 
-console.log('cooldown  ok    9/9 checks passed');
+console.log('cooldown  ok    46/46 checks passed');

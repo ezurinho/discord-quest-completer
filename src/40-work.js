@@ -48,7 +48,6 @@
     const target = task ? task.target : 0;
     const pill = pillState(quest, task);
     const rawPct = target ? Math.min(100, (value / target) * 100) : pill.done ? 100 : 0; const pct = target && rawPct < 100 ? Math.min(99, Math.round(rawPct)) : Math.round(rawPct);
-    const showEta = pill.showEta;
     // A video card shares the single lane with every other selected video quest.
     const lanes = task && task.type === 'VIDEO' ? Math.max(1, videoLaneSize()) : 1;
     const icon = task && task.type === 'VIDEO' ? ICON.video : task && (task.type === 'GAME' || task.type === 'ACTIVITY') ? ICON.game : ICON.clock;
@@ -64,28 +63,14 @@
       '<div class="dqc-main"><div class="dqc-name">' + pillHtml +
       esc(task ? task.name : quest.id) + '</div>' +
       '<div class="dqc-track"><div class="dqc-fill" style="width:' + pct + '%"></div></div>' +
-      '<div class="dqc-meta">' + (target ? Math.round(value) + ' / ' + Math.round(target) + ' s' + (pct ? ' · ' + pct + '%' : '') + (showEta ? ' ' + etaText(value, target, lanes) : '') : 'waiting for a task config') + (orbs ? ' · ' + orbs + ' Orbs' : '') + endsIn(quest) + '</div></div>';
+      '<div class="dqc-meta">' + (target ? Math.round(value) + ' / ' + Math.round(target) + ' s' + (pct ? ' · ' + pct + '%' : '') + (pill.showEta ? ' ' + etaText(value, target, lanes) : '') : 'waiting for a task config') + (orbs ? ' · ' + orbs + ' Orbs' : '') + endsIn(quest) + '</div></div>';
     return card;
   }
   // A signature of what is already on screen decides whether to touch the list.
   function signature() {
     return state.quests.map((quest) => {
       const task = taskOf(quest);
-      return [
-        quest.id,
-        task && task.type,
-        task && task.target,
-        task ? questValue(quest, task.key) : 0,
-        quest.userStatus && quest.userStatus.completedAt ? 1 : 0,
-        blocked.has(quest.id) ? 1 : 0,
-        state.selected.has(quest.id) ? 1 : 0,
-        journalState(quest.id) === 'failed' ? 1 : 0,
-        paused.has(quest.id) ? 1 : 0,
-        startsAt(quest) ? 1 : 0,
-        state.running ? 1 : 0,
-        state.key ? 1 : 0,
-        state.retries.get(quest.id) || 0
-      ].join('|');
+      return [quest.id, task && task.type, task && task.target, task ? questValue(quest, task.key) : 0, quest.userStatus && quest.userStatus.completedAt ? 1 : 0, blocked.has(quest.id) ? 1 : 0, state.selected.has(quest.id) ? 1 : 0, journalState(quest.id) === 'failed' ? 1 : 0, paused.has(quest.id) ? 1 : 0, startsAt(quest) ? 1 : 0, state.running ? 1 : 0, state.key ? 1 : 0, state.retries.get(quest.id) || 0].join('|');
     }).join(',');
   }
   function tally() {
@@ -100,10 +85,8 @@
       + (suspended ? ' · QUEST ACCESS SUSPENDED' : '')
       + (journalNote() ? ' · ' + journalNote() : '');
     const laneBox = state.ui.querySelector('[data-lanes]'); if (laneBox) { laneBox.textContent = 'Video ' + (state.video ? 1 : 0) + '/1 · Game ' + activeGames.size + '/' + gameLimit() + (paused.size ? ' · ' + paused.size + ' paused' : ''); laneBox.setAttribute('aria-label', 'Video ' + (state.video ? 1 : 0) + ' of 1, game lane limit ' + activeGames.size + ' of ' + gameLimit() + (paused.size ? ', ' + paused.size + ' paused' : '') + '. Activate to change the game lane limit.'); }
-    const pauseAll = state.ui.querySelector('[data-pause-all]');
-    if (pauseAll) { const live = state.quests.filter((quest) => state.selected.has(quest.id) && !(quest.userStatus && quest.userStatus.completedAt) && isSupported(taskOf(quest), quest)); const label = live.some((quest) => !paused.has(quest.id)) ? 'pause all' : 'resume all'; pauseAll.textContent = label; pauseAll.setAttribute('aria-label', label + ' · ' + live.length + ' quest' + (live.length === 1 ? '' : 's')); }
-    const queue = state.ui.querySelector('[data-queue]');
-    if (queue) {
+    const pauseAll = state.ui.querySelector('[data-pause-all]'); if (pauseAll) { const live = state.quests.filter((quest) => state.selected.has(quest.id) && !(quest.userStatus && quest.userStatus.completedAt) && isSupported(taskOf(quest), quest)); const label = live.some((quest) => !paused.has(quest.id)) ? 'pause all' : 'resume all'; pauseAll.textContent = label; pauseAll.setAttribute('aria-label', label + ' · ' + live.length + ' quest' + (live.length === 1 ? '' : 's')); }
+    const queue = state.ui.querySelector('[data-queue]'); if (queue) {
       const rows = state.quests.filter((quest) => !(quest.userStatus && quest.userStatus.claimedAt) && (state.selected.has(quest.id) || Boolean(quest.userStatus && quest.userStatus.completedAt))), shown = rows.slice(0, 3);
       const row = queue.querySelector('[data-queue-row]'), count = queue.querySelector('[data-queue-count]');
       row.textContent = '';
