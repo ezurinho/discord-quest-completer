@@ -69,4 +69,33 @@ assert.match(later.text, /resets in 23h 0m/);
 const bad = run([quest('a', 'not a date'), { id: 'b' }]);
 assert.equal(bad.count, 0, 'missing or bad dates are ignored');
 
-console.log('daily-cap: 7/7 checks passed');
+// Discord starts the 24 h timer when the third quest closes, not at midnight:
+// at 00:30 the calendar count is zero but the account is still capped.
+const night = [
+  quest('a', new Date(2026, 11, 12, 22, 20, 0).toISOString()),
+  quest('b', new Date(2026, 11, 12, 22, 40, 0).toISOString()),
+  quest('c', new Date(2026, 11, 12, 23, 0, 0).toISOString()),
+];
+const afterMidnight = vm.runInNewContext(
+  grab('dailyQuestCount') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText')
+    + '\n;({ count: dailyQuestCount(night, nextDay), text: dailyCapText(night, nextDay), reset: dailyCapResetAt(night, nextDay) });',
+  { night, nextDay: new Date(2026, 11, 13, 0, 30, 0).getTime() },
+);
+assert.equal(afterMidnight.count, 0, 'the daily count is a calendar day');
+assert.equal(afterMidnight.reset, new Date(2026, 11, 13, 23, 0, 0).getTime());
+assert.match(afterMidnight.text, /cap reached/);
+assert.match(afterMidnight.text, /resets in 22h 30m/);
+
+// The next three completions after the first window lifts open a new one.
+const cycles = night.concat([
+  quest('d', new Date(2026, 11, 13, 23, 30, 0).toISOString()),
+  quest('e', new Date(2026, 11, 14, 0, 10, 0).toISOString()),
+  quest('f', new Date(2026, 11, 14, 0, 40, 0).toISOString()),
+]);
+const secondCycle = vm.runInNewContext(
+  grab('dailyCapResetAt') + '\n;dailyCapResetAt(cycles, later2);',
+  { cycles, later2: new Date(2026, 11, 14, 1, 0, 0).getTime() },
+);
+assert.equal(secondCycle, new Date(2026, 11, 15, 0, 40, 0).getTime());
+
+console.log('daily-cap: 18/18 checks passed');

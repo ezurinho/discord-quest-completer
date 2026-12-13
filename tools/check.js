@@ -40,6 +40,7 @@ const invariants = [
   ['handles Map-shaped tasks', 'taskKeysOf'],
   ['reads the moved application id', 'applications'],
   ['diagnostics button', 'diagnose'],
+  ['the release check has a deadline', 'AbortSignal.timeout(8000)'],
   ['progress cannot outrun the clock', 'videoClock'],
   ['a blocked enrolment is not retried', 'enrollClosed'],
   ['an expired quest is dropped', 'isExpired'],

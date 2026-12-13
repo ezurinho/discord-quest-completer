@@ -95,14 +95,16 @@
   // A setup check is a pure list: same input, same screen, no account needed.
   function doctorRows(info) {
     const i = info || {};
-    const newer = i.latest && i.latest !== i.version ? 'yes · ' + i.latest : i.latest ? 'no' : 'not checked';
+    // A release answer ages: the screen says when it was read, and a failed read says so instead of pretending the check never ran.
+    const checked = i.checkedAt ? ' · checked ' + new Date(i.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    const newer = i.latest && i.latest !== i.version ? 'yes · ' + i.latest + checked : i.latest ? 'no' + checked : i.checkFailed ? 'not checked · GitHub did not answer' : 'not checked';
     return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.quests ? i.quests + ' quests loaded' : 'not loaded'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
   }
   function doctorInfo() {
     const last = state.lines.slice().reverse().find((line) => line.kind === 'err');
     const account = resolveAccount();
     const missing = !account ? 'Open Discord while signed in.' : !state.quests.length ? 'Open the Quests page once.' : !state.mods ? 'Reload Discord and paste again.' : '';
-    return { version: VERSION, latest: state.latestRelease || '', account, quests: state.quests.length, missing, lastError: last ? last.text : '' };
+    return { version: VERSION, latest: state.latestRelease || '', checkedAt: state.doctorAt || 0, checkFailed: Boolean(state.doctorErr), account, quests: state.quests.length, missing, lastError: last ? last.text : '' };
   }
   function renderDoctor(rows) {
     const box = state.ui && state.ui.querySelector('[data-doctor]');
@@ -113,11 +115,12 @@
   }
   function openDoctor() {
     renderDoctor(doctorRows(doctorInfo()));
-    fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((release) => {
-      if (!release || !release.tag_name) return;
+    // A GitHub answer that never arrives used to leave the row at "not checked" for good. The deadline turns a hang into a result the screen can show, and the row keeps the time of the last read.
+    fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store', signal: AbortSignal.timeout(8000) }).then((r) => r.ok ? r.json() : null).then((release) => {
+      state.doctorAt = Date.now(); state.doctorErr = !release || !release.tag_name;
+      if (state.doctorErr) return;
       state.latestRelease = String(release.tag_name).replace(/^v/, '');
-      if (state.ui && !state.ui.querySelector('[data-doctor]').hidden) renderDoctor(doctorRows(doctorInfo()));
-    }).catch(() => { /* offline: the screen keeps "not checked" */ });
+    }).catch(() => { state.doctorAt = Date.now(); state.doctorErr = true; }).finally(() => { if (state.ui) renderDoctor(doctorRows(doctorInfo())); });
   }
   // Print what the client holds for these quests.
   function diagnose() {
@@ -179,11 +182,7 @@
       render();
     }
   }
-  function stopVideo(id) {
-    const timer = state.timers.get(id);
-    if (timer) clearInterval(timer);
-    state.timers.delete(id);
-  }
+  function stopVideo(id) { const timer = state.timers.get(id); if (timer) clearInterval(timer); state.timers.delete(id); }
   // One cadence for the whole account, not one per quest: five parallel loops are five times the request rate against the same bucket, which is exactly what earns a 34-minute 429.
   const sent = new Map();
   // Per quest: the stored value and the moment this run started driving it. The ceiling for every timestamp is that base plus the wall clock.

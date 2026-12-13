@@ -527,7 +527,8 @@
   function endsIn(quest) { const left = expiresIn(quest); return left ? ' · ends in ' + (left >= 1728e5 ? Math.round(left / 864e5) + 'd' : left >= 36e5 ? Math.round(left / 36e5) + 'h' : Math.max(1, Math.round(left / 6e4)) + 'm') : ''; }
   function totalLeftSeconds() { return state.quests.reduce((sum, quest) => { const task = taskOf(quest), target = Number(task && task.target); return sum + (task && Number.isFinite(target) && state.selected.has(quest.id) && !(quest.userStatus && quest.userStatus.completedAt) && !paused.has(quest.id) && isSupported(task, quest) ? Math.max(0, target - questValue(quest, task.key)) : 0); }, 0); }
   function totalEtaText() { const left = totalLeftSeconds(); return left ? etaText(0, left).replace(' left', ' total') : ''; } function finishClockText(now = Date.now()) { const left = totalLeftSeconds(); if (!left) return ''; const done = new Date(now + Math.ceil(left / SPEED) * 1000); return ' · done by ' + String(done.getHours()).padStart(2, '0') + ':' + String(done.getMinutes()).padStart(2, '0'); }
-  function dailyQuestCount(quests, now = Date.now()) { const start = new Date(now); start.setHours(0, 0, 0, 0); const end = new Date(start); end.setDate(end.getDate() + 1); const ids = new Set(); for (const quest of quests || []) { const at = Date.parse(quest && quest.userStatus && quest.userStatus.completedAt); if (Number.isFinite(at) && at >= start.getTime() && at < end.getTime()) ids.add(quest.id); } return ids.size; } function dailyCapResetAt(quests, now = Date.now()) { const start = new Date(now); start.setHours(0, 0, 0, 0); const end = new Date(start); end.setDate(end.getDate() + 1); const done = new Map(); for (const quest of quests || []) { const at = Date.parse(quest && quest.userStatus && quest.userStatus.completedAt); if (Number.isFinite(at) && at >= start.getTime() && at < end.getTime() && !done.has(quest.id)) done.set(quest.id, at); } if (done.size < 3) return 0; const third = [...done.values()].sort((a, b) => a - b)[2]; const reset = third + 864e5; return reset > now ? reset : 0; } function dailyCapText(quests, now = Date.now()) { const done = dailyQuestCount(quests, now); const reset = dailyCapResetAt(quests, now); let text = 'Daily ' + done + ' completed · teen cap 3'; if (done >= 3) text += reset ? ' · cap reached' : ' · cap ready'; if (reset) { const left = reset - now; const hours = Math.floor(left / 36e5); const minutes = Math.ceil((left % 36e5) / 6e4); text += ' · resets in ' + hours + 'h ' + minutes + 'm'; } return text; } function weeklyQuestCounts(quests, now = Date.now()) { const today = new Date(now); today.setHours(0, 0, 0, 0); const counts = [0, 0, 0, 0, 0, 0, 0]; const ids = new Set(); for (const quest of quests || []) { const at = Date.parse(quest && quest.userStatus && quest.userStatus.completedAt); if (!Number.isFinite(at) || at >= today.getTime() + 864e5) continue; const day = new Date(at); day.setHours(0, 0, 0, 0); const back = Math.round((today.getTime() - day.getTime()) / 864e5); if (back < 0 || back > 6) continue; const key = String(quest.id || '') + ':' + back; if (ids.has(key)) continue; ids.add(key); counts[6 - back] += 1; } return counts; }   function weeklyStreak(counts) { let index = 6; if (!counts[index]) index -= 1; let streak = 0; while (index >= 0 && counts[index] > 0) { streak += 1; index -= 1; } return streak; }   function weeklyQuestText(quests, now = Date.now()) { const counts = weeklyQuestCounts(quests, now); const total = counts.reduce((sum, value) => sum + value, 0); const best = Math.max.apply(null, counts); const streak = weeklyStreak(counts); const active = counts.filter((value) => value > 0).length; const average = active ? Math.round(total / active) : 0; const day = total ? ' · top ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(new Date(now).setHours(0, 0, 0, 0) - (6 - counts.indexOf(best)) * 864e5).getDay()] : ''; return 'Last 7 days: ' + total + ' completed · best ' + best + ' in a day · streak ' + streak + (streak === 1 ? ' day' : ' days') + ' · avg ' + average + '/day' + day; }
+  function dailyQuestCount(quests, now = Date.now()) { const start = new Date(now); start.setHours(0, 0, 0, 0); const end = new Date(start); end.setDate(end.getDate() + 1); const ids = new Set(); for (const quest of quests || []) { const at = Date.parse(quest && quest.userStatus && quest.userStatus.completedAt); if (Number.isFinite(at) && at >= start.getTime() && at < end.getTime()) ids.add(quest.id); } return ids.size; } // Discord starts its 24 h timer when the third quest closes, so the window is not a calendar day: it can still be open at 00:30. The old reset read only today's completions and went quiet after midnight while the account was still capped.
+  function dailyCapResetAt(quests, now = Date.now()) { const done = new Map(); for (const quest of quests || []) { const at = Date.parse(quest && quest.userStatus && quest.userStatus.completedAt); if (Number.isFinite(at) && at <= now && !done.has(quest.id)) done.set(quest.id, at); } const times = [...done.values()].sort((a, b) => a - b); let three = 0, until = 0; for (const at of times) { if (at < until) continue; three += 1; if (three === 3) { three = 0; until = at + 864e5; } } return until > now ? until : 0; } function dailyCapText(quests, now = Date.now()) { const done = dailyQuestCount(quests, now); const reset = dailyCapResetAt(quests, now); let text = 'Daily ' + done + ' completed · teen cap 3'; if (reset) { const left = reset - now; const hours = Math.floor(left / 36e5); const minutes = Math.ceil((left % 36e5) / 6e4); text += ' · cap reached · resets in ' + hours + 'h ' + minutes + 'm'; } return text; } function weeklyQuestCounts(quests, now = Date.now()) { const today = new Date(now); today.setHours(0, 0, 0, 0); const counts = [0, 0, 0, 0, 0, 0, 0]; const ids = new Set(); for (const quest of quests || []) { const at = Date.parse(quest && quest.userStatus && quest.userStatus.completedAt); if (!Number.isFinite(at) || at >= today.getTime() + 864e5) continue; const day = new Date(at); day.setHours(0, 0, 0, 0); const back = Math.round((today.getTime() - day.getTime()) / 864e5); if (back < 0 || back > 6) continue; const key = String(quest.id || '') + ':' + back; if (ids.has(key)) continue; ids.add(key); counts[6 - back] += 1; } return counts; }   function weeklyStreak(counts) { let index = 6; if (!counts[index]) index -= 1; let streak = 0; while (index >= 0 && counts[index] > 0) { streak += 1; index -= 1; } return streak; }   function weeklyQuestText(quests, now = Date.now()) { const counts = weeklyQuestCounts(quests, now); const total = counts.reduce((sum, value) => sum + value, 0); const best = Math.max.apply(null, counts); const streak = weeklyStreak(counts); const active = counts.filter((value) => value > 0).length; const average = active ? Math.round(total / active) : 0; const day = total ? ' · top ' + ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(new Date(now).setHours(0, 0, 0, 0) - (6 - counts.indexOf(best)) * 864e5).getDay()] : ''; return 'Last 7 days: ' + total + ' completed · best ' + best + ' in a day · streak ' + streak + (streak === 1 ? ' day' : ' days') + ' · avg ' + average + '/day' + day; }
   function monthlyQuestCounts(quests, journal, now = Date.now()) { const today = new Date(now); today.setHours(0, 0, 0, 0); const first = today.getTime() - 27 * 864e5; const counts = [0, 0, 0, 0]; const seen = new Set(); const add = (id, at) => { if (!Number.isFinite(at) || at < first || at >= today.getTime() + 864e5) return; const day = new Date(at); day.setHours(0, 0, 0, 0); const back = Math.round((today.getTime() - day.getTime()) / 864e5); if (back < 0 || back > 27) return; const key = String(id || '') + ':' + back; if (seen.has(key)) return; seen.add(key); counts[3 - Math.floor(back / 7)] += 1; }; for (const quest of quests || []) add(quest.id, Date.parse(quest && quest.userStatus && quest.userStatus.completedAt)); for (const row of journal || []) add(row.id, row.at); return counts; }
   function isSupported(task, quest) {
     if (!task) return false;
@@ -778,14 +779,15 @@
   function rememberClaimFailed(id) { journalMark(id, 'failed'); }
   function doctorRows(info) {
     const i = info || {};
-    const newer = i.latest && i.latest !== i.version ? 'yes · ' + i.latest : i.latest ? 'no' : 'not checked';
+    const checked = i.checkedAt ? ' · checked ' + new Date(i.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    const newer = i.latest && i.latest !== i.version ? 'yes · ' + i.latest + checked : i.latest ? 'no' + checked : i.checkFailed ? 'not checked · GitHub did not answer' : 'not checked';
     return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.quests ? i.quests + ' quests loaded' : 'not loaded'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
   }
   function doctorInfo() {
     const last = state.lines.slice().reverse().find((line) => line.kind === 'err');
     const account = resolveAccount();
     const missing = !account ? 'Open Discord while signed in.' : !state.quests.length ? 'Open the Quests page once.' : !state.mods ? 'Reload Discord and paste again.' : '';
-    return { version: VERSION, latest: state.latestRelease || '', account, quests: state.quests.length, missing, lastError: last ? last.text : '' };
+    return { version: VERSION, latest: state.latestRelease || '', checkedAt: state.doctorAt || 0, checkFailed: Boolean(state.doctorErr), account, quests: state.quests.length, missing, lastError: last ? last.text : '' };
   }
   function renderDoctor(rows) {
     const box = state.ui && state.ui.querySelector('[data-doctor]');
@@ -796,11 +798,11 @@
   }
   function openDoctor() {
     renderDoctor(doctorRows(doctorInfo()));
-    fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((release) => {
-      if (!release || !release.tag_name) return;
+    fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store', signal: AbortSignal.timeout(8000) }).then((r) => r.ok ? r.json() : null).then((release) => {
+      state.doctorAt = Date.now(); state.doctorErr = !release || !release.tag_name;
+      if (state.doctorErr) return;
       state.latestRelease = String(release.tag_name).replace(/^v/, '');
-      if (state.ui && !state.ui.querySelector('[data-doctor]').hidden) renderDoctor(doctorRows(doctorInfo()));
-    }).catch(() => { /* offline: the screen keeps "not checked" */ });
+    }).catch(() => { state.doctorAt = Date.now(); state.doctorErr = true; }).finally(() => { if (state.ui) renderDoctor(doctorRows(doctorInfo())); });
   }
   function diagnose() {
     const mods = state.mods || modules();
@@ -860,11 +862,7 @@
       render();
     }
   }
-  function stopVideo(id) {
-    const timer = state.timers.get(id);
-    if (timer) clearInterval(timer);
-    state.timers.delete(id);
-  }
+  function stopVideo(id) { const timer = state.timers.get(id); if (timer) clearInterval(timer); state.timers.delete(id); }
   const sent = new Map();
   const videoClock = new Map();
   function nextVideoQuest() {
