@@ -1,7 +1,6 @@
   // ---- lanes -----------------------------------------------------------
   // Two lanes, the way the client itself splits these tasks. Video is a single cadence for the whole account and stays at one: five parallel loops are five times the request rate against the same bucket, which is what earns a 34-minute 429. Game is bounded by how many stand-ins are alive at once, because the client schedules a heartbeat per process.
-  const activeGames = new Set(); const gameApp = new Map();
-  const paused = new Set(); const pauseAllKept = new Set(); const GAME_LIMIT_KEY = 'dqc-game-limit';
+  const activeGames = new Set(); const gameApp = new Map(); const paused = new Set(); const pauseAllKept = new Set(); const GAME_LIMIT_KEY = 'dqc-game-limit';
 
   // One rule for the stored limit: a value outside 1..3 is replaced by the
   // nearest one the lanes can run, and the repaired value goes back to storage
@@ -21,8 +20,8 @@
   }
   function pausedLoad() { paused.clear(); pauseAllKept.clear(); const key = accountKey('dqc-paused'); if (!key) return;
     // Both reads catch a blocked store: this used to throw before the panel was built.
-    let saved = loadIds(key); const legacy = loadIds('dqc-paused'); // the old global list, adopted once
-    if (!saved.size && legacy.size) { saved = legacy; saveIds(key, saved); saveIds('dqc-paused', new Set()); }
+    // The old global list is adopted once.
+    let saved = loadIds(key); const legacy = loadIds('dqc-paused'); if (!saved.size && legacy.size) { saved = legacy; saveIds(key, saved); saveIds('dqc-paused', new Set()); }
     saved.forEach((id) => paused.add(id)); loadIds(accountKey('dqc-pause-kept')).forEach((id) => pauseAllKept.add(id));
   }
   function pausedSave() { saveIds(accountKey('dqc-paused'), paused); } function pausedKeptSave() { saveIds(accountKey('dqc-pause-kept'), pauseAllKept); }
@@ -35,10 +34,7 @@
       if (state.mods) beatIfDriven(state.mods, quest);
       const task = taskOf(quest);
       if (state.running && task && !(quest.userStatus && quest.userStatus.enrolledAt)) joinOrRetry(quest, task);
-    } else {
-      paused.add(id); pauseAllKept.add(id);
-      log('paused ' + name + ' · the rest keeps running');
-    }
+    } else { paused.add(id); pauseAllKept.add(id); log('paused ' + name + ' · the rest keeps running'); }
     pausedSave(); pausedKeptSave();
     if (state.mods) pumpGames(state.mods);
     state.sig = '';
@@ -55,8 +51,7 @@
     else { for (const quest of live) { if (pauseAllKept.has(quest.id) || !paused.has(quest.id)) continue; paused.delete(quest.id); resumed += 1; if (state.mods) beatIfDriven(state.mods, quest); if (state.running) { const task = taskOf(quest); if (task && !(quest.userStatus && quest.userStatus.enrolledAt)) joinOrRetry(quest, task); } } pauseAllKept.clear(); }
     pausedSave(); pausedKeptSave(); if (state.mods) pumpGames(state.mods); log((parking ? 'paused ' + live.length : 'resumed ' + resumed) + ' quest' + (live.length === 1 ? '' : 's') + ' · the run keeps its place'); state.sig = ''; render();
   }
-  function releaseGame(mods, id) { const appId = gameApp.get(id); gameApp.delete(id); activeGames.delete(id);
-    if (!appId || !mods) return;
+  function releaseGame(mods, id) { const appId = gameApp.get(id); gameApp.delete(id); activeGames.delete(id); if (!appId || !mods) return;
     // Two quests can name the same application; the process stays while another quest on this lane still wants it.
     if (Array.from(gameApp.values()).indexOf(appId) >= 0) return;
     const game = standIns.get(appId); if (!game) return; standIns.delete(appId);

@@ -27,7 +27,7 @@ const yesterday = new Date(2026, 11, 11, 23, 59, 0).toISOString();
 
 function run(quests) {
   return vm.runInNewContext(
-    grab('dailyQuestCount') + '\n' + grab('dailyCapWindow') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText') + '\n;({ count: dailyQuestCount(quests, now), text: dailyCapText(quests, now), reset: dailyCapResetAt(quests, now) });',
+    grab('dailyDoneTimes') + '\n' + grab('dailyQuestCount') + '\n' + grab('dailyCapWindow') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText') + '\n;({ count: dailyQuestCount(quests, now), text: dailyCapText(quests, now), reset: dailyCapResetAt(quests, now) });',
     { quests, now },
   );
 }
@@ -35,11 +35,11 @@ function run(quests) {
 const quest = (id, completedAt) => ({ id, userStatus: { completedAt } });
 const empty = run([]);
 assert.equal(empty.count, 0);
-assert.equal(empty.text, 'Daily 0 completed · teen cap 3');
+assert.equal(empty.text, 'Daily 0 completed · teen cap 3 · 3 left');
 
 const one = run([quest('a', today)]);
 assert.equal(one.count, 1);
-assert.equal(one.text, 'Daily 1 completed · teen cap 3');
+assert.equal(one.text, 'Daily 1 completed · teen cap 3 · 2 left');
 
 const old = run([quest('a', yesterday), quest('b', today)]);
 assert.equal(old.count, 1, 'yesterday does not count');
@@ -60,7 +60,7 @@ const staggered = [
   quest('c', new Date(2026, 11, 12, 12, 0, 0).toISOString()),
 ];
 const later = vm.runInNewContext(
-  grab('dailyQuestCount') + '\n' + grab('dailyCapWindow') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText')
+  grab('dailyDoneTimes') + '\n' + grab('dailyQuestCount') + '\n' + grab('dailyCapWindow') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText')
     + '\n;({ text: dailyCapText(quests, laterNow), reset: dailyCapResetAt(quests, laterNow) });',
   { quests: staggered, laterNow: new Date(2026, 11, 12, 13, 0, 0).getTime() },
 );
@@ -78,7 +78,7 @@ const night = [
   quest('c', new Date(2026, 11, 12, 23, 0, 0).toISOString()),
 ];
 const afterMidnight = vm.runInNewContext(
-  grab('dailyQuestCount') + '\n' + grab('dailyCapWindow') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText')
+  grab('dailyDoneTimes') + '\n' + grab('dailyQuestCount') + '\n' + grab('dailyCapWindow') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText')
     + '\n;({ count: dailyQuestCount(night, nextDay), text: dailyCapText(night, nextDay), reset: dailyCapResetAt(night, nextDay) });',
   { night, nextDay: new Date(2026, 11, 13, 0, 30, 0).getTime() },
 );
@@ -96,7 +96,7 @@ const cycles = night.concat([
   quest('f', new Date(2026, 11, 14, 0, 40, 0).toISOString()),
 ]);
 const secondCycle = vm.runInNewContext(
-  grab('dailyCapWindow') + '\n' + grab('dailyCapResetAt') + '\n;dailyCapResetAt(cycles, later2);',
+  grab('dailyDoneTimes') + '\n' + grab('dailyCapWindow') + '\n' + grab('dailyCapResetAt') + '\n;dailyCapResetAt(cycles, later2);',
   { cycles, later2: new Date(2026, 11, 14, 1, 0, 0).getTime() },
 );
 assert.equal(secondCycle, new Date(2026, 11, 15, 0, 40, 0).getTime());
@@ -108,11 +108,33 @@ const windowAtNoon = [
   quest('c', new Date(2026, 11, 12, 12, 0, 0).toISOString()),
 ];
 const nearReset = vm.runInNewContext(
-  grab('dailyQuestCount') + '\n' + grab('dailyCapWindow') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText')
+  grab('dailyDoneTimes') + '\n' + grab('dailyQuestCount') + '\n' + grab('dailyCapWindow') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText')
     + '\n;dailyCapText(quests, laterNow);',
   { quests: windowAtNoon, laterNow: new Date(2026, 11, 13, 6, 0, 30).getTime() },
 );
 assert.match(nearReset, /resets in 6h 0m/);
 assert.match(nearReset, /· at 12:00$/, 'the last minute does not push the clock label');
 
-console.log('daily-cap: 22/22 checks passed');
+// A claimed quest leaves Discord's store. The saved journal keeps the cap
+// visible after a reload, and a quest present in both places counts once.
+const journalRows = [
+  { id: 'a', at: new Date(2026, 11, 12, 9, 0, 0).getTime() },
+  { id: 'b', at: new Date(2026, 11, 12, 10, 0, 0).getTime() },
+  { id: 'c', at: new Date(2026, 11, 12, 11, 0, 0).getTime() },
+];
+const fromJournal = vm.runInNewContext(
+  grab('dailyDoneTimes') + '\n' + grab('dailyQuestCount') + '\n' + grab('dailyCapWindow') + '\n' + grab('dailyCapResetAt') + '\n' + grab('dailyCapText')
+    + '\n;({ count: dailyQuestCount([], now, rows), text: dailyCapText([], now, rows), reset: dailyCapResetAt([], now, rows) });',
+  { rows: journalRows, now },
+);
+assert.equal(fromJournal.count, 3);
+assert.equal(fromJournal.reset, new Date(2026, 11, 13, 11, 0, 0).getTime());
+assert.match(fromJournal.text, /^Daily 3 completed/);
+assert.match(fromJournal.text, /cap reached/);
+const both = vm.runInNewContext(
+  grab('dailyDoneTimes') + '\n' + grab('dailyQuestCount') + '\n;dailyQuestCount([quests[0]], now, rows);',
+  { quests: [quest('a', today)], rows: journalRows, now },
+);
+assert.equal(both, 3, 'the same quest in the store and the journal counts once');
+
+console.log('daily-cap: 27/27 checks passed');

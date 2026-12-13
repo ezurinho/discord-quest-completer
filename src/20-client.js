@@ -3,8 +3,7 @@
   function allModules() {
     const chunk = window.webpackChunkdiscord_app;
     if (!chunk) return [];
-    const req = chunk.push([[Symbol()], {}, (r) => r]);
-    chunk.pop();
+    const req = chunk.push([[Symbol()], {}, (r) => r]); chunk.pop();
     return Object.values(req.c || {}).map((mod) => mod && mod.exports);
   }
   // Minified keys change between builds; the class name survives.
