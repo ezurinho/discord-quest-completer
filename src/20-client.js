@@ -102,8 +102,9 @@
     if (legacy && taskKeysOf(legacy.tasks).length) return legacy;
     return current || legacy || {};
   }
+  const taskCache = new WeakMap();
   function taskOf(quest) {
-    const config = configOf(quest);
+    const config = configOf(quest); const hit = config && taskCache.get(config); if (hit) return hit;
     const tasks = (config && config.tasks) || {};
     const keys = taskKeysOf(tasks);
     if (!keys.length) return null;
@@ -126,7 +127,7 @@
     const firstApp = (task.applications && task.applications[0]) || {};
     const appId = firstApp.id || app.id || null;
     const name = messages.questName || app.name || task.name || quest.id;
-    return { key, name, type, appId, target: Number(task.target) || 0 };
+    const out = { key, name, type, appId, target: Number(task.target) || 0 }; if (config) taskCache.set(config, out); return out;
   }
   function questValue(quest, key) {
     const progress = quest.userStatus && quest.userStatus.progress;

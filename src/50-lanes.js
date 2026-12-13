@@ -99,13 +99,7 @@
     }
   }
   async function run() {
-    try {
-      await runOnce();
-    } catch (err) {
-      log('crash: ' + errorText(err), 'err');
-      console.error('[dqc]', err);
-      stop();
-    }
+    try { await runOnce(); } catch (err) { log('crash: ' + errorText(err), 'err'); console.error('[dqc]', err); stop(); }
   }
   async function runOnce() {
     if (state.running) return;
@@ -240,8 +234,7 @@
   function stop() {
     state.running = false;
     state.key = null;
-    if (state.park) cancelOwned(state.park);
-    state.park = null;
+    if (state.park) cancelOwned(state.park); state.park = null;
     // An in-flight request must unwind even when its reply never arrives.
     if (traffic.abort) { const abort = traffic.abort; traffic.abort = null; abort({ status: 0, message: 'stopped' }); }
     traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' }));
@@ -250,8 +243,7 @@
     activeGames.clear();
     gameApp.clear();
     unpatchRunStore(state.mods);
-    if (state.video) cancelOwned(state.video);
-    state.video = null;
+    if (state.video) cancelOwned(state.video); state.video = null;
     for (const id of Array.from(state.timers.keys())) stopVideo(id);
     if (state.pulse) cancelOwned(state.pulse);
     state.pulse = null;
@@ -293,6 +285,6 @@
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
   // The timer test drives the real heartbeat, not a copy of it.
-  if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, togglePause, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
+  if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, togglePause, taskOf, orbGoal, setOrbGoal, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
   window.addEventListener('beforeunload', stop);
 })();

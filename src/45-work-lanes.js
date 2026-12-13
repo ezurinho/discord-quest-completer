@@ -97,12 +97,13 @@
   function doctorRows(info) {
     const i = info || {};
     const newer = !i.latest ? 'not checked' : newerRelease(i.latest, i.version) ? 'yes · ' + i.latest : 'no';
-    return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.loaded ? i.quests + ' quests loaded' : 'not loaded'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
+    return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.loaded ? i.quests + ' quests loaded' : 'not loaded'], ['Panel storage', i.storage ? 'read and write' : 'blocked'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
   }
   function doctorInfo() {
     const last = state.lines.slice().reverse().find((line) => line.kind === 'err'), account = resolveAccount(), loaded = Boolean(state.mods && state.mods.questStore);
     const missing = !account ? 'Open Discord while signed in.' : !loaded ? 'Open the Quests page once.' : '';
-    return { version: VERSION, latest: state.latestRelease || '', account, quests: state.quests.length, loaded, missing, lastError: last ? last.text : '' };
+    let storage = true; try { localStorage.setItem('dqc-doctor-probe', '1'); storage = localStorage.getItem('dqc-doctor-probe') === '1'; localStorage.removeItem('dqc-doctor-probe'); } catch (err) { storage = false; }
+    return { version: VERSION, latest: state.latestRelease || '', account, quests: state.quests.length, loaded, storage, missing, lastError: last ? last.text : '' };
   }
   function renderDoctor(rows) {
     const box = state.ui && state.ui.querySelector('[data-doctor]'); if (!box) return;
@@ -113,11 +114,7 @@
   function openDoctor() {
     const doctor = state.ui && state.ui.querySelector('#dqc-doctor'), close = doctor && doctor.querySelector('#dqc-doctor-close'); if (!doctor) return;
     doctor.hidden = false; if (close && close.focus) close.focus(); renderDoctor(doctorRows(doctorInfo()));
-    fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((release) => {
-      if (!release || !release.tag_name) return;
-      state.latestRelease = String(release.tag_name).replace(/^v/, '');
-      if (state.ui && !state.ui.querySelector('[data-doctor]').hidden) renderDoctor(doctorRows(doctorInfo()));
-    }).catch(() => { /* offline: the screen keeps "not checked" */ });
+    fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((release) => { if (!release || !release.tag_name) return; state.latestRelease = String(release.tag_name).replace(/^v/, ''); if (state.ui && !state.ui.querySelector('[data-doctor]').hidden) renderDoctor(doctorRows(doctorInfo())); }).catch(() => { /* offline: the screen keeps "not checked" */ });
   }
   // Print what the client holds for these quests.
   function diagnose() {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.3.80 - 2026-12-13
+
+- Add an Orb goal under Orbs by state. One click cycles 500, 1000, 2000, 5000, 10000 and off. The bar counts claimed Orbs toward the goal and saves the goal on this device.
+- Check my setup now proves panel storage with a write, read and remove of a probe key. The new `Panel storage` row says `read and write` or `blocked`.
+- Cache the parsed task for each quest config. A render no longer parses the same task config again for every quest.
+- Test the goal cycle, the saved value, the fallback, the task cache and the storage row. The paste file is 1,292 lines, 8 under the 1,300-line wall.
+
 ## 4.3.79 - 2026-12-13
 
 - Add an Orbs by state bar: claimed, ready, running and waiting rewards, with the share of the total.
