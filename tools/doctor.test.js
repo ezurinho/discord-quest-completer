@@ -43,6 +43,13 @@ const aged = sandbox.rows({ version: '4.3.75', latest: '4.3.75', checkedAt: new 
 assert.match(aged[1].value, /^no · checked \d{1,2}:\d{2}/);
 const failed = sandbox.rows({ version: '4.3.75', checkFailed: true });
 assert.equal(failed[1].value, 'not checked · GitHub did not answer');
+// A quest that does not move is often parked by the user or by a saved 429.
+const paused = sandbox.rows({ version: '4.3.75', paused: 2, cooldown: '5 min left' });
+assert.equal(paused.find((row) => row.label === 'Paused by hand').value, '2 quests');
+assert.equal(paused.find((row) => row.label === 'Saved cooldown').value, '5 min left');
+const quiet = sandbox.rows({ version: '4.3.75', paused: 1 });
+assert.equal(quiet.find((row) => row.label === 'Paused by hand').value, '1 quest');
+assert.equal(quiet.find((row) => row.label === 'Saved cooldown').value, 'none');
 
 assert.ok(source.includes('data-mix-bar'), 'quest mix chart exists');
 assert.ok(source.includes("data-mixseg=\"video\""), 'quest mix has a real video segment');

@@ -111,13 +111,15 @@
   }
   // 404 is permanent; a 429 pauses every video, and its cooldown and strikes are saved per account.
   const blocked = new Set();
-  let pauseUntil = 0, limits = 0, enrollClosed = false;
+  let pauseUntil = 0, limits = 0, enrollClosed = false, storageWarned = false;
   // The deadline, its strikes and the key have one owner: callers only ask here.
   function coolDownLeft() { return Math.max(0, pauseUntil - Date.now()); }
   function coolDownStrike() { return limits; } function coolDownLabel(ms) { const left = Math.max(0, Number(ms) || 0); return left ? Math.max(1, Math.ceil(left / 60000)) + ' min left' : ''; }
   function coolDownClock(until) { const d = new Date(until); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function coolDownRead() {
-    const key = accountKey('dqc-pause'), raw = key ? localStorage.getItem(key) : null;
+    const key = accountKey('dqc-pause');
+    // A browser with storage disabled throws on the read itself, not only on a bad value; that must not stop the panel from opening.
+    let raw = null; try { raw = key ? localStorage.getItem(key) : null; } catch (err) { if (!storageWarned) { storageWarned = true; log('storage is off: pauses and cooldowns reset on reload', 'err'); } }
     let saved = null; try { saved = raw ? JSON.parse(raw) : null; } catch (err) { saved = raw ? Number(raw) : null; }
     const until = Number(saved && saved.until !== undefined ? saved.until : saved) || 0;
     pauseUntil = until > Date.now() ? until : 0; limits = pauseUntil ? Math.max(0, Math.floor(Number(saved && saved.strikes) || 0)) : 0;

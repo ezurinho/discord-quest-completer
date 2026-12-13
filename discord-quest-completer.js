@@ -102,12 +102,13 @@
     render();
   }
   const blocked = new Set();
-  let pauseUntil = 0, limits = 0, enrollClosed = false;
+  let pauseUntil = 0, limits = 0, enrollClosed = false, storageWarned = false;
   function coolDownLeft() { return Math.max(0, pauseUntil - Date.now()); }
   function coolDownStrike() { return limits; } function coolDownLabel(ms) { const left = Math.max(0, Number(ms) || 0); return left ? Math.max(1, Math.ceil(left / 60000)) + ' min left' : ''; }
   function coolDownClock(until) { const d = new Date(until); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   function coolDownRead() {
-    const key = accountKey('dqc-pause'), raw = key ? localStorage.getItem(key) : null;
+    const key = accountKey('dqc-pause');
+    let raw = null; try { raw = key ? localStorage.getItem(key) : null; } catch (err) { if (!storageWarned) { storageWarned = true; log('storage is off: pauses and cooldowns reset on reload', 'err'); } }
     let saved = null; try { saved = raw ? JSON.parse(raw) : null; } catch (err) { saved = raw ? Number(raw) : null; }
     const until = Number(saved && saved.until !== undefined ? saved.until : saved) || 0;
     pauseUntil = until > Date.now() ? until : 0; limits = pauseUntil ? Math.max(0, Math.floor(Number(saved && saved.strikes) || 0)) : 0;
@@ -772,13 +773,13 @@
     const i = info || {};
     const checked = i.checkedAt ? ' · checked ' + new Date(i.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
     const newer = i.latest && i.latest !== i.version ? 'yes · ' + i.latest + checked : i.latest ? 'no' + checked : i.checkFailed ? 'not checked · GitHub did not answer' : 'not checked';
-    return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.quests ? i.quests + ' quests loaded' : 'not loaded'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
+    return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.quests ? i.quests + ' quests loaded' : 'not loaded'], ['Paused by hand', i.paused ? i.paused + ' quest' + (i.paused === 1 ? '' : 's') : 'none'], ['Saved cooldown', i.cooldown || 'none'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
   }
   function doctorInfo() {
     const last = state.lines.slice().reverse().find((line) => line.kind === 'err');
     const account = resolveAccount();
     const missing = !account ? 'Open Discord while signed in.' : !state.quests.length ? 'Open the Quests page once.' : !state.mods ? 'Reload Discord and paste again.' : '';
-    return { version: VERSION, latest: state.latestRelease || '', checkedAt: state.doctorAt || 0, checkFailed: Boolean(state.doctorErr), account, quests: state.quests.length, missing, lastError: last ? last.text : '' };
+    return { version: VERSION, latest: state.latestRelease || '', checkedAt: state.doctorAt || 0, checkFailed: Boolean(state.doctorErr), account, quests: state.quests.length, paused: paused.size, cooldown: coolDownLeft() ? coolDownLabel(coolDownLeft()) : '', missing, lastError: last ? last.text : '' };
   }
   function renderDoctor(rows) {
     const box = state.ui && state.ui.querySelector('[data-doctor]');
@@ -1040,8 +1041,8 @@
     paused.clear(); pauseAllKept.clear();
     const key = accountKey('dqc-paused');
     if (!key) return;
-    const legacy = loadIds('dqc-paused'); // the old global list, adopted once
-    if (localStorage.getItem(key) === null && legacy.size) { saveIds(key, legacy); saveIds('dqc-paused', new Set()); }
+    const saved = loadIds(key), legacy = loadIds('dqc-paused'); // the old global list, adopted once
+    if (!saved.size && legacy.size) { saveIds(key, legacy); saveIds('dqc-paused', new Set()); }
     loadIds(key).forEach((id) => paused.add(id)); loadIds(accountKey('dqc-pause-kept')).forEach((id) => pauseAllKept.add(id));
   }
   function pausedSave() { saveIds(accountKey('dqc-paused'), paused); } function pausedKeptSave() { saveIds(accountKey('dqc-pause-kept'), pauseAllKept); }

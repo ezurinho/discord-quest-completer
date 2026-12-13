@@ -57,11 +57,16 @@ const document = {
   getElementById: (id) => byId.get(id) || null
 };
 const store = new Map();
-const localStorage = {
-  getItem: (k) => (store.has(k) ? store.get(k) : null),
-  setItem: (k, v) => store.set(k, String(v)),
-  removeItem: (k) => store.delete(k)
-};
+// A browser can block storage: the read throws, not only a bad value. The panel must still open and say so.
+const storageOffMode = process.argv.indexOf('--storage-off') >= 0;
+const blocked = () => { throw new Error('storage is blocked'); };
+const localStorage = storageOffMode
+  ? { getItem: blocked, setItem: blocked, removeItem: blocked }
+  : {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k)
+  };
 
 const calls = [];
 const proto = (methods) => { const p = {}; for (const [k, v] of Object.entries(methods)) p[k] = v; return p; };
@@ -410,6 +415,10 @@ function finish(mode, ok) {
 }
 const panel = body.children.find((node) => node.id === 'dqc-panel');
 if (!panel) failures.push('the panel was not mounted');
+if (storageOffMode) {
+  if (loggedNow().indexOf('storage is off') < 0) failures.push('the panel did not warn that storage is off');
+  finish('storage-off', 'panel mounts and warns with storage off');
+}
 if (corruptPosMode && store.has('dqc-pos')) failures.push('a corrupt panel position was not cleared');
 if (corruptPosMode && panel && panel.style.left) failures.push('a corrupt panel position moved the panel');
 const start = panel && panel.querySelector('#dqc-start');
