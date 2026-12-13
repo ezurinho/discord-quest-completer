@@ -114,6 +114,7 @@ function loadPanel(quests = QUESTS) {
       removeItem: (key) => store.delete(key),
     },
     console: { log() {}, error() {}, warn() {} },
+    fetch: async () => ({ ok: false }),
     addEventListener(type, handler) {
       if (!listeners.has(type)) listeners.set(type, []);
       listeners.get(type).push(handler);
