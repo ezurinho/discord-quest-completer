@@ -159,10 +159,15 @@ const KEY = 'dqc-pause:u1';
 }
 
 // The deadline is also read as a local clock time, not only as a countdown.
+// A time that falls on another day says which day, so "03:00" after midnight
+// cannot read as a time that already passed.
 {
   const { context } = sandbox();
-  assert.equal(context.coolDownClock(new Date(2026, 0, 15, 4, 12).getTime()), '04:12', 'the deadline renders as a 24 h clock');
-  assert.equal(context.coolDownClock(new Date(2026, 0, 15, 0, 5).getTime()), '00:05', 'with two digits');
+  const noon = new Date(2026, 0, 15, 12, 0).getTime();
+  assert.equal(context.coolDownClock(new Date(2026, 0, 15, 4, 12).getTime(), noon), '04:12', 'the deadline renders as a 24 h clock');
+  assert.equal(context.coolDownClock(new Date(2026, 0, 15, 0, 5).getTime(), noon), '00:05', 'with two digits');
+  assert.equal(context.coolDownClock(new Date(2026, 0, 16, 3, 0).getTime(), new Date(2026, 0, 15, 23, 0).getTime()), '03:00 tomorrow', 'a next-day deadline says tomorrow');
+  assert.match(context.coolDownClock(new Date(2026, 0, 18, 3, 0).getTime(), noon), /^03:00 on /, 'a later deadline names the weekday');
 }
 
 console.log('cooldown  ok    9/9 checks passed');

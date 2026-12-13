@@ -16,6 +16,7 @@
     try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ }
   }
   const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), retryUntil: new Map(), retryLog: [], chosen: false, park: null };
+  function resetRetryState() { state.retries.clear(); state.retryUntil.clear(); state.retryLog = []; }
   const SAVED_LIMIT = 200;
   function loadIds(key) {
     if (!key) return new Set();
@@ -105,7 +106,7 @@
   let pauseUntil = 0, limits = 0, enrollClosed = false, storageWarned = false;
   function coolDownLeft() { return Math.max(0, pauseUntil - Date.now()); }
   function coolDownStrike() { return limits; } function coolDownLabel(ms) { const left = Math.max(0, Number(ms) || 0); return left ? Math.max(1, Math.ceil(left / 60000)) + ' min left' : ''; }
-  function coolDownClock(until) { const d = new Date(until); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function coolDownClock(until, now = Date.now()) { const d = new Date(until), n = new Date(now), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); if (d.toDateString() === n.toDateString()) return hm; const t = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); return hm + (t.toDateString() === d.toDateString() ? ' tomorrow' : ' on ' + d.toLocaleDateString([], { weekday: 'short' })); }
   function coolDownRead() {
     const key = accountKey('dqc-pause');
     let raw = null; try { raw = key ? localStorage.getItem(key) : null; } catch (err) { if (!storageWarned) { storageWarned = true; log('storage is off: pauses and cooldowns reset on reload', 'err'); } }
@@ -1039,11 +1040,10 @@
   }
   function pausedLoad() {
     paused.clear(); pauseAllKept.clear();
-    const key = accountKey('dqc-paused');
-    if (!key) return;
-    const saved = loadIds(key), legacy = loadIds('dqc-paused'); // the old global list, adopted once
-    if (!saved.size && legacy.size) { saveIds(key, legacy); saveIds('dqc-paused', new Set()); }
-    loadIds(key).forEach((id) => paused.add(id)); loadIds(accountKey('dqc-pause-kept')).forEach((id) => pauseAllKept.add(id));
+    const key = accountKey('dqc-paused'); if (!key) return;
+    let saved = loadIds(key); const legacy = loadIds('dqc-paused'); // the old global list, adopted once
+    if (!saved.size && legacy.size) { saved = legacy; saveIds(key, saved); saveIds('dqc-paused', new Set()); }
+    saved.forEach((id) => paused.add(id)); loadIds(accountKey('dqc-pause-kept')).forEach((id) => pauseAllKept.add(id));
   }
   function pausedSave() { saveIds(accountKey('dqc-paused'), paused); } function pausedKeptSave() { saveIds(accountKey('dqc-pause-kept'), pauseAllKept); }
   function togglePause(id) {
@@ -1127,6 +1127,7 @@
   }
   async function runOnce() {
     if (state.running) return;
+    resetRetryState();
     const panel = mount();
     panel.querySelector('#dqc-start').disabled = true;
     panel.querySelector('#dqc-stop').disabled = false;

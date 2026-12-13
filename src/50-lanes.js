@@ -26,12 +26,11 @@
   }
   function pausedLoad() {
     paused.clear(); pauseAllKept.clear();
-    const key = accountKey('dqc-paused');
-    if (!key) return;
+    const key = accountKey('dqc-paused'); if (!key) return;
     // Both reads catch a blocked store: this used to throw before the panel was built.
-    const saved = loadIds(key), legacy = loadIds('dqc-paused'); // the old global list, adopted once
-    if (!saved.size && legacy.size) { saveIds(key, legacy); saveIds('dqc-paused', new Set()); }
-    loadIds(key).forEach((id) => paused.add(id)); loadIds(accountKey('dqc-pause-kept')).forEach((id) => pauseAllKept.add(id));
+    let saved = loadIds(key); const legacy = loadIds('dqc-paused'); // the old global list, adopted once
+    if (!saved.size && legacy.size) { saved = legacy; saveIds(key, saved); saveIds('dqc-paused', new Set()); }
+    saved.forEach((id) => paused.add(id)); loadIds(accountKey('dqc-pause-kept')).forEach((id) => pauseAllKept.add(id));
   }
   function pausedSave() { saveIds(accountKey('dqc-paused'), paused); } function pausedKeptSave() { saveIds(accountKey('dqc-pause-kept'), pauseAllKept); }
   // Pausing one quest is not stopping the run: the other lane keeps its cadence and the game lane backfills the freed slot with the next quest in the queue.
@@ -121,6 +120,7 @@
   }
   async function runOnce() {
     if (state.running) return;
+    resetRetryState();
     const panel = mount();
     panel.querySelector('#dqc-start').disabled = true;
     panel.querySelector('#dqc-stop').disabled = false;

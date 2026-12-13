@@ -2,6 +2,8 @@
 
 - Add a Check my setup screen that reads saved data only.
 - Add a flat quest-mix bar by type.
+- A cooldown that ends after midnight says "tomorrow" (or the weekday), so "03:00" cannot read as a past time.
+- Stop then Start clears the old retry counters and history; the next join failure gets its full two retries.
 
 ## 4.3.74 - 2026-12-12
 
