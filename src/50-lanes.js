@@ -2,7 +2,7 @@
   // Two lanes, the way the client itself splits these tasks. Video is a single cadence for the whole account and stays at one: five parallel loops are five times the request rate against the same bucket, which is what earns a 34-minute 429. Game is bounded by how many stand-ins are alive at once, because the client schedules a heartbeat per process.
   const activeGames = new Set();
   const gameApp = new Map();
-  const paused = new Set();
+  const paused = new Set(); const pauseAllKept = new Set();
   const GAME_LIMIT_KEY = 'dqc-game-limit';
 
   // One rule for the stored limit: a value outside 1..3 is replaced by the
@@ -25,14 +25,14 @@
     render();
   }
   function pausedLoad() {
-    paused.clear();
+    paused.clear(); pauseAllKept.clear();
     const key = accountKey('dqc-paused');
     if (!key) return;
     const legacy = loadIds('dqc-paused'); // the old global list, adopted once
     if (localStorage.getItem(key) === null && legacy.size) { saveIds(key, legacy); saveIds('dqc-paused', new Set()); }
-    loadIds(key).forEach((id) => paused.add(id));
+    loadIds(key).forEach((id) => paused.add(id)); loadIds(accountKey('dqc-pause-kept')).forEach((id) => pauseAllKept.add(id));
   }
-  function pausedSave() { saveIds(accountKey('dqc-paused'), paused); }
+  function pausedSave() { saveIds(accountKey('dqc-paused'), paused); } function pausedKeptSave() { saveIds(accountKey('dqc-pause-kept'), pauseAllKept); }
   // Pausing one quest is not stopping the run: the other lane keeps its cadence and the game lane backfills the freed slot with the next quest in the queue.
   function togglePause(id) {
     const quest = state.quests.find((q) => q.id === id);
@@ -40,15 +40,15 @@
     if (!paused.has(id) && (!state.selected.has(id) || !isSupported(taskOf(quest), quest) || startsAt(quest) || (quest.userStatus && quest.userStatus.completedAt))) { log('not a quest this script drives', 'warn'); return; }
     const name = taskOf(quest) ? taskOf(quest).name : id;
     if (paused.has(id)) {
-      paused.delete(id); log('resumed ' + name, 'ok');
+      paused.delete(id); pauseAllKept.delete(id); log('resumed ' + name, 'ok');
       if (state.mods) beatIfDriven(state.mods, quest);
       const task = taskOf(quest);
       if (state.running && task && !(quest.userStatus && quest.userStatus.enrolledAt)) joinOrRetry(quest, task);
     } else {
-      paused.add(id);
+      paused.add(id); pauseAllKept.add(id);
       log('paused ' + name + ' · the rest keeps running');
     }
-    pausedSave();
+    pausedSave(); pausedKeptSave();
     if (state.mods) pumpGames(state.mods);
     state.sig = '';
     render();
@@ -59,9 +59,10 @@
   function pauseAllToggle() {
     const live = state.quests.filter((quest) => state.selected.has(quest.id) && !(quest.userStatus && quest.userStatus.completedAt) && isSupported(taskOf(quest), quest));
     if (!live.length) { log('no quest to pause or resume', 'warn'); return; }
-    const parking = live.some((quest) => !paused.has(quest.id));
-    for (const quest of live) { if (parking) paused.add(quest.id); else if (paused.has(quest.id)) { paused.delete(quest.id); if (state.mods) beatIfDriven(state.mods, quest); if (state.running) { const task = taskOf(quest); if (task && !(quest.userStatus && quest.userStatus.enrolledAt)) joinOrRetry(quest, task); } } }
-    pausedSave(); if (state.mods) pumpGames(state.mods); log((parking ? 'paused ' : 'resumed ') + live.length + ' quest' + (live.length === 1 ? '' : 's') + ' · the run keeps its place'); state.sig = ''; render();
+    const parking = live.some((quest) => !paused.has(quest.id)); let resumed = 0;
+    if (parking) { for (const quest of live) { if (!paused.has(quest.id)) paused.add(quest.id); else pauseAllKept.add(quest.id); } }
+    else { for (const quest of live) { if (pauseAllKept.has(quest.id) || !paused.has(quest.id)) continue; paused.delete(quest.id); resumed += 1; if (state.mods) beatIfDriven(state.mods, quest); if (state.running) { const task = taskOf(quest); if (task && !(quest.userStatus && quest.userStatus.enrolledAt)) joinOrRetry(quest, task); } } pauseAllKept.clear(); }
+    pausedSave(); pausedKeptSave(); if (state.mods) pumpGames(state.mods); log((parking ? 'paused ' + live.length : 'resumed ' + resumed) + ' quest' + (live.length === 1 ? '' : 's') + ' · the run keeps its place'); state.sig = ''; render();
   }
   function releaseGame(mods, id) {
     const appId = gameApp.get(id);

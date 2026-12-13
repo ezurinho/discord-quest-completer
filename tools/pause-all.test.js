@@ -21,6 +21,19 @@ assert.equal(control.textContent, 'pause all');
 const livePill = document.querySelector('.dqc-pill[data-id="watch"]');
 assert.equal(livePill.textContent, 'RUNNING', 'the quest goes back to its lane');
 
+// A quest paused by hand stays parked through pause all and resume all: the
+// footer resumes the quests the all-pause parked, not a hand choice.
+const hand = loadPanel();
+hand.api.state.selected.add('play');
+hand.api.togglePause('watch');
+assert.equal(hand.document.querySelector('.dqc-pill[data-id="watch"]').textContent, 'PAUSED', 'the hand pause starts parked');
+hand.api.pauseAllToggle();
+assert.equal(hand.document.querySelector('[data-pause-all]').textContent, 'resume all');
+hand.api.pauseAllToggle();
+assert.equal(hand.document.querySelector('.dqc-pill[data-id="watch"]').textContent, 'PAUSED', 'resume all keeps the hand pause');
+assert.equal(hand.document.querySelector('.dqc-pill[data-id="play"]').textContent, 'QUEUE', 'the rest resumes');
+assert.equal(hand.document.querySelector('[data-pause-all]').textContent, 'pause all', 'the footer offers the next all-pause');
+
 // Nothing selected: the control says so and changes no state.
 const empty = loadPanel();
 empty.api.state.selected.clear();
@@ -29,4 +42,4 @@ empty.api.render();
 empty.api.pauseAllToggle();
 assert.match(empty.document.querySelector('[data-log]').textContent, /no quest to pause or resume/);
 
-console.log('pause-all: 9/9 checks passed');
+console.log('pause-all: 14/14 checks passed');

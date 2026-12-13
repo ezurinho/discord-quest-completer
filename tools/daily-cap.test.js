@@ -51,6 +51,7 @@ const three = run([quest('a', today), quest('b', today), quest('c', today)]);
 assert.equal(three.count, 3);
 assert.match(three.text, /cap reached/);
 assert.match(three.text, /resets in 21h 30m/);
+assert.match(three.text, /· at 09:30 tomorrow/, 'the reset names its clock time');
 assert.equal(three.reset, new Date(2026, 11, 13, 9, 30, 0).getTime());
 
 const staggered = [
@@ -85,6 +86,7 @@ assert.equal(afterMidnight.count, 0, 'the daily count is a calendar day');
 assert.equal(afterMidnight.reset, new Date(2026, 11, 13, 23, 0, 0).getTime());
 assert.match(afterMidnight.text, /cap reached/);
 assert.match(afterMidnight.text, /resets in 22h 30m/);
+assert.match(afterMidnight.text, /· at 23:00$/, 'same-day reset needs no tomorrow');
 
 // The next three completions after the first window lifts open a new one.
 const cycles = night.concat([
@@ -110,5 +112,6 @@ const nearReset = vm.runInNewContext(
   { quests: windowAtNoon, laterNow: new Date(2026, 11, 13, 6, 0, 30).getTime() },
 );
 assert.match(nearReset, /resets in 6h 0m/);
+assert.match(nearReset, /· at 12:00$/, 'the last minute does not push the clock label');
 
-console.log('daily-cap: 19/19 checks passed');
+console.log('daily-cap: 22/22 checks passed');
