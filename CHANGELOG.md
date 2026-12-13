@@ -1,5 +1,7 @@
 ## 4.3.75 - 2026-12-13
 
+- The week strip keeps counting a completed quest after Discord drops it from the store; it reads the saved journal, as the month chart already does.
+- The copied journal names the time left and the finish clock, and a finish after midnight says "tomorrow".
 - Add a Check my setup screen that reads saved data only.
 - Add a flat quest-mix bar by type.
 - A cooldown that ends after midnight says "tomorrow" (or the weekday), so "03:00" cannot read as a past time.

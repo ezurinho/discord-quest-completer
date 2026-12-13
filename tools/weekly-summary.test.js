@@ -36,6 +36,14 @@ function run(quests) {
   );
 }
 
+function runJournal(quests, journal) {
+  return vm.runInNewContext(
+    grab('weeklyQuestCounts') + '\n' + grab('weeklyStreak') + '\n' + grab('weeklyQuestText')
+      + '\n;({ counts: weeklyQuestCounts(quests, now, journal), text: weeklyQuestText(quests, now, journal) });',
+    { quests, now, journal },
+  );
+}
+
 const same = (actual, expected) => assert.equal(JSON.stringify(actual), JSON.stringify(expected));
 const empty = run([]);
 same(empty.counts, [0, 0, 0, 0, 0, 0, 0]);
@@ -84,4 +92,15 @@ const stale = run([quest('a', at(9)), quest('b', at(10))]);
 assert.equal(stale.streak, 0, 'a run that ended two days ago is not current');
 
 assert.equal(runOfDays.text.endsWith('· top Wed'), true, 'the first best day wins a tie');
-console.log('weekly-summary: 10/10 checks passed');
+
+// A claimed quest leaves the store; its saved completion still belongs to the week.
+const saved = runJournal([], [{ id: 'gone', at: Date.parse(at(10)) }]);
+same(saved.counts, [0, 0, 0, 0, 1, 0, 0]);
+assert.match(saved.text, /^Last 7 days: 1 completed/);
+const savedTwice = runJournal([quest('a', at(12))], [
+  { id: 'a', at: Date.parse(at(12)) },
+  { id: 'gone', at: Date.parse(at(12)) },
+]);
+same(savedTwice.counts, [0, 0, 0, 0, 0, 0, 2]);
+
+console.log('weekly-summary: 12/12 checks passed');

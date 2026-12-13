@@ -1,9 +1,5 @@
-  function sealedFor(quest) {
-    return (quest && quest.trafficMetadataSealed) || null;
-  }
-  function enrollBody(quest) {
-    return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) };
-  }
+  function sealedFor(quest) { return (quest && quest.trafficMetadataSealed) || null; }
+  function enrollBody(quest) { return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) }; }
   async function enroll(quest) {
     if (quest.userStatus && quest.userStatus.enrolledAt) return true;
     if (enrollClosed) return false;
@@ -87,8 +83,7 @@
       if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
     });
   }
-  function rememberClaimed(id) { journalMark(id, 'done'); }
-  function rememberClaimFailed(id) { journalMark(id, 'failed'); }
+  function rememberClaimed(id) { journalMark(id, 'done'); } function rememberClaimFailed(id) { journalMark(id, 'failed'); }
   // A setup check is a pure list: same input, same screen, no account needed.
   function doctorRows(info) {
     const i = info || {};

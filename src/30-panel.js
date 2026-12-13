@@ -16,9 +16,7 @@
     game: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M7 8h10a5 5 0 0 1 0 10H7A5 5 0 0 1 7 8zm1 3v1.5H6.5V14H8v1.5h1.5V14H11v-1.5H9.5V11zm6.5.8a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm2 2.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>',
     clock: '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 5v5.6l4 2.3-1 1.7-5-2.9V7z"/></svg>'
   };
-  function esc(text) {
-    return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
+  function esc(text) { return String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function log(text, kind) {
     state.lines.push({ text, kind: kind || '' });
     if (state.lines.length > 140) state.lines.shift();
@@ -36,14 +34,12 @@
     box.scrollTop = box.scrollHeight;
   }
   // A per-account journal keeps done/skipped/failed and the latest 200; copying it is what makes the panel useful when something fails.
-  function journalRows() {
-    return Array.from(state.journal.entries())
-      .sort((a, b) => b[1].at - a[1].at)
-      .slice(0, SAVED_LIMIT);
-  }
+  function journalRows() { return Array.from(state.journal.entries()).sort((a, b) => b[1].at - a[1].at).slice(0, SAVED_LIMIT); }
   function journalText() {
     const rows = journalRows().map(([id, entry]) => new Date(entry.at).toISOString() + ' ' + entry.state + ' ' + id);
-    return ['quest journal: ' + rows.length + ' entries · ' + paused.size + ' paused · ' + dailyCapText(state.quests) + ' · v' + VERSION].concat(rows).join('\n');
+    // The queue line answers "was there work left?" in a pasted report.
+    const queue = totalLeftSeconds() ? totalEtaText() + finishClockText() : '';
+    return ['quest journal: ' + rows.length + ' entries · ' + paused.size + ' paused · ' + dailyCapText(state.quests) + queue + ' · v' + VERSION].concat(rows).join('\n');
   }
   async function copyJournal() {
     const text = journalText();

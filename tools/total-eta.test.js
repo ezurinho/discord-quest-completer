@@ -50,7 +50,7 @@ function run(quests, selected, pausedIds = [], blockedIds = []) {
 
 function runClock(quests, selected, now) {
   return vm.runInNewContext(
-    grab('totalLeftSeconds') + '\n' + grab('finishClockText') + '\n;finishClockText(' + now + ');',
+    grab('coolDownClock') + '\n' + grab('totalLeftSeconds') + '\n' + grab('finishClockText') + '\n;finishClockText(' + now + ');',
     contextFor(quests, selected),
   );
 }
@@ -122,4 +122,10 @@ assert.equal(
   'the finish clock uses the same seconds as the total',
 );
 
-console.log('total-eta: 10/10 checks passed');
+assert.equal(
+  runClock([quest('a', 100, 220)], ['a'], new Date(2026, 0, 1, 23, 58, 0).getTime()),
+  ' · done by 00:00 tomorrow',
+  'a queue that crosses midnight names the day',
+);
+
+console.log('total-eta: 11/11 checks passed');

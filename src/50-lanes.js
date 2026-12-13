@@ -20,9 +20,7 @@
   }
   function setGameLimit(next) {
     try { localStorage.setItem(GAME_LIMIT_KEY, String(clampLimit(next))); } catch (err) { /* private mode */ }
-    if (state.mods) pumpGames(state.mods);
-    state.sig = '';
-    render();
+    if (state.mods) pumpGames(state.mods); state.sig = ''; render();
   }
   function pausedLoad() {
     paused.clear(); pauseAllKept.clear();

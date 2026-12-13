@@ -50,6 +50,11 @@ withHistory.api.state.journal.set('older', { state: 'done', at: Date.now() - 8 *
 withHistory.api.render();
 assert.equal(withHistory.document.querySelector('[data-month-total]').textContent, '2 in 4 weeks');
 assert.equal(withHistory.document.querySelectorAll('[data-month-bars] .dqc-month-col')[2].children[0].textContent, '1');
+// A completion that left Discord's store still counts in the week strip.
+withHistory.api.state.journal.set('recent', { state: 'done', at: Date.now() - 2 * 864e5 });
+withHistory.api.render();
+assert.match(withHistory.document.querySelector('[data-week]').textContent, /^Last 7 days: 2 completed/);
+assert.equal(withHistory.document.querySelector('[data-month-total]').textContent, '3 in 4 weeks');
 assert.equal(document.querySelectorAll('#dqc-queue').length, 1);
 assert.match(document.querySelector('[data-queue]').textContent, /Quest queue/);
 assert.match(document.querySelector('[data-queue]').textContent, /RUNNING/);
@@ -70,6 +75,7 @@ api.togglePause('play');
 const copied = api.journalText();
 assert.match(copied, /^quest journal: 3 entries · 1 paused · Daily 1 completed/);
 assert.match(copied, /· v\d+\.\d+\.\d+$/m, 'the copied journal names the build');
+assert.match(copied, /· ~\d+ min total · done by \d{2}:\d{2}( tomorrow| on [A-Z][a-z]{2})? · v\d+\.\d+\.\d+$/m, 'the copied journal names the time left');
 assert.match(copied, /\n/);
 api.togglePause('play');
 api.state.journal.delete('watch');
