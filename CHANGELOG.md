@@ -1,3 +1,8 @@
+## 4.3.75 - 2026-12-13
+
+- Add a Check my setup screen that reads saved data only.
+- Add a flat quest-mix bar by type.
+
 ## 4.3.74 - 2026-12-12
 
 - Show when the teen daily quest cap resets. The timer starts at the third completion and lasts 24 hours.

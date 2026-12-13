@@ -28,6 +28,7 @@ assert.equal(document.querySelectorAll('#dqc-panel').length, 1);
 assert.equal(document.querySelector('#dqc-title').textContent, 'Quest Completer');
 assert.equal(document.querySelector('#dqc-ver').textContent, 'v' + version);
 assert.equal(document.querySelectorAll('#dqc-actions button').length, 5);
+assert.equal(document.querySelector('#dqc-doctor-open').textContent, 'Check my setup');
 assert.equal(document.querySelectorAll('.dqc-card').length, QUESTS.length);
 assert.equal(document.querySelectorAll('.dqc-card .dqc-pick').length, QUESTS.length);
 assert.deepEqual(
@@ -40,6 +41,8 @@ assert.match(document.querySelector('[data-week]').textContent, /Last 7 days: 1 
 assert.match(document.querySelector('[data-week]').getAttribute('aria-label'), /consecutive days with at least one completed quest/);
 assert.equal(document.querySelectorAll('[data-week-bars] i').length, 7);
 assert.equal(document.querySelectorAll('[data-month-bars] .dqc-month-col').length, 4);
+assert.equal(document.querySelectorAll('[data-mix-bar] [data-mixseg]').length, 3);
+assert.match(document.querySelector('[data-mix-bar]').getAttribute('aria-label'), /quests/);
 assert.match(document.querySelector('[data-month-total]').textContent, /^1 in 4 weeks$/);
 assert.match(document.querySelector('[data-month-bars]').getAttribute('aria-label'), /Completed quests per week/);
 const withHistory = loadPanel();

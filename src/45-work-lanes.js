@@ -92,6 +92,33 @@
   }
   function rememberClaimed(id) { journalMark(id, 'done'); }
   function rememberClaimFailed(id) { journalMark(id, 'failed'); }
+  // A setup check is a pure list: same input, same screen, no account needed.
+  function doctorRows(info) {
+    const i = info || {};
+    const newer = i.latest && i.latest !== i.version ? 'yes · ' + i.latest : i.latest ? 'no' : 'not checked';
+    return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.quests ? i.quests + ' quests loaded' : 'not loaded'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
+  }
+  function doctorInfo() {
+    const last = state.lines.slice().reverse().find((line) => line.kind === 'err');
+    const account = resolveAccount();
+    const missing = !account ? 'Open Discord while signed in.' : !state.quests.length ? 'Open the Quests page once.' : !state.mods ? 'Reload Discord and paste again.' : '';
+    return { version: VERSION, latest: state.latestRelease || '', account, quests: state.quests.length, missing, lastError: last ? last.text : '' };
+  }
+  function renderDoctor(rows) {
+    const box = state.ui && state.ui.querySelector('[data-doctor]');
+    if (!box) return;
+    box.textContent = '';
+    for (const row of rows) { const line = document.createElement('div'); line.className = 'dqc-doctor-row'; line.innerHTML = '<span>' + esc(row.label) + '</span><b>' + esc(row.value) + '</b>'; box.appendChild(line); }
+    box.hidden = false;
+  }
+  function openDoctor() {
+    renderDoctor(doctorRows(doctorInfo()));
+    fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((release) => {
+      if (!release || !release.tag_name) return;
+      state.latestRelease = String(release.tag_name).replace(/^v/, '');
+      if (state.ui && !state.ui.querySelector('[data-doctor]').hidden) renderDoctor(doctorRows(doctorInfo()));
+    }).catch(() => { /* offline: the screen keeps "not checked" */ });
+  }
   // Print what the client holds for these quests.
   function diagnose() {
     const mods = state.mods || modules();
