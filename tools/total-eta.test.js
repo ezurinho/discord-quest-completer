@@ -29,21 +29,22 @@ function grab(name) {
   throw new Error('unbalanced ' + name);
 }
 
-function contextFor(quests, selected, pausedIds = []) {
+function contextFor(quests, selected, pausedIds = [], blockedIds = []) {
   return {
     SPEED: 1,
     state: { quests, selected: new Set(selected) },
     paused: new Set(pausedIds),
+    blocked: new Set(blockedIds),
     taskOf: (quest) => quest.task || null,
     questValue: (quest) => Number(quest.value) || 0,
     isSupported: (task) => task.supported !== false,
   };
 }
 
-function run(quests, selected, pausedIds = []) {
+function run(quests, selected, pausedIds = [], blockedIds = []) {
   return vm.runInNewContext(
     grab('etaText') + '\n' + grab('totalLeftSeconds') + '\n' + grab('totalEtaText') + '\n;totalEtaText();',
-    contextFor(quests, selected, pausedIds),
+    contextFor(quests, selected, pausedIds, blockedIds),
   );
 }
 
@@ -85,6 +86,12 @@ assert.equal(
 );
 
 assert.equal(
+  run([quest('a', 10, 500), quest('b', 20, 500)], ['a', 'b'], [], ['b']),
+  '· ~9 min total',
+  'a blocked quest does not add time',
+);
+
+assert.equal(
   run([{ id: 'a', value: 5, task: { target: 10 }, userStatus: { completedAt: 'now' } }], ['a']),
   '',
   'a completed quest is not counted',
@@ -115,4 +122,4 @@ assert.equal(
   'the finish clock uses the same seconds as the total',
 );
 
-console.log('total-eta: 9/9 checks passed');
+console.log('total-eta: 10/10 checks passed');

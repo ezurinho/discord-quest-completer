@@ -54,6 +54,27 @@ assert.equal(document.querySelectorAll('#dqc-queue').length, 1);
 assert.match(document.querySelector('[data-queue]').textContent, /Quest queue/);
 assert.match(document.querySelector('[data-queue]').textContent, /RUNNING/);
 
+// A blocked quest is not work the queue can do, so it must not add time.
+const timeBeforeBlock = api.totalLeftSeconds();
+api.blocked.add('watch');
+api.render();
+assert.ok(api.totalLeftSeconds() < timeBeforeBlock, 'a blocked quest still adds time');
+api.blocked.delete('watch');
+api.render();
+
+// The copied journal carries the pause and daily-cap context, not only rows.
+api.state.journal.set('watch', { state: 'done', at: Date.now() });
+api.state.journal.set('play', { state: 'failed', at: Date.now() });
+api.state.selected.add('play');
+api.togglePause('play');
+const copied = api.journalText();
+assert.match(copied, /^quest journal: 3 entries · 1 paused · Daily 1 completed/);
+assert.match(copied, /\n/);
+api.togglePause('play');
+api.state.journal.delete('watch');
+api.state.journal.delete('play');
+api.render();
+
 // A completed quest whose reward is still waiting is not claimed yet.
 function oneQuest(status, target = 60) {
   return [{
