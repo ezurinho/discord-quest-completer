@@ -166,7 +166,7 @@
     stop();
     window.history.pushState = route.push; window.history.replaceState = route.replace; window.removeEventListener('popstate', onRoute);
     for (const id of ['dqc-panel', 'dqc-style', 'dqc-bubble']) { const node = document.getElementById(id); if (node) node.remove(); }
-    state.ui = null; state.sig = '';
+    state.ui = null; state.sig = ''; if (state.tick) { clearTimeout(state.tick); state.tick = null; }
   }
   function onRoute() { if (state.ui && window.location.pathname !== route.path) closePanel(); }
   function drag(panel, handle) {

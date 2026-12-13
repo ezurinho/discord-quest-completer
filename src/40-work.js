@@ -151,6 +151,7 @@
       chart.setAttribute('aria-label', 'Quest status: ' + claimed + ' claimed, ' + ready + ' ready, ' + running + ' running, ' + waiting + ' waiting');
     }
   }
+  function scheduleTick() { if (state.tick) return; const retrying = state.running && Array.from(state.retryUntil.values()).some((at) => at > Date.now()); if (coolDownLeft() > 0 || retrying) state.tick = setTimeout(() => { state.tick = null; render(); }, 1000); }
   function render() {
     const list = state.ui && state.ui.querySelector('[data-list]');
     if (!list) return;
@@ -171,6 +172,6 @@
       }
       list.scrollTop = keep;
     }
-    tally();
+    tally(); scheduleTick();
   }
   // Discord seals an attribution blob per quest and echoes it back on every enroll and claim. Our old body sent `{ location: 1 }` and nothing else, which is why every enroll answered 404 on a quest the client would have accepted.

@@ -4,6 +4,8 @@
 - Add a flat quest-mix bar by type.
 - A cooldown that ends after midnight says "tomorrow" (or the weekday), so "03:00" cannot read as a past time.
 - Stop then Start clears the old retry counters and history; the next join failure gets its full two retries.
+- The cooldown and retry seconds now tick down while they are on screen, instead of waiting for the next request or the 60 s pulse.
+- Check my setup shows the saved journal counts (`2 done, 1 skipped`), so a parked quest has a visible reason after a reload.
 
 ## 4.3.74 - 2026-12-12
 

@@ -98,13 +98,13 @@
     // A release answer ages: the screen says when it was read, and a failed read says so instead of pretending the check never ran.
     const checked = i.checkedAt ? ' · checked ' + new Date(i.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
     const newer = i.latest && i.latest !== i.version ? 'yes · ' + i.latest + checked : i.latest ? 'no' + checked : i.checkFailed ? 'not checked · GitHub did not answer' : 'not checked';
-    return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.quests ? i.quests + ' quests loaded' : 'not loaded'], ['Paused by hand', i.paused ? i.paused + ' quest' + (i.paused === 1 ? '' : 's') : 'none'], ['Saved cooldown', i.cooldown || 'none'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
+    return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.quests ? i.quests + ' quests loaded' : 'not loaded'], ['Paused by hand', i.paused ? i.paused + ' quest' + (i.paused === 1 ? '' : 's') : 'none'], ['Saved cooldown', i.cooldown || 'none'], ['Saved journal', i.journal || 'none'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
   }
   function doctorInfo() {
     const last = state.lines.slice().reverse().find((line) => line.kind === 'err');
     const account = resolveAccount();
     const missing = !account ? 'Open Discord while signed in.' : !state.quests.length ? 'Open the Quests page once.' : !state.mods ? 'Reload Discord and paste again.' : '';
-    return { version: VERSION, latest: state.latestRelease || '', checkedAt: state.doctorAt || 0, checkFailed: Boolean(state.doctorErr), account, quests: state.quests.length, paused: paused.size, cooldown: coolDownLeft() ? coolDownLabel(coolDownLeft()) : '', missing, lastError: last ? last.text : '' };
+    return { version: VERSION, latest: state.latestRelease || '', checkedAt: state.doctorAt || 0, checkFailed: Boolean(state.doctorErr), account, quests: state.quests.length, paused: paused.size, cooldown: coolDownLeft() ? coolDownLabel(coolDownLeft()) : '', journal: journalNote().replace('saved journal: ', ''), missing, lastError: last ? last.text : '' };
   }
   function renderDoctor(rows) {
     const box = state.ui && state.ui.querySelector('[data-doctor]');

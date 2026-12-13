@@ -50,6 +50,9 @@ assert.equal(paused.find((row) => row.label === 'Saved cooldown').value, '5 min 
 const quiet = sandbox.rows({ version: '4.3.75', paused: 1 });
 assert.equal(quiet.find((row) => row.label === 'Paused by hand').value, '1 quest');
 assert.equal(quiet.find((row) => row.label === 'Saved cooldown').value, 'none');
+const kept = sandbox.rows({ version: '4.3.75', journal: '2 done, 1 skipped' });
+assert.equal(kept.find((row) => row.label === 'Saved journal').value, '2 done, 1 skipped');
+assert.equal(sandbox.rows({ version: '4.3.75' }).find((row) => row.label === 'Saved journal').value, 'none');
 
 assert.ok(source.includes('data-mix-bar'), 'quest mix chart exists');
 assert.ok(source.includes("data-mixseg=\"video\""), 'quest mix has a real video segment');
