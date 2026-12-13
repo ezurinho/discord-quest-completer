@@ -1,5 +1,4 @@
-  function sealedFor(quest) { return (quest && quest.trafficMetadataSealed) || null; }
-  function enrollBody(quest) { return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) }; }
+  function sealedFor(quest) { return (quest && quest.trafficMetadataSealed) || null; } function enrollBody(quest) { return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) }; }
   async function enroll(quest) {
     if (quest.userStatus && quest.userStatus.enrolledAt) return true;
     if (enrollClosed) return false;
@@ -71,13 +70,10 @@
       }
     }
   }
-  const claimBusy = new Set();
   // One journal owns the outcome (done, failed, skipped): these two read it, so no second list can disagree with the saved state.
-  function journalState(id) { const entry = state.journal.get(id); return entry ? entry.state : ''; }
-  function journalSettled(id) { const stateName = journalState(id); return stateName === 'done' || stateName === 'failed'; }
+  const claimBusy = new Set();   function journalState(id) { const entry = state.journal.get(id); return entry ? entry.state : ''; } function journalSettled(id) { const stateName = journalState(id); return stateName === 'done' || stateName === 'failed'; }
   function hydrateSaved() {
-    const saved = accountKey('dqc-opted-out');
-    if (saved) state.optedOut = new Set([...state.optedOut, ...loadIds(saved)]);
+    const saved = accountKey('dqc-opted-out'); if (saved) state.optedOut = new Set([...state.optedOut, ...loadIds(saved)]);
     journalLoad(); blocked.clear();
     state.journal.forEach((entry, id) => {
       if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);

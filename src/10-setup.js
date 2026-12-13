@@ -129,7 +129,9 @@
     let raw = null; try { raw = key ? localStorage.getItem(key) : null; } catch (err) { if (!storageWarned) { storageWarned = true; log('storage is off: pauses and cooldowns reset on reload', 'err'); } }
     let saved = null; try { saved = raw ? JSON.parse(raw) : null; } catch (err) { saved = raw ? Number(raw) : null; }
     const until = Number(saved && saved.until !== undefined ? saved.until : saved) || 0;
-    const left = until - Date.now(); pauseUntil = left > 0 && left <= COOLDOWN_CAP_MS ? until : 0; limits = pauseUntil ? Math.max(0, Math.floor(Number(saved && saved.strikes) || 0)) : 0;
+    // A corrupt strike count (1e9, say) made every later 429 wait eight times
+    // longer and printed the number in the footer: keep it inside the scale.
+    const left = until - Date.now(); pauseUntil = left > 0 && left <= COOLDOWN_CAP_MS ? until : 0; limits = pauseUntil ? Math.min(8, Math.max(0, Math.floor(Number(saved && saved.strikes) || 0))) : 0;
     if (left > COOLDOWN_CAP_MS) log('saved cooldown was outside the supported range: cleared', 'warn');
     if (!pauseUntil) coolDownClear(); // the same owner drops a stale key
   }

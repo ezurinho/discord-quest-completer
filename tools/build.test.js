@@ -23,8 +23,13 @@ try {
   if (!output.includes(' lines, ' + left + ' left')) {
     throw new Error('build did not report the remaining budget: ' + output.trim());
   }
-  if (!run.stderr.includes('only ' + left + ' lines left')) {
+  // The warning is for a thin budget; with 50 or more lines left the build is
+  // silent on purpose, and expecting it every time kept the tool under 50 free.
+  if (left < 50 && !run.stderr.includes('only ' + left + ' lines left')) {
     throw new Error('build did not warn about the thinning budget: ' + run.stderr.trim());
+  }
+  if (left >= 50 && run.stderr.includes('only ' + left + ' lines left')) {
+    throw new Error('build warned with ' + left + ' lines left');
   }
   const written = fs.readFileSync(path.join(temp, 'discord-quest-completer.js'), 'utf8');
   const expected = fs.readFileSync(path.join(root, 'discord-quest-completer.js'), 'utf8');

@@ -1,9 +1,7 @@
   // ---- lanes -----------------------------------------------------------
   // Two lanes, the way the client itself splits these tasks. Video is a single cadence for the whole account and stays at one: five parallel loops are five times the request rate against the same bucket, which is what earns a 34-minute 429. Game is bounded by how many stand-ins are alive at once, because the client schedules a heartbeat per process.
-  const activeGames = new Set();
-  const gameApp = new Map();
-  const paused = new Set(); const pauseAllKept = new Set();
-  const GAME_LIMIT_KEY = 'dqc-game-limit';
+  const activeGames = new Set(); const gameApp = new Map();
+  const paused = new Set(); const pauseAllKept = new Set(); const GAME_LIMIT_KEY = 'dqc-game-limit';
 
   // One rule for the stored limit: a value outside 1..3 is replaced by the
   // nearest one the lanes can run, and the repaired value goes back to storage
@@ -19,12 +17,10 @@
     } catch (err) { return 1; }
   }
   function setGameLimit(next) {
-    try { localStorage.setItem(GAME_LIMIT_KEY, String(clampLimit(next))); } catch (err) { /* private mode */ }
-    if (state.mods) pumpGames(state.mods); state.sig = ''; render();
+    try { localStorage.setItem(GAME_LIMIT_KEY, String(clampLimit(next))); } catch (err) { /* private mode */ } if (state.mods) pumpGames(state.mods); state.sig = ''; render();
   }
   function pausedLoad() {
-    paused.clear(); pauseAllKept.clear();
-    const key = accountKey('dqc-paused'); if (!key) return;
+    paused.clear(); pauseAllKept.clear(); const key = accountKey('dqc-paused'); if (!key) return;
     // Both reads catch a blocked store: this used to throw before the panel was built.
     let saved = loadIds(key); const legacy = loadIds('dqc-paused'); // the old global list, adopted once
     if (!saved.size && legacy.size) { saved = legacy; saveIds(key, saved); saveIds('dqc-paused', new Set()); }
@@ -68,8 +64,7 @@
     if (!appId || !mods) return;
     // Two quests can name the same application; the process stays while another quest on this lane still wants it.
     if (Array.from(gameApp.values()).indexOf(appId) >= 0) return;
-    const game = standIns.get(appId); if (!game) return;
-    standIns.delete(appId);
+    const game = standIns.get(appId); if (!game) return; standIns.delete(appId);
     dispatchGames(mods, [], [game]);
   }
   function activateGame(mods, quest, task) {
@@ -85,8 +80,7 @@
     if (!mods) return;
     for (const id of Array.from(activeGames)) {
       const quest = state.quests.find((q) => q.id === id);
-      const task = quest && taskOf(quest);
-      const alive = Boolean(quest) && !(quest.userStatus && quest.userStatus.completedAt)
+      const task = quest && taskOf(quest); const alive = Boolean(quest) && !(quest.userStatus && quest.userStatus.completedAt)
         && !blocked.has(id) && !paused.has(id) && state.selected.has(id)
         && task && isSupported(task, quest);
       if (!alive) releaseGame(mods, id);
@@ -108,15 +102,13 @@
     try {
       await runOnce();
     } catch (err) {
-      log('crash: ' + errorText(err), 'err'); console.error('[dqc]', err);
-      stop();
+      log('crash: ' + errorText(err), 'err'); console.error('[dqc]', err); stop();
     }
   }
   async function runOnce() {
     if (state.running) return;
     resetRetryState();
-    const panel = mount();
-    panel.querySelector('#dqc-start').disabled = true;
+    const panel = mount(); panel.querySelector('#dqc-start').disabled = true;
     panel.querySelector('#dqc-stop').disabled = false;
     coolDownRead(); const left = coolDownLeft(); if (left) log('cooldown from a previous paste: ' + coolDownLabel(left), 'err');
     // A saved window parks the whole start until it expires.

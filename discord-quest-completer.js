@@ -114,7 +114,7 @@
     let raw = null; try { raw = key ? localStorage.getItem(key) : null; } catch (err) { if (!storageWarned) { storageWarned = true; log('storage is off: pauses and cooldowns reset on reload', 'err'); } }
     let saved = null; try { saved = raw ? JSON.parse(raw) : null; } catch (err) { saved = raw ? Number(raw) : null; }
     const until = Number(saved && saved.until !== undefined ? saved.until : saved) || 0;
-    const left = until - Date.now(); pauseUntil = left > 0 && left <= COOLDOWN_CAP_MS ? until : 0; limits = pauseUntil ? Math.max(0, Math.floor(Number(saved && saved.strikes) || 0)) : 0;
+    const left = until - Date.now(); pauseUntil = left > 0 && left <= COOLDOWN_CAP_MS ? until : 0; limits = pauseUntil ? Math.min(8, Math.max(0, Math.floor(Number(saved && saved.strikes) || 0))) : 0;
     if (left > COOLDOWN_CAP_MS) log('saved cooldown was outside the supported range: cleared', 'warn');
     if (!pauseUntil) coolDownClear(); // the same owner drops a stale key
   }
@@ -379,7 +379,7 @@
   function journalText() {
     const rows = journalRows().map(([id, entry]) => new Date(entry.at).toISOString() + ' ' + entry.state + ' ' + id);
     const queue = totalLeftSeconds() ? totalEtaText() + finishClockText() : '';
-    const cool = coolDownLeft() ? ' · cooldown ' + coolDownLabel(coolDownLeft()) : '';
+    const cool = coolDownLeft() ? ' · cooldown ' + coolDownLabel(coolDownLeft()) + (coolDownStrike() ? ' · strike ' + coolDownStrike() : '') : '';
     return ['quest journal: ' + rows.length + ' entries · ' + paused.size + ' paused · ' + dailyCapText(state.quests) + cool + queue + ' · v' + VERSION].concat(rows).join('\n');
   }
   async function copyJournal() {
@@ -664,8 +664,7 @@
     }
     tally(); scheduleTick();
   }
-  function sealedFor(quest) { return (quest && quest.trafficMetadataSealed) || null; }
-  function enrollBody(quest) { return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) }; }
+  function sealedFor(quest) { return (quest && quest.trafficMetadataSealed) || null; } function enrollBody(quest) { return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) }; }
   async function enroll(quest) {
     if (quest.userStatus && quest.userStatus.enrolledAt) return true;
     if (enrollClosed) return false;
@@ -733,12 +732,9 @@
       }
     }
   }
-  const claimBusy = new Set();
-  function journalState(id) { const entry = state.journal.get(id); return entry ? entry.state : ''; }
-  function journalSettled(id) { const stateName = journalState(id); return stateName === 'done' || stateName === 'failed'; }
+  const claimBusy = new Set();   function journalState(id) { const entry = state.journal.get(id); return entry ? entry.state : ''; } function journalSettled(id) { const stateName = journalState(id); return stateName === 'done' || stateName === 'failed'; }
   function hydrateSaved() {
-    const saved = accountKey('dqc-opted-out');
-    if (saved) state.optedOut = new Set([...state.optedOut, ...loadIds(saved)]);
+    const saved = accountKey('dqc-opted-out'); if (saved) state.optedOut = new Set([...state.optedOut, ...loadIds(saved)]);
     journalLoad(); blocked.clear();
     state.journal.forEach((entry, id) => {
       if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
@@ -992,10 +988,8 @@
       beating.delete(quest.id);
     }
   }
-  const activeGames = new Set();
-  const gameApp = new Map();
-  const paused = new Set(); const pauseAllKept = new Set();
-  const GAME_LIMIT_KEY = 'dqc-game-limit';
+  const activeGames = new Set(); const gameApp = new Map();
+  const paused = new Set(); const pauseAllKept = new Set(); const GAME_LIMIT_KEY = 'dqc-game-limit';
   function clampLimit(value) { return Math.min(3, Math.max(1, Math.round(Number(value)) || 1)); }
   function gameLimit() {
     try {
@@ -1007,12 +1001,10 @@
     } catch (err) { return 1; }
   }
   function setGameLimit(next) {
-    try { localStorage.setItem(GAME_LIMIT_KEY, String(clampLimit(next))); } catch (err) { /* private mode */ }
-    if (state.mods) pumpGames(state.mods); state.sig = ''; render();
+    try { localStorage.setItem(GAME_LIMIT_KEY, String(clampLimit(next))); } catch (err) { /* private mode */ } if (state.mods) pumpGames(state.mods); state.sig = ''; render();
   }
   function pausedLoad() {
-    paused.clear(); pauseAllKept.clear();
-    const key = accountKey('dqc-paused'); if (!key) return;
+    paused.clear(); pauseAllKept.clear(); const key = accountKey('dqc-paused'); if (!key) return;
     let saved = loadIds(key); const legacy = loadIds('dqc-paused'); // the old global list, adopted once
     if (!saved.size && legacy.size) { saved = legacy; saveIds(key, saved); saveIds('dqc-paused', new Set()); }
     saved.forEach((id) => paused.add(id)); loadIds(accountKey('dqc-pause-kept')).forEach((id) => pauseAllKept.add(id));
@@ -1050,8 +1042,7 @@
     gameApp.delete(id); activeGames.delete(id);
     if (!appId || !mods) return;
     if (Array.from(gameApp.values()).indexOf(appId) >= 0) return;
-    const game = standIns.get(appId); if (!game) return;
-    standIns.delete(appId);
+    const game = standIns.get(appId); if (!game) return; standIns.delete(appId);
     dispatchGames(mods, [], [game]);
   }
   function activateGame(mods, quest, task) {
@@ -1066,8 +1057,7 @@
     if (!mods) return;
     for (const id of Array.from(activeGames)) {
       const quest = state.quests.find((q) => q.id === id);
-      const task = quest && taskOf(quest);
-      const alive = Boolean(quest) && !(quest.userStatus && quest.userStatus.completedAt)
+      const task = quest && taskOf(quest); const alive = Boolean(quest) && !(quest.userStatus && quest.userStatus.completedAt)
         && !blocked.has(id) && !paused.has(id) && state.selected.has(id)
         && task && isSupported(task, quest);
       if (!alive) releaseGame(mods, id);
@@ -1089,15 +1079,13 @@
     try {
       await runOnce();
     } catch (err) {
-      log('crash: ' + errorText(err), 'err'); console.error('[dqc]', err);
-      stop();
+      log('crash: ' + errorText(err), 'err'); console.error('[dqc]', err); stop();
     }
   }
   async function runOnce() {
     if (state.running) return;
     resetRetryState();
-    const panel = mount();
-    panel.querySelector('#dqc-start').disabled = true;
+    const panel = mount(); panel.querySelector('#dqc-start').disabled = true;
     panel.querySelector('#dqc-stop').disabled = false;
     coolDownRead(); const left = coolDownLeft(); if (left) log('cooldown from a previous paste: ' + coolDownLabel(left), 'err');
     if (left) {

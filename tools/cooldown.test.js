@@ -110,6 +110,19 @@ const KEY = 'dqc-pause:u1';
   assert.equal(context.coolDownStrike(), 2, 'two saved strikes are readable');
 }
 
+// A corrupt strike count is capped: 1e9 reached the footer and made every
+// later 429 wait at the eight-times ceiling for the rest of the session.
+{
+  const { context, store } = sandbox();
+  store.set(KEY, JSON.stringify({ until: Date.now() + 60000, strikes: 1e9 }));
+  context.coolDownRead();
+  assert.equal(context.coolDownStrike(), 8, 'a huge saved strike count is capped');
+  const before = context.limits;
+  context.coolDown(1000);
+  assert.ok(context.coolDownLeft() < 8 * 3600000, 'the next wait stays inside the cap');
+  assert.ok(context.limits > before, 'a real strike still counts');
+}
+
 // Strikes persist and scale the next deadline: the limit does not fall back to one.
 {
   const { context, store } = sandbox();

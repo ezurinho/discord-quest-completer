@@ -39,7 +39,7 @@
     const rows = journalRows().map(([id, entry]) => new Date(entry.at).toISOString() + ' ' + entry.state + ' ' + id);
     // The queue line answers "was there work left?" in a pasted report.
     const queue = totalLeftSeconds() ? totalEtaText() + finishClockText() : '';
-    const cool = coolDownLeft() ? ' · cooldown ' + coolDownLabel(coolDownLeft()) : '';
+    const cool = coolDownLeft() ? ' · cooldown ' + coolDownLabel(coolDownLeft()) + (coolDownStrike() ? ' · strike ' + coolDownStrike() : '') : '';
     return ['quest journal: ' + rows.length + ' entries · ' + paused.size + ' paused · ' + dailyCapText(state.quests) + cool + queue + ' · v' + VERSION].concat(rows).join('\n');
   }
   async function copyJournal() {

@@ -1,5 +1,7 @@
 ## 4.3.75 - 2026-12-13
 
+- A saved strike count is capped at 8, so corrupt storage cannot make every later 429 wait at the ceiling; the copied journal names the strike next to the cooldown.
+- The paste file has 52 lines of headroom again after a pass that merged statements without changing behavior.
 - The week strip keeps counting a completed quest after Discord drops it from the store; it reads the saved journal, as the month chart already does.
 - The copied journal names the time left and the finish clock, and a finish after midnight says "tomorrow".
 - Add a Check my setup screen that reads saved data only.
