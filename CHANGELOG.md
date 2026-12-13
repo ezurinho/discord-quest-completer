@@ -6,6 +6,7 @@
 - Stop then Start clears the old retry counters and history; the next join failure gets its full two retries.
 - The cooldown and retry seconds now tick down while they are on screen, instead of waiting for the next request or the 60 s pulse.
 - Check my setup shows the saved journal counts (`2 done, 1 skipped`), so a parked quest has a visible reason after a reload.
+- A paused video card no longer shows a moving time-left estimate, and the queue header says `3 of 5` when more quests are selected than the three rows it can show.
 
 ## 4.3.74 - 2026-12-12
 
