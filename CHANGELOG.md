@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.3.79 - 2026-12-13
+
+- Add an Orbs by state bar: claimed, ready, running and waiting rewards, with the share of the total.
+- Add a text key and a full `aria-label` for the new chart.
+- Test the reward tally with empty, mixed, unknown and invalid rows, and test the rendered bar.
+
 ## 4.3.78 - 2026-12-13
 
 - Show the work left and a `fits`, `late` or `manual` state in the Deadline runway.
