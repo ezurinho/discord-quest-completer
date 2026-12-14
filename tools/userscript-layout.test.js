@@ -48,6 +48,7 @@ const shell = fs.readFileSync(path.join(__dirname, 'userscript-shell.js'), 'utf8
       const pill = panel.querySelector('.dqc-pill');
       return {
         rect: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom },
+        overflow: panel.scrollWidth - panel.clientWidth,
         guildsRight: guilds.right,
         messagesTop: messages.top,
         trackDisplay: track ? getComputedStyle(track).display : 'none',
@@ -58,6 +59,7 @@ const shell = fs.readFileSync(path.join(__dirname, 'userscript-shell.js'), 'utf8
     if (box.rect.left < box.guildsRight) failures.push(`${width}x${height}: panel covers the guild rail`);
     if (box.rect.bottom > box.messagesTop) failures.push(`${width}x${height}: panel reaches the message box`);
     if (box.rect.right > width) failures.push(`${width}x${height}: panel leaves the viewport`);
+    if (box.overflow > 1) failures.push(`${width}x${height}: panel content overflows by ${box.overflow}`);
     if (box.trackDisplay !== 'none') failures.push(`${width}x${height}: the goal bar is still visible`);
     if (box.queueTransform !== 'lowercase' || box.pillTransform !== 'lowercase') {
       failures.push(`${width}x${height}: queue or pill labels are not lowercase`);
