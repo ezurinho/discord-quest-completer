@@ -1,10 +1,14 @@
 # Changelog
 
-## 4.3.82 - 2026-12-13
+## 4.3.82 - 2026-12-14
 
 - Make the header version a link to the latest release, always.
 - Check the release API once per paste, without blocking the panel. A newer tag turns the version into an **update vX.Y.Z** link with the release title; a failed read or an equal tag leaves it plain.
 - Add a metadata test for the link and the per-paste check.
+
+- Turn the four status counts into filter controls: Claimed, Ready, Running and Waiting. A short `Showing …` line says what the list contains and an All control clears the filter.
+- Add an empty view for a filter with no quests and make Focus return to All when the next quest is outside the current filter. The filter is saved on this device.
+- Test the filter counts, the saved value, the empty view, the Focus reset and the 2x2 filter grid at 360 px.
 
 ## 4.3.81 - 2026-12-14
 
