@@ -282,6 +282,7 @@
   };
   pausedLoad();
   mount();
+  checkUpdate();
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
   // The timer test drives the real heartbeat, not a copy of it.

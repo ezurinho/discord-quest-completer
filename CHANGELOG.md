@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.3.82 - 2026-12-13
+
+- Make the header version a link to the latest release, always.
+- Check the release API once per paste, without blocking the panel. A newer tag turns the version into an **update vX.Y.Z** link with the release title; a failed read or an equal tag leaves it plain.
+- Add a metadata test for the link and the per-paste check.
+
 ## 4.3.81 - 2026-12-14
 
 - Replace the rounded cards with a flat ledger: serif title, tabular numbers, four large status counts, one accent colour and a 360 px width limit.

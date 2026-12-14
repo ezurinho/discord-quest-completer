@@ -116,6 +116,9 @@
     doctor.hidden = false; state.doctorChecking = true; doctor.setAttribute('aria-busy', 'true'); if (close && close.focus) close.focus(); renderDoctor(doctorRows(doctorInfo()));
     fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((release) => { state.doctorChecking = false; doctor.setAttribute('aria-busy', 'false'); if (!release || !release.tag_name) { renderDoctor(doctorRows(doctorInfo())); return; } state.latestRelease = String(release.tag_name).replace(/^v/, ''); if (state.ui && !state.ui.querySelector('[data-doctor]').hidden) renderDoctor(doctorRows(doctorInfo())); }).catch(() => { state.doctorChecking = false; doctor.setAttribute('aria-busy', 'false'); renderDoctor(doctorRows(doctorInfo())); /* offline: the screen keeps "not checked" */ });
   }
+  // The header version is a release link. One read per paste turns it into an
+  // update notice when the latest tag is newer; a failure leaves it plain.
+  function checkUpdate() { if (typeof fetch !== 'function') return; const link = state.ui && state.ui.querySelector('#dqc-upd'); fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((release) => { const latest = release && String(release.tag_name || '').replace(/^v/, ''); if (!latest || !link) return; state.latestRelease = latest; if (!newerRelease(latest, VERSION)) return; link.textContent = 'update v' + latest; link.title = 'v' + latest + ' is available. Click to open the release.'; link.hidden = false; }).catch(() => {}); }
   // Print what the client holds for these quests.
   function diagnose() {
     const mods = state.mods || modules();
