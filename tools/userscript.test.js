@@ -66,6 +66,9 @@ test('the packaged file mounts the panel and lists the quests', () => {
   // even in a short window, and the body scrolls instead.
   assert.match(shell.textContent, /max-height:min\(560px, calc\(100vh - 220px\)\)/);
   assert.match(shell.textContent, /text-transform:lowercase/);
+  // The browser panel has no goal bars; progress is text.
+  assert.match(shell.textContent, /#dqc-panel \.dqc-track\{display:none\}/);
+  assert.match(shell.textContent, /#dqc-panel \.dqc-pill,#dqc-panel #dqc-queue\{text-transform:lowercase\}/);
 });
 
 test('the packaged file runs the same console smoke without a token', () => {

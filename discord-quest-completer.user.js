@@ -1245,7 +1245,10 @@
     '#dqc-panel .dqc-card{padding:8px}',
     '#dqc-panel #dqc-log{max-height:84px}',
     '#dqc-panel .dqc-chart-key,#dqc-panel .dqc-month,#dqc-panel .dqc-mix{display:none}',
-    '#dqc-panel button,#dqc-panel .dqc-chart-head,#dqc-panel .dqc-meta,#dqc-panel .dqc-week,#dqc-panel #dqc-foot{text-transform:lowercase}',
+    // The browser panel reports progress in text; the per-quest goal bar is
+    // noise in a 300 px card and the product asks for none inside cards.
+    '#dqc-panel .dqc-track{display:none}',
+    '#dqc-panel button,#dqc-panel .dqc-chart-head,#dqc-panel .dqc-meta,#dqc-panel .dqc-week,#dqc-panel #dqc-foot,#dqc-panel .dqc-pill,#dqc-panel #dqc-queue{text-transform:lowercase}',
   ].join('');
   document.head.appendChild(style);
   const clamp = () => {
@@ -1255,8 +1258,13 @@
     const box = panel.getBoundingClientRect ? panel.getBoundingClientRect() : null;
     const panelWidth = (box && box.width) || panel.offsetWidth || 300;
     const panelHeight = (box && box.height) || panel.offsetHeight || 200;
-    const left = Math.min(Math.max(0, Number(panel.offsetLeft) || 0), Math.max(0, width - panelWidth));
-    const top = Math.min(Math.max(0, Number(panel.offsetTop) || 0), Math.max(0, height - panelHeight));
+    // offsetLeft is 0 for a fixed element with `right`, so the first clamp
+    // used to move the panel to the left edge and over the guild rail. The
+    // client rect is the position the user actually sees.
+    const startLeft = box ? box.left : Number(panel.offsetLeft) || 0;
+    const startTop = box ? box.top : Number(panel.offsetTop) || 0;
+    const left = Math.min(Math.max(0, startLeft), Math.max(0, width - panelWidth));
+    const top = Math.min(Math.max(0, startTop), Math.max(0, height - panelHeight));
     panel.style.left = left + 'px';
     panel.style.top = top + 'px';
     panel.style.right = 'auto';
