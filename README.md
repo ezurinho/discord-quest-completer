@@ -52,6 +52,10 @@ To capture one:
 
 The check reads the captured file with the same `allQuests` function the console script uses. It fails if a quest is missing `id`, `config`, `userStatus` or tasks, and it prints the active quest count.
 
+## Updates
+
+The header version is a link to the latest release. One release read on paste turns it into `update vX.Y.Z` when the tag is newer, and **Check my setup** uses the same answer; a failed read leaves the header plain instead of guessing. The launcher updates itself on start: it reads the latest release, downloads the launcher asset, verifies its digest and restarts. The paste-in script does not update itself, so copy the newer `discord-quest-completer.js` from that release.
+
 ## What it does not do
 
 - It does not automate stream, achievement, Xbox or PlayStation quests. Those are labelled and left alone.
