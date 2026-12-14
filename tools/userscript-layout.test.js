@@ -27,7 +27,7 @@ const shell = fs.readFileSync(path.join(__dirname, 'userscript-shell.js'), 'utf8
 (async () => {
   const browser = await playwright.chromium.launch();
   const failures = [];
-  for (const [width, height] of [[1280, 800], [900, 520]]) {
+  for (const [width, height] of [[1280, 800], [900, 520], [360, 640]]) {
     const page = await browser.newPage({ viewport: { width, height } });
     // The harness returns the full document with the panel's own styles.
     await page.setContent(panelHtml.replace('<body>', `<body>
@@ -96,7 +96,7 @@ const shell = fs.readFileSync(path.join(__dirname, 'userscript-shell.js'), 'utf8
   }
   await browser.close();
   assert.deepEqual(failures, []);
-  console.log('userscript layout: 1280x800 and 900x520 pass (guilds and messages clear)');
+  console.log('userscript layout: 1280x800, 900x520 and 360x640 pass (guilds and messages clear)');
 })().catch((err) => {
   console.error(err);
   process.exit(1);

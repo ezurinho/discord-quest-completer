@@ -68,7 +68,20 @@ test('the packaged file mounts the panel and lists the quests', () => {
   assert.match(shell.textContent, /text-transform:lowercase/);
   // The browser panel has no goal bars; progress is text.
   assert.match(shell.textContent, /#dqc-panel \.dqc-track\{display:none\}/);
-  assert.match(shell.textContent, /#dqc-panel \.dqc-pill,#dqc-panel #dqc-queue\{text-transform:lowercase\}/);
+  assert.match(shell.textContent, /#dqc-panel \.dqc-pill[^}]*#dqc-panel #dqc-queue[^}]*\{text-transform:lowercase\}/);
+  assert.match(shell.textContent, /#dqc-panel #dqc-update-note\{text-transform:lowercase\}/);
+});
+
+test('the update control names the release and the real install page', () => {
+  const source = fs.readFileSync(FILE, 'utf8');
+  assert.match(source, /id="dqc-update"/);
+  assert.match(source, /INSTALL_URL/);
+  assert.match(source, /discord-quest-completer\.user\.js/);
+  assert.doesNotMatch(source, /location\.reload\(/);
+  const { api } = loadPanel(QUESTS, { sourceText: source, filename: 'discord-quest-completer.user.js' });
+  assert.equal(api.updateLine('4.3.75', '4.3.75', ''), 'up to date · v4.3.75');
+  assert.match(api.updateLine('4.3.75', '4.3.76', '- fix the panel'), /^v4\.3\.76 available/);
+  assert.match(api.updateLine('4.3.75', '', ''), /check failed/);
 });
 
 test('the packaged file runs the same console smoke without a token', () => {

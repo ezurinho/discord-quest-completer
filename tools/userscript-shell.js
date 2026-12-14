@@ -18,7 +18,8 @@
     // The browser panel reports progress in text; the per-quest goal bar is
     // noise in a 300 px card and the product asks for none inside cards.
     '#dqc-panel .dqc-track{display:none}',
-    '#dqc-panel button,#dqc-panel .dqc-chart-head,#dqc-panel .dqc-meta,#dqc-panel .dqc-week,#dqc-panel #dqc-foot,#dqc-panel .dqc-pill,#dqc-panel #dqc-queue{text-transform:lowercase}',
+    '#dqc-panel button,#dqc-panel .dqc-chart-head,#dqc-panel .dqc-meta,#dqc-panel .dqc-week,#dqc-panel #dqc-foot,#dqc-panel .dqc-pill,#dqc-panel #dqc-queue,#dqc-panel #dqc-update-note{text-transform:lowercase}',
+    '@media (max-width:480px){#dqc-panel{width:260px;max-width:calc(100vw - 92px)}}',
     '#dqc-panel.dqc-hide-done .dqc-card.done{display:none}',
     '#dqc-hide-done{margin-left:auto;border:1px solid #343a46;border-radius:6px;padding:4px 7px;font:600 10px/1 system-ui,sans-serif;background:#22262e;color:#98a1b0;cursor:pointer}',
     '#dqc-hide-done[aria-pressed="true"]{color:#d9dde6;border-color:#5b74ff}',
@@ -56,8 +57,11 @@
     // used to move the panel to the left edge and over the guild rail. The
     // client rect is the position the user actually sees.
     const startLeft = box ? box.left : Number(panel.offsetLeft) || 0;
+    // Discord's guild rail is 72 px; a narrow window must not put the panel
+    // on top of it. Wide windows keep the normal right-edge clamp.
+    const floorLeft = width <= 480 ? 80 : 0;
     const startTop = box ? box.top : Number(panel.offsetTop) || 0;
-    const left = Math.min(Math.max(0, startLeft), Math.max(0, width - panelWidth));
+    const left = Math.min(Math.max(floorLeft, startLeft), Math.max(floorLeft, width - panelWidth));
     const top = Math.min(Math.max(0, startTop), Math.max(0, height - panelHeight));
     panel.style.left = left + 'px';
     panel.style.top = top + 'px';

@@ -401,6 +401,33 @@
       ? 'Journal copied to the clipboard: ' + rows + ' entries'
       : 'Clipboard unavailable; the journal has ' + rows + ' entries');
   }
+  const INSTALL_URL = 'https://github.com/ezurinho/discord-quest-completer/raw/master/discord-quest-completer.user.js';
+  function updateLine(current, latest, body) {
+    if (!latest) return 'check failed · retry';
+    if (latest === current) return 'up to date · v' + current;
+    const note = String(body || '').replace(/[#*_`>\[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110);
+    return 'v' + latest + ' available · ' + (note || 'open the install page');
+  }
+  function checkUpdate() {
+    const button = state.ui && state.ui.querySelector('#dqc-update');
+    const note = state.ui && state.ui.querySelector('#dqc-update-note');
+    if (!button || !note) return;
+    const show = (text, install) => {
+      note.textContent = text; note.hidden = false;
+      button.textContent = install ? 'install' : 'update';
+      button.dataset.install = install ? '1' : '';
+    };
+    if (button.dataset.install === '1') { window.open(INSTALL_URL, '_blank', 'noopener'); return; }
+    show('checking…', false);
+    fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store', signal: AbortSignal.timeout(8000) })
+      .then((response) => response.ok ? response.json() : null)
+      .then((release) => {
+        const latest = release && release.tag_name ? String(release.tag_name).replace(/^v/, '') : '';
+        const newer = latest && latest !== VERSION;
+        show(updateLine(VERSION, latest, release && release.body), Boolean(newer));
+      })
+      .catch(() => show(updateLine(VERSION, '', ''), false));
+  }
   function mount() {
     if (state.ui) return state.ui;
     const style = document.createElement('style'); style.id = 'dqc-style';
@@ -412,12 +439,13 @@
       '<header data-drag><div id="dqc-logo">' + ICON.bolt + '</div>',
       '<div><h1 id="dqc-title">' + NAME + '</h1><div id="dqc-ver">v' + VERSION + '</div></div>',
       '<div id="dqc-actions">',
+      '<button class="dqc-btn" id="dqc-update" title="Check for a newer release and open its install page">update</button>',
       '<button class="dqc-btn" id="dqc-start">Start</button>',
       '<button class="dqc-btn" id="dqc-stop" disabled>Stop</button>',
       '<button class="dqc-btn" id="dqc-copy" title="Copy the quest journal to the clipboard">Copy</button>',
       '<button class="dqc-btn" id="dqc-diag" title="Show what the client sees in the log" aria-label="Show client details in the log">Info</button>',
       '<button class="dqc-btn" id="dqc-hide" title="Hide the panel" aria-label="Hide the panel">Hide</button>',
-      '</div></header>',
+      '</div><div id="dqc-update-note" class="dqc-meta" hidden></div></header>',
       '<div id="dqc-chart" data-chart aria-label="Quest status summary"><div class="dqc-chart-head"><span>Quest status</span><button class="dqc-btn" id="dqc-doctor-open" title="Check this setup without an account">Check my setup</button><b data-chart-total>0 / 0</b></div><div class="dqc-meta" data-daily title="Discord limits accounts aged 13 to 17 to three quests per day">Daily 0 completed · teen cap 3</div><div class="dqc-chart-bar" data-chart-bar role="img" aria-label="No quests"><span data-seg="done"></span><span data-seg="ready"></span><span data-seg="running"></span><span data-seg="waiting"></span></div><div class="dqc-chart-key"><span data-key="done">Claimed 0</span><span data-key="ready">Ready 0</span><span data-key="running">Running 0</span><span data-key="waiting">Waiting 0</span></div><div class="dqc-week"><span class="dqc-week-bars" data-week-bars role="img" aria-label="Last 7 days: no completed quests"></span><span data-week>Last 7 days: 0 completed · best 0 in a day · streak 0 days · avg 0/day</span></div><div class="dqc-mix"><div class="dqc-chart-head"><span>Quest mix by type</span><b data-mix-total>0 quests</b></div><div class="dqc-chart-bar" data-mix-bar role="img" aria-label="No quests"><span data-mixseg="video"></span><span data-mixseg="game"></span><span data-mixseg="other"></span></div><div class="dqc-chart-key"><span data-mixkey="video">Video 0</span><span data-mixkey="game">Game 0</span><span data-mixkey="other">Other 0</span></div></div><div class="dqc-month"><div class="dqc-chart-head"><span>Quests per week</span><b data-month-total>0 in 4 weeks</b></div><div class="dqc-month-bars" data-month-bars role="img" aria-label="Last 4 weeks: no completed quests"></div></div></div>',
       '<div id="dqc-queue" data-queue aria-label="Quest queue"><div class="dqc-queue-head"><span>Quest queue</span><b data-queue-count>0 active</b></div><div class="dqc-queue-row" data-queue-row></div><div class="dqc-meta" data-retry-note></div></div>',
       '<div id="dqc-doctor" hidden aria-label="Setup check"><h2>Check my setup</h2><div data-doctor></div><button class="dqc-btn" id="dqc-doctor-close">Close</button></div>',
@@ -427,6 +455,7 @@
     ].join('');
     document.body.appendChild(panel);
     state.ui = panel;
+    panel.querySelector('#dqc-update').addEventListener('click', () => checkUpdate());
     panel.querySelector('#dqc-start').addEventListener('click', () => run());
     panel.querySelector('#dqc-stop').addEventListener('click', () => stop());
     panel.querySelector('#dqc-copy').addEventListener('click', () => copyJournal());
@@ -1224,7 +1253,7 @@
   };
   pausedLoad(); mount(); log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
-      if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
+      if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, updateLine, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
   window.addEventListener('beforeunload', stop);
 })();
 
@@ -1248,7 +1277,8 @@
     // The browser panel reports progress in text; the per-quest goal bar is
     // noise in a 300 px card and the product asks for none inside cards.
     '#dqc-panel .dqc-track{display:none}',
-    '#dqc-panel button,#dqc-panel .dqc-chart-head,#dqc-panel .dqc-meta,#dqc-panel .dqc-week,#dqc-panel #dqc-foot,#dqc-panel .dqc-pill,#dqc-panel #dqc-queue{text-transform:lowercase}',
+    '#dqc-panel button,#dqc-panel .dqc-chart-head,#dqc-panel .dqc-meta,#dqc-panel .dqc-week,#dqc-panel #dqc-foot,#dqc-panel .dqc-pill,#dqc-panel #dqc-queue,#dqc-panel #dqc-update-note{text-transform:lowercase}',
+    '@media (max-width:480px){#dqc-panel{width:260px;max-width:calc(100vw - 92px)}}',
     '#dqc-panel.dqc-hide-done .dqc-card.done{display:none}',
     '#dqc-hide-done{margin-left:auto;border:1px solid #343a46;border-radius:6px;padding:4px 7px;font:600 10px/1 system-ui,sans-serif;background:#22262e;color:#98a1b0;cursor:pointer}',
     '#dqc-hide-done[aria-pressed="true"]{color:#d9dde6;border-color:#5b74ff}',
@@ -1286,8 +1316,11 @@
     // used to move the panel to the left edge and over the guild rail. The
     // client rect is the position the user actually sees.
     const startLeft = box ? box.left : Number(panel.offsetLeft) || 0;
+    // Discord's guild rail is 72 px; a narrow window must not put the panel
+    // on top of it. Wide windows keep the normal right-edge clamp.
+    const floorLeft = width <= 480 ? 80 : 0;
     const startTop = box ? box.top : Number(panel.offsetTop) || 0;
-    const left = Math.min(Math.max(0, startLeft), Math.max(0, width - panelWidth));
+    const left = Math.min(Math.max(floorLeft, startLeft), Math.max(floorLeft, width - panelWidth));
     const top = Math.min(Math.max(0, startTop), Math.max(0, height - panelHeight));
     panel.style.left = left + 'px';
     panel.style.top = top + 'px';
