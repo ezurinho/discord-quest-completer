@@ -162,7 +162,7 @@ function buildHtml() {
 <style>${css(document)}
 html,body{margin:0;min-height:100%;background:#101116}
 body{font-family:Inter,system-ui,sans-serif}
-#dqc-panel{position:static;margin:20px;width:344px;max-width:calc(100vw - 40px)}
+#dqc-panel{position:static;margin:12px;width:min(360px,calc(100vw - 24px));max-width:none}
 </style></head><body>${document.body.innerHTML}</body></html>`;
 }
 

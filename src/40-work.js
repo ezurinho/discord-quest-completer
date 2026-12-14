@@ -48,7 +48,7 @@
     const icon = task && task.type === 'VIDEO' ? ICON.video : task && (task.type === 'GAME' || task.type === 'ACTIVITY') ? ICON.game : ICON.clock;
     const orbs = orbsOf(quest);
     const card = document.createElement('div');
-    card.className = 'dqc-card' + (pill.done ? ' done' : pill.label === 'RUNNING' ? ' live' : '');
+    card.className = 'dqc-card' + (pill.done ? ' done' : pill.label === 'RUNNING' ? ' live' : ''); card.setAttribute('data-quest', quest.id); card.setAttribute('tabindex', '-1');
     const questName = task ? task.name : quest.id;
     const pillAction = pill.usable ? ' data-id="' + quest.id + '" role="button" tabindex="0" aria-label="' + esc(pill.title + ': ' + questName) + '"' : '';
     const pillHtml = '<span class="dqc-pill' + pill.kind + '"' + pillAction + ' title="' + pill.title + '">' + pill.label + '</span>';
@@ -63,7 +63,7 @@
   }
   // A signature of what is already on screen decides whether to touch the list.
   function signature() {
-    return state.quests.map((quest) => {
+    return (state.loadError ? 'error|' : '') + state.quests.map((quest) => {
       const task = taskOf(quest);
       return [
         quest.id,
@@ -138,7 +138,7 @@
           seg.setAttribute('style', 'width:' + pct + '%;display:' + (counts[key] ? 'block' : 'none'));
           seg.setAttribute('aria-label', names[key] + ' ' + counts[key]);
         }
-        if (label) label.textContent = names[key] + ' ' + counts[key];
+        if (label) label.innerHTML = '<b>' + counts[key] + '</b>' + names[key];
       }
       const totalBox = chart.querySelector('[data-chart-total]');
       if (totalBox) totalBox.textContent = claimed + ' / ' + total + ' claimed'; const dailyBox = chart.querySelector('[data-daily]'); if (dailyBox) { const daily = dailyQuestCount(state.quests); dailyBox.textContent = dailyCapText(state.quests); dailyBox.setAttribute('aria-label', daily + ' quest' + (daily === 1 ? '' : 's') + ' completed today. Discord limits accounts aged 13 to 17 to three quests per day.'); } const weekBox = chart.querySelector('[data-week]'); const weekBars = chart.querySelector('[data-week-bars]'); if (weekBox) { const counts = weeklyQuestCounts(state.quests); const label = weeklyQuestText(state.quests); weekBox.textContent = label;         weekBox.setAttribute('aria-label', label + '. A streak counts consecutive days with at least one completed quest. The seven bars are the last seven local days, oldest first.'); if (weekBars) { if (weekBars.children.length !== 7) { weekBars.textContent = ''; for (let i = 0; i < 7; i += 1) weekBars.appendChild(document.createElement('i')); } const peak = Math.max(1, Math.max.apply(null, counts)); for (let i = 0; i < 7; i += 1) { const bar = weekBars.children[i]; bar.setAttribute('style', 'height:' + (4 + Math.round(counts[i] / peak * 12)) + 'px'); bar.setAttribute('title', (i === 6 ? 'Today' : (6 - i) + ' days ago') + ': ' + counts[i] + ' completed'); bar.setAttribute('aria-label', (i === 6 ? 'Today' : (6 - i) + ' days ago') + ': ' + counts[i] + ' completed'); } } }
@@ -152,6 +152,9 @@ const bar = chart.querySelector('[data-chart-bar]');
       chart.setAttribute('aria-label', 'Quest status: ' + claimed + ' claimed, ' + ready + ' ready, ' + running + ' running, ' + waiting + ' waiting');
     }
   }
+  function focusQuest() { const rows = state.quests.filter((quest) => { const task = taskOf(quest), pill = task ? pillState(quest, task) : null; return pill && pill.supported && !pill.done && !blocked.has(quest.id) && !paused.has(quest.id) && state.selected.has(quest.id); }); if (!rows.length) return null; const order = new Map(planRows(rows).map((row, at) => [row.quest.id, at])); return rows.sort((a, b) => ((order.get(a.id) ?? 99) - (order.get(b.id) ?? 99)) || (pctOf(b) - pctOf(a)))[0]; }
+  function renderFocus() { const box = state.ui && state.ui.querySelector('[data-focus]'); if (!box) return; const quest = focusQuest(), task = quest && taskOf(quest), value = task ? questValue(quest, task.key) : 0, target = task ? Number(task.target) || 0 : 0, sig = quest ? quest.id + '|' + value + '|' + target + '|' + orbsOf(quest) + '|' + state.running : 'clear'; if (sig === state.focusSig) return; state.focusSig = sig; const name = box.querySelector('[data-focus-name]'), meta = box.querySelector('[data-focus-meta]'), go = box.querySelector('[data-focus-go]'), text = task ? (target ? Math.round(value) + ' / ' + Math.round(target) + ' s · ' + Math.round(pctOf(quest)) + '%' : 'Waiting for a task config') + (target > value ? ' · ' + etaText(value, target).replace('· ', '') : '') + (orbsOf(quest) ? ' · ' + orbsOf(quest) + ' Orbs' : '') : (state.quests.length ? 'No selected quest needs work.' : 'No quests loaded. Open the Quests page once.'); box.setAttribute('data-state', quest ? 'ready' : 'clear'); name.textContent = quest ? task.name : 'All clear'; meta.textContent = text; go.hidden = !quest; if (quest) { go.setAttribute('data-quest', quest.id); go.textContent = pillState(quest, task).label === 'RUNNING' ? 'Show' : 'Focus'; go.setAttribute('aria-label', (go.textContent === 'Show' ? 'Show ' : 'Focus ') + task.name + ' in the quest list'); } box.setAttribute('aria-label', quest ? 'Next up: ' + task.name + '. ' + text : 'Next up. ' + text); }
+  function focusCard(id) { const panel = state.ui, list = panel && panel.querySelector('#dqc-body'), card = panel && panel.querySelector('.dqc-card[data-quest="' + id + '"]'); if (!card) return; card.classList.add('dqc-focus-hit'); if (card.focus) card.focus({ preventScroll: true }); if (list && card.offsetTop) list.scrollTop = Math.max(0, card.offsetTop - list.offsetTop - 6); if (state.focusTimer) clearTimeout(state.focusTimer); state.focusTimer = setTimeout(() => card.classList.remove('dqc-focus-hit'), 1600); }
   function render() {
     const list = state.ui && state.ui.querySelector('[data-list]');
     if (!list) return;
@@ -163,15 +166,14 @@ const bar = chart.querySelector('[data-chart-bar]');
       list.textContent = '';
       if (!state.quests.length) {
         const empty = document.createElement('div');
-        empty.className = 'dqc-meta';
-        empty.style.padding = '14px 6px';
-        empty.textContent = 'No quests on this account right now.';
+        empty.className = 'dqc-empty';
+        empty.innerHTML = state.loadError ? '<b>Could not read quests</b><span>Press Info for the client report.</span>' : '<b>No quests yet</b><span>Open the Quests page once, then press Info.</span>';
         list.appendChild(empty);
       } else {
         for (const quest of state.quests) list.appendChild(cardFor(quest));
       }
       list.scrollTop = keep;
     }
-    tally();
+    tally(); renderFocus();
   }
   // Discord seals an attribution blob per quest and echoes it back on every enroll and claim. Our old body sent `{ location: 1 }` and nothing else, which is why every enroll answered 404 on a quest the client would have accepted.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.3.81 - 2026-12-14
+
+- Replace the rounded cards with a flat ledger: serif title, tabular numbers, four large status counts, one accent colour and a 360 px width limit.
+- Add **Next up**: one selected quest, nearest deadline first and then highest progress, with its progress, time left and Orbs. **Focus** scrolls to the row and marks it.
+- Show `checking…` in **Check my setup** while the release request runs. The quest list has a clear empty state and a read error state.
+- Test the focus card, the empty and error states, the setup checking row and the 360 px layout. The paste file is 1,297 lines.
+
 ## 4.3.80 - 2026-12-13
 
 - Add an Orb goal under Orbs by state. One click cycles 500, 1000, 2000, 5000, 10000 and off. The bar counts claimed Orbs toward the goal and saves the goal on this device.

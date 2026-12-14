@@ -96,14 +96,14 @@
   function newerRelease(latest, current) { const a = String(latest).split('.').map(Number), b = String(current).split('.').map(Number); for (let i = 0; i < Math.max(a.length, b.length); i += 1) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); return false; }
   function doctorRows(info) {
     const i = info || {};
-    const newer = !i.latest ? 'not checked' : newerRelease(i.latest, i.version) ? 'yes · ' + i.latest : 'no';
+    const newer = i.checking ? 'checking…' : !i.latest ? 'not checked' : newerRelease(i.latest, i.version) ? 'yes · ' + i.latest : 'no';
     return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.loaded ? i.quests + ' quests loaded' : 'not loaded'], ['Panel storage', i.storage ? 'read and write' : 'blocked'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
   }
   function doctorInfo() {
     const last = state.lines.slice().reverse().find((line) => line.kind === 'err'), account = resolveAccount(), loaded = Boolean(state.mods && state.mods.questStore);
     const missing = !account ? 'Open Discord while signed in.' : !loaded ? 'Open the Quests page once.' : '';
     let storage = true; try { localStorage.setItem('dqc-doctor-probe', '1'); storage = localStorage.getItem('dqc-doctor-probe') === '1'; localStorage.removeItem('dqc-doctor-probe'); } catch (err) { storage = false; }
-    return { version: VERSION, latest: state.latestRelease || '', account, quests: state.quests.length, loaded, storage, missing, lastError: last ? last.text : '' };
+    return { version: VERSION, latest: state.latestRelease || '', checking: Boolean(state.doctorChecking), account, quests: state.quests.length, loaded, storage, missing, lastError: last ? last.text : '' };
   }
   function renderDoctor(rows) {
     const box = state.ui && state.ui.querySelector('[data-doctor]'); if (!box) return;
@@ -113,8 +113,8 @@
   function closeDoctor(restore) { const panel = state.ui, doctor = panel && panel.querySelector('#dqc-doctor'); if (!doctor || doctor.hidden) return; doctor.hidden = true; const opener = panel.querySelector('#dqc-doctor-open'); if (restore && opener && opener.focus) opener.focus(); }
   function openDoctor() {
     const doctor = state.ui && state.ui.querySelector('#dqc-doctor'), close = doctor && doctor.querySelector('#dqc-doctor-close'); if (!doctor) return;
-    doctor.hidden = false; if (close && close.focus) close.focus(); renderDoctor(doctorRows(doctorInfo()));
-    fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((release) => { if (!release || !release.tag_name) return; state.latestRelease = String(release.tag_name).replace(/^v/, ''); if (state.ui && !state.ui.querySelector('[data-doctor]').hidden) renderDoctor(doctorRows(doctorInfo())); }).catch(() => { /* offline: the screen keeps "not checked" */ });
+    doctor.hidden = false; state.doctorChecking = true; doctor.setAttribute('aria-busy', 'true'); if (close && close.focus) close.focus(); renderDoctor(doctorRows(doctorInfo()));
+    fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store' }).then((r) => r.ok ? r.json() : null).then((release) => { state.doctorChecking = false; doctor.setAttribute('aria-busy', 'false'); if (!release || !release.tag_name) { renderDoctor(doctorRows(doctorInfo())); return; } state.latestRelease = String(release.tag_name).replace(/^v/, ''); if (state.ui && !state.ui.querySelector('[data-doctor]').hidden) renderDoctor(doctorRows(doctorInfo())); }).catch(() => { state.doctorChecking = false; doctor.setAttribute('aria-busy', 'false'); renderDoctor(doctorRows(doctorInfo())); /* offline: the screen keeps "not checked" */ });
   }
   // Print what the client holds for these quests.
   function diagnose() {

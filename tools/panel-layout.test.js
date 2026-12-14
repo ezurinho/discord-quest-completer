@@ -23,6 +23,10 @@ assert.match(sheet, /\.dqc-name\{[^}]*white-space:normal/);
 assert.doesNotMatch(sheet, /\.dqc-name\{[^}]*text-overflow/);
 assert.doesNotMatch(sheet, /gradient\(|drop-shadow|text-shadow/);
 assert.match(sheet, /prefers-reduced-motion:reduce/);
+assert.match(sheet, /#dqc-focus\{/);
+assert.match(sheet, /font-variant-numeric:tabular-nums/);
+assert.match(sheet, /#dqc-chart > \.dqc-chart-key\{display:grid/);
+assert.match(sheet, /width:min\(360px,calc\(100vw - 32px\)\)/);
 const panelSource = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', '30-panel.js'), 'utf8');
 assert.match(panelSource, /#dqc-doctor-open'\)\.addEventListener\('click', \(\) => openDoctor\(\)\)/);
 assert.match(panelSource, /#dqc-doctor'\)\.addEventListener\('keydown'/);
@@ -35,6 +39,13 @@ assert.equal(document.querySelector('#dqc-title').textContent, 'Quest Completer'
 assert.equal(document.querySelector('#dqc-ver').textContent, 'v' + version);
 assert.equal(document.querySelectorAll('#dqc-actions button').length, 5);
 assert.equal(document.querySelector('#dqc-doctor-open').textContent, 'Check my setup');
+assert.equal(document.querySelector('[data-focus-name]').textContent, 'Watch 15 minutes of a partnered streamer broadcast');
+assert.equal(document.querySelector('[data-focus-meta]').textContent, '360 / 900 s · 40% · ~9 min left · 15 Orbs');
+assert.equal(document.querySelector('[data-focus-go]').hidden, false);
+assert.match(document.querySelector('[data-focus-go]').getAttribute('aria-label'), /^Show Watch 15 minutes/);
+assert.match(document.querySelector('[data-focus]').getAttribute('aria-label'), /^Next up: Watch 15 minutes/);
+document.querySelector('[data-focus-go]').click();
+assert.ok(document.querySelector('.dqc-card[data-quest="watch"]').classList.contains('dqc-focus-hit'));
 assert.equal(document.querySelectorAll('.dqc-card').length, QUESTS.length);
 assert.equal(document.querySelectorAll('.dqc-card .dqc-pick').length, QUESTS.length);
 assert.deepEqual(
@@ -65,6 +76,16 @@ assert.equal(document.querySelector('#dqc-doctor').getAttribute('role'), 'dialog
 assert.equal(document.querySelector('#dqc-doctor').getAttribute('aria-modal'), 'true');
 assert.equal(document.querySelector('#dqc-doctor').getAttribute('aria-labelledby'), 'dqc-doctor-title');
 assert.equal(document.querySelector('#dqc-doctor-title').textContent, 'Check my setup');
+const clearPanel = loadPanel([]);
+assert.equal(clearPanel.document.querySelector('[data-focus-name]').textContent, 'All clear');
+assert.equal(clearPanel.document.querySelector('[data-focus-go]').hidden, true);
+const errorPanel = loadPanel([]);
+errorPanel.api.state.loadError = true;
+errorPanel.api.render();
+assert.match(errorPanel.document.querySelector('#dqc-body').textContent, /Could not read quests/);
+api.openDoctor();
+assert.equal(document.querySelector('#dqc-doctor').getAttribute('aria-busy'), 'true');
+assert.match(document.querySelector('[data-doctor]').textContent, /checking/);
 const latePanel = loadPanel([{
   id: 'late',
   config: {
@@ -174,9 +195,9 @@ if (!playwright) {
 }
 
 (async () => {
-  const browser = await playwright.chromium.launch();
+  const browser = await playwright.chromium.launch(process.env.DQC_CHROMIUM ? { executablePath: process.env.DQC_CHROMIUM } : {});
   const failures = [];
-  for (const width of [320, 380, 480, 640]) {
+  for (const width of [320, 360, 380, 480, 640]) {
     const page = await browser.newPage({ viewport: { width, height: 720 } });
     await page.goto('data:text/html,' + encodeURIComponent(html));
     const box = await page.evaluate(() => {
@@ -206,7 +227,7 @@ if (!playwright) {
   }
   await browser.close();
   assert.deepEqual(failures, []);
-  console.log('panel layout: 320, 380, 480 and 640 px pass');
+  console.log('panel layout: 320, 360, 380, 480 and 640 px pass');
 })().catch((err) => {
   console.error(err);
   process.exit(1);

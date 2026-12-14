@@ -42,6 +42,8 @@ const current = sandbox.rows({ version: '4.3.76', latest: '4.3.76', account: tru
 assert.equal(current[1].value, 'no', 'same version is not a newer release');
 assert.equal(current[2].value, 'connected');
 assert.equal(current[3].value, '4 quests loaded');
+const checking = sandbox.rows({ version: '4.3.81', checking: true });
+assert.equal(checking[1].value, 'checking…', 'a running release check is visible');
 const older = sandbox.rows({ version: '4.3.76', latest: '4.3.75', account: true, quests: 0, loaded: true });
 assert.equal(older[1].value, 'no', 'an older release is not newer');
 assert.equal(older[3].value, '0 quests loaded', 'a loaded empty store is not missing data');
