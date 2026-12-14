@@ -1,0 +1,69 @@
+'use strict';
+
+// The userscript is the same work code as the console build, so this test
+// checks the packaging: metadata for discord.com, no hand-typed token, and the
+// packaged file still mounts, lists quests, preselects them and drives them.
+const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+
+const { loadPanel, QUESTS } = require('./panel-harness');
+
+const ROOT = path.join(__dirname, '..');
+const FILE = path.join(ROOT, 'discord-quest-completer.user.js');
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+
+function metadata(source) {
+  const start = source.indexOf('// ==UserScript==');
+  const end = source.indexOf('// ==/UserScript==');
+  assert.ok(start === 0, 'the metadata block is the first thing in the file');
+  assert.ok(end > start, 'the metadata block closes');
+  return source.slice(start, end);
+}
+
+test('the userscript carries the discord match and no token', () => {
+  const source = fs.readFileSync(FILE, 'utf8');
+  const head = metadata(source);
+  assert.match(head, /^\/\/ @name\s+quest completer$/m);
+  assert.equal((/^\/\/ @version\s+(\S+)$/m.exec(head) || [])[1], pkg.version);
+  assert.match(head, /^\/\/ @match\s+https:\/\/discord\.com\/app\*$/m);
+  assert.match(head, /^\/\/ @match\s+https:\/\/discord\.com\/channels\/\*$/m);
+  assert.match(head, /^\/\/ @run-at\s+document-idle$/m);
+  assert.match(head, /^\/\/ @grant\s+none$/m);
+  assert.doesNotMatch(source, /@grant\s+GM_/);
+  // The session comes from the page. A token in the file, a token prompt or a
+  // bearer literal is exactly what this build must not have.
+  assert.doesNotMatch(source, /localStorage\.getItem\(\s*['"]token/i);
+  assert.doesNotMatch(source, /prompt\(\s*['"][^'"]*token/i);
+  assert.doesNotMatch(source, /Bearer\s+[A-Za-z0-9._-]{20,}/);
+  assert.match(source, /webpackChunkdiscord_app/, 'it reads the client modules');
+});
+
+test('the packaged file mounts the panel and lists the quests', () => {
+  const source = fs.readFileSync(FILE, 'utf8');
+  const { document, api } = loadPanel(QUESTS, {
+    sourceText: source,
+    filename: 'discord-quest-completer.user.js',
+  });
+  assert.ok(document.getElementById('dqc-panel'), 'the panel is in the page');
+  assert.equal(api.state.quests.length, QUESTS.length);
+  assert.ok(api.state.selected.size > 0, 'a supported quest is checked before Start');
+  assert.ok(document.getElementById('dqc-start'), 'start is in the panel');
+  // The shell makes the panel smaller and keeps the same content.
+  const shell = document.head.children.find((node) => node.id === 'dqc-userscript-style');
+  assert.ok(shell, 'the userscript shell is installed');
+  assert.match(shell.textContent, /width:300px/);
+  assert.match(shell.textContent, /text-transform:lowercase/);
+});
+
+test('the packaged file runs the same console smoke without a token', () => {
+  const run = spawnSync(process.execPath, [path.join(__dirname, 'smoke.js'), '--userscript'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    timeout: 60000,
+  });
+  assert.equal(run.status, 0, `smoke exit ${run.status}\n${run.stdout}\n${run.stderr}`);
+  assert.match(run.stdout, /smoke\s+ok\s+(prototype|default)/);
+});

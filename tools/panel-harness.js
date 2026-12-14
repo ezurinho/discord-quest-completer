@@ -70,8 +70,8 @@ function source() {
 }
 
 // Run the paste file once in one context. A second call is the second paste.
-function boot(context) {
-  vm.runInContext(source(), context, { filename: 'discord-quest-completer.js' });
+function boot(context, text = source(), name = 'discord-quest-completer.js') {
+  vm.runInContext(text, context, { filename: name });
   return context.__dqcTest;
 }
 
@@ -140,7 +140,9 @@ function loadPanel(quests = QUESTS, options = {}) {
   context.__dqcListeners = (type) => (listeners.get(type) || []).length;
   context.__liveTimers = () => liveTimers.size;
   vm.createContext(context);
-  const api = boot(context);
+  // The userscript test reuses this harness with the packaged file, so the
+  // metadata and the shell run too, not only the src fragments.
+  const api = boot(context, options.sourceText || source(), options.filename || 'discord-quest-completer.js');
   if (!api) throw new Error('panel test hook missing');
   api.state.running = true;
   api.state.selected.add('watch');

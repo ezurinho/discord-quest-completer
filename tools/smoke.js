@@ -399,8 +399,14 @@ if (resumeMode) {
 // An installation from the old version saved its pauses under one global key.
 store.set('dqc-paused', JSON.stringify(['q-legacy']));
 if (corruptPosMode) store.set('dqc-pos', '{bad');
-const bundle = fs.readFileSync(path.join(__dirname, '..', 'discord-quest-completer.js'), 'utf8');
-vm.runInContext(bundle, context, { filename: 'discord-quest-completer.js' });
+// --userscript runs the packaged Tampermonkey file through the same fake
+// client: the metadata is comments and the shell adds only styles, so every
+// behavior below still proves the build that ships.
+const bundleName = process.argv.includes('--userscript')
+  ? 'discord-quest-completer.user.js'
+  : 'discord-quest-completer.js';
+const bundle = fs.readFileSync(path.join(__dirname, '..', bundleName), 'utf8');
+vm.runInContext(bundle, context, { filename: bundleName });
 
 const failures = [];
 const loggedNow = () => (panel && panel.querySelector('[data-log]') ? panel.querySelector('[data-log]').textContent : '');

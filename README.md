@@ -24,6 +24,17 @@ The panel is the real panel, rendered at both widths.
 
 Chromium blocks pasting into the console the first time. Type `allow pasting` and press Enter, then paste normally. Pasting a second copy stops the first one and replaces the panel.
 
+## Tampermonkey userscript
+
+`discord-quest-completer.user.js` is the same panel as a userscript. It uses the session already open in the browser; there is no token to paste.
+
+1. Install Tampermonkey in your browser.
+2. Open `discord-quest-completer.user.js` and choose **Install**.
+3. Open `https://discord.com/app` and wait for the page to load. The panel is in the top-right corner.
+4. Tick the quests you want and press **start**. **hide** leaves a small `qc` chip; the header drags the panel; a resize keeps it inside the window.
+
+The script matches `https://discord.com/app*` and `https://discord.com/channels/*` only. It runs in page context (`@grant none`) so it can read the client's quest store and use the same request path as the client. Update it by installing the new file over the old one; Tampermonkey keeps one copy.
+
 ## Launcher options
 
 `Discord-Quest-Completer-Launcher.exe --help` prints the options. `--no-open` writes the script without a dialog, clipboard copy or Discord window. `--status-file <path>` writes a JSON report with the launcher version and result.
