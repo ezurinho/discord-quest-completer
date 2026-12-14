@@ -27,7 +27,7 @@ assert.doesNotMatch(sheet, /gradient\(|drop-shadow|text-shadow/);
 assert.equal(document.querySelectorAll('#dqc-panel').length, 1);
 assert.equal(document.querySelector('#dqc-title').textContent, 'Quest Completer');
 assert.equal(document.querySelector('#dqc-ver').textContent, 'v' + version);
-assert.equal(document.querySelectorAll('#dqc-actions button').length, 6);
+assert.equal(document.querySelectorAll('#dqc-actions button').length, 5);
 assert.equal(document.querySelector('#dqc-update').textContent, 'update');
 assert.equal(document.querySelector('#dqc-doctor-open').textContent, 'Check my setup');
 assert.equal(document.querySelectorAll('.dqc-card').length, QUESTS.length);
