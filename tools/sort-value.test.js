@@ -70,4 +70,26 @@ empty.api.openDoctor();
 assert.match(empty.document.querySelector('[data-doctor]').textContent, /Best valuenone/, 'no quest means no rate');
 assert.equal(empty.document.querySelector('[data-sort]').textContent, 'By progress');
 
-console.log('sort value: order, rate text, saved choice and the doctor row pass');
+// A count target is not seconds: one game or one achievement carries no
+// Orbs/min rate and no "s" suffix, so the sort cannot call it fast work.
+const voice = {
+  id: 'voice',
+  config: {
+    messages: { questName: 'Join the voice activity' },
+    rewards: [{ orbQuantity: 20 }],
+    taskConfigV2: { tasks: { PLAY_ACTIVITY: { target: 1, applications: [{ id: '7' }] } } },
+  },
+  userStatus: { enrolledAt: new Date().toISOString(), progress: { PLAY_ACTIVITY: { value: 0 } } },
+};
+const voicePanel = loadPanel([quick, voice]);
+voicePanel.document.querySelector('[data-sort]').click();
+const voiceMeta = voicePanel.document.querySelector('.dqc-card[data-quest="voice"] .dqc-meta').textContent;
+assert.doesNotMatch(voiceMeta, /Orbs\/min/, 'a count target has no rate');
+assert.ok(voiceMeta.startsWith('0 / 1 ·'), 'a count target has no seconds suffix: ' + voiceMeta);
+assert.deepEqual(
+  [...voicePanel.document.querySelectorAll('.dqc-card')].map((card) => card.dataset.quest),
+  ['quick', 'voice'],
+  'a count target sorts as no rate',
+);
+
+console.log('sort value: order, rate text, count target, saved choice and the doctor row pass');

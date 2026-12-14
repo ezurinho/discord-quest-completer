@@ -2,7 +2,9 @@
 
 ## 4.3.86 - 2026-12-14
 
-The userscript now starts on `https://discord.com/quest-home`, so the quest page works without opening a channel first. The header lists the new `@match` and the SPA route change still closes the panel.
+- The userscript now starts on `https://discord.com/quest-home`, so the quest page works without opening a channel first. The header lists the new `@match` and the SPA route change still closes the panel.
+- Keep a count target out of the Orbs/min rate. A quest that counts games or achievements has no seconds, so the rate and the time left would be invented; the card shows `0 / 1 · 20 Orbs` and the value sort places it as no rate. The time left and the finish clock skip it too.
+- test: a voice activity with a count target in `tools/sort-value.test.js`.
 
 ## 4.3.85 - 2026-12-14
 

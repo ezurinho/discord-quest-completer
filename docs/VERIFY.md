@@ -73,6 +73,8 @@ render() and doctorRows(), not a copy of the panel.
    quest name, or `none` when no selected quest still needs work.
 6. Set the window to 360 px. The filter row wraps without horizontal scroll and
    the four counts stay in a 2x2 grid.
+7. A quest with a count target, such as a voice activity, has no rate and no
+   `s` suffix: the card reads `0 / 1 · 20 Orbs`. It sorts as no rate.
 
 `tools/sort-value.test.js` checks the order, the rate text, the saved choice
 and the doctor row against the real `mount()` and `render()`.
