@@ -1,5 +1,5 @@
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.85';
+  const VERSION = '4.3.86';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -66,8 +66,7 @@
     for (const [id, entry] of state.journal) {
       if (live.has(id) && (entry.state !== 'skipped' || journalFresh(entry))) counts[entry.state] += 1;
     }
-    const parts = JOURNAL_STATES.filter((name) => counts[name]).map((name) => counts[name] + ' ' + name);
-    return parts.length ? 'saved journal: ' + parts.join(', ') : '';
+    const parts = JOURNAL_STATES.filter((name) => counts[name]).map((name) => counts[name] + ' ' + name); return parts.length ? 'saved journal: ' + parts.join(', ') : '';
   }
   // Resolve the account before Start too: the checkbox can be used while the panel is only being configured, and that choice still needs an owner.
   function resolveAccount() {

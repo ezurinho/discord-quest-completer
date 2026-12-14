@@ -1,11 +1,11 @@
-/* Discord Quest Completer 4.3.85 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
+/* Discord Quest Completer 4.3.86 — paste into the Discord app's DevTools console (Ctrl+Shift+I),
  * press Enter, then Start. https://github.com/ezurinho/discord-quest-completer/blob/master/docs/PANEL-MAP.md
  * Chromium blocks pasting until you type `allow pasting`; automating your account against
  * Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.85';
+  const VERSION = '4.3.86';
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
   const VIDEO_SLACK_S = 3;
@@ -63,8 +63,7 @@
     for (const [id, entry] of state.journal) {
       if (live.has(id) && (entry.state !== 'skipped' || journalFresh(entry))) counts[entry.state] += 1;
     }
-    const parts = JOURNAL_STATES.filter((name) => counts[name]).map((name) => counts[name] + ' ' + name);
-    return parts.length ? 'saved journal: ' + parts.join(', ') : '';
+    const parts = JOURNAL_STATES.filter((name) => counts[name]).map((name) => counts[name] + ' ' + name); return parts.length ? 'saved journal: ' + parts.join(', ') : '';
   }
   function resolveAccount() {
     try {

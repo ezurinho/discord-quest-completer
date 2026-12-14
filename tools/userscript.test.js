@@ -35,6 +35,7 @@ test('the userscript carries the discord match and no token', () => {
   assert.match(head, /^\/\/ @match\s+https:\/\/discord\.com\/app\/\*$/m);
   assert.doesNotMatch(head, /^\/\/ @match\s+https:\/\/discord\.com\/app\*$/m);
   assert.match(head, /^\/\/ @match\s+https:\/\/discord\.com\/channels\/\*$/m);
+  assert.match(head, /^\/\/ @match\s+https:\/\/discord\.com\/quest-home\*$/m);
   assert.match(head, /^\/\/ @run-at\s+document-idle$/m);
   assert.match(head, /^\/\/ @grant\s+none$/m);
   assert.doesNotMatch(source, /@grant\s+GM_/);

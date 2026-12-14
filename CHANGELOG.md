@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.3.86 - 2026-12-14
+
+The userscript now starts on `https://discord.com/quest-home`, so the quest page works without opening a channel first. The header lists the new `@match` and the SPA route change still closes the panel.
+
 ## 4.3.85 - 2026-12-14
 
 - Add a flat sort control to the filter row. **By progress** keeps the nearest work first; **By value** orders the list by Orbs per minute and prints that rate on each card. The choice is saved on this device.

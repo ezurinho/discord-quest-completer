@@ -171,9 +171,7 @@
     panel.style.display = 'none';
     bubble();
   }
-  // The panel belongs to the channel where it was opened. Discord changes the
-  // channel through the history API, not a page load, so a path change closes
-  // the panel: timers stop, the style and chip go, and the hooks come off.
+  // The panel belongs to the channel where it was opened. Discord changes the channel through the history API, not a page load, so a path change closes the panel: timers stop, the style and chip go, and the hooks come off.
   const route = { path: window.location.pathname, push: window.history.pushState, replace: window.history.replaceState };
   function closePanel() {
     if (!state.ui && !state.running) return;

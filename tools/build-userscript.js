@@ -23,6 +23,7 @@ const metadata = [
   '// @match        https://discord.com/app',
   '// @match        https://discord.com/app/*',
   '// @match        https://discord.com/channels/*',
+  '// @match        https://discord.com/quest-home*',
   '// @run-at       document-idle',
   '// @grant        none',
   '// @noframes',
