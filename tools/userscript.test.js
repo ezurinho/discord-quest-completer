@@ -28,7 +28,12 @@ test('the userscript carries the discord match and no token', () => {
   const head = metadata(source);
   assert.match(head, /^\/\/ @name\s+quest completer$/m);
   assert.equal((/^\/\/ @version\s+(\S+)$/m.exec(head) || [])[1], pkg.version);
-  assert.match(head, /^\/\/ @match\s+https:\/\/discord\.com\/app\*$/m);
+  assert.match(head, /^\/\/ @author\s+ezurinho$/m);
+  // `/app*` also matched `/application...`: the app page and its children are
+  // two exact globs, and `/channels/*` stays the second entry point.
+  assert.match(head, /^\/\/ @match\s+https:\/\/discord\.com\/app$/m);
+  assert.match(head, /^\/\/ @match\s+https:\/\/discord\.com\/app\/\*$/m);
+  assert.doesNotMatch(head, /^\/\/ @match\s+https:\/\/discord\.com\/app\*$/m);
   assert.match(head, /^\/\/ @match\s+https:\/\/discord\.com\/channels\/\*$/m);
   assert.match(head, /^\/\/ @run-at\s+document-idle$/m);
   assert.match(head, /^\/\/ @grant\s+none$/m);
@@ -55,6 +60,9 @@ test('the packaged file mounts the panel and lists the quests', () => {
   const shell = document.head.children.find((node) => node.id === 'dqc-userscript-style');
   assert.ok(shell, 'the userscript shell is installed');
   assert.match(shell.textContent, /width:300px/);
+  assert.match(shell.textContent, /top:56px;right:12px/);
+  assert.match(shell.textContent, /max-width:calc\(100vw - 24px\)/);
+  assert.match(shell.textContent, /max-height:calc\(100vh - 68px\)/);
   assert.match(shell.textContent, /text-transform:lowercase/);
 });
 

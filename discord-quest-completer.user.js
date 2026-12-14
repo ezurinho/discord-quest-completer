@@ -3,7 +3,10 @@
 // @namespace    https://github.com/ezurinho/discord-quest-completer
 // @version      4.3.75
 // @description  run discord quests from the discord web app with your own session
-// @match        https://discord.com/app*
+// @author       ezurinho
+// @homepageURL  https://github.com/ezurinho/discord-quest-completer
+// @match        https://discord.com/app
+// @match        https://discord.com/app/*
 // @match        https://discord.com/channels/*
 // @run-at       document-idle
 // @grant        none
