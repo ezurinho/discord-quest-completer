@@ -44,7 +44,8 @@ const { loadPanel } = require('./panel-harness');
 const panel = loadPanel();
 const doc = panel.document;
 assert.equal(doc.querySelector('[data-orb-keyline]').textContent,
-  'Orbs 100 · 25 claimed · 10 ready · 15 running · 50 waiting', 'the key sums the reward states');
+  'Orbs 100 · 25 claimed · 10 ready · 15 running · 50 waiting · top 30 Orbs', 'the key sums the reward states and names the top reward');
+assert.match(doc.querySelector('[data-orb-keyline]').getAttribute('title'), /^Top reward: .+ · 30 Orbs$/, 'the title names the top quest');
 assert.equal(doc.querySelectorAll('[data-orb-bar] [data-orbseg]').length, 4, 'four reward states');
 const style = (key) => doc.querySelector('[data-orbseg="' + key + '"]').getAttribute('style');
 assert.match(style('claimed'), /width:25%/, 'claimed share');
@@ -52,5 +53,5 @@ assert.match(style('ready'), /width:10%/, 'ready share');
 assert.match(style('running'), /width:15%/, 'running share');
 assert.match(style('waiting'), /width:50%/, 'waiting share');
 assert.equal(doc.querySelector('[data-orb-bar]').getAttribute('aria-label'),
-  'Orbs 100: 25 claimed · 10 ready · 15 running · 50 waiting');
+  'Orbs 100: 25 claimed · 10 ready · 15 running · 50 waiting · top 30 Orbs');
 console.log('orb tally: 14/14 checks passed');

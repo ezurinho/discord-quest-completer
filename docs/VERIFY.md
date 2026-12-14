@@ -5,7 +5,7 @@
 3. The screen must show your installed version, `Newer release`, `Discord account`, `Quest data`, `Panel storage`, `Ready Orbs`, `What is missing` and `Last error`. `Newer release` says `checking…` for a moment while the release request runs. If the request fails, it says `not checked`.
 4. If `Discord account` says `not found`, open Discord while signed in and paste again.
 5. If `Quest data` says `not loaded`, open the Quests page once and reopen the check. If it says `0 quests loaded`, the store is loaded and empty; that is not missing data.
-6. `Newer release` is `yes` only when the latest tag is higher. `4.3.83` is newer than `4.3.82`; `4.3.83` is not newer than itself.
+6. `Newer release` is `yes` only when the latest tag is higher. `4.3.84` is newer than `4.3.83`; `4.3.84` is not newer than itself.
 7. `Panel storage` must say `read and write`. If it says `blocked`, the browser blocks local storage; the goal, pauses and journal cannot be saved. Leave private mode or free some site storage, then reopen the check.
 8. Press **Escape** in the setup screen. It closes and focus returns to **Check my setup**. Press Tab while it is open; focus stays on Close.
 9. Check **Next up** at the top of the chart. It names one selected quest. The nearest deadline wins; with no dated quest, the highest progress wins. It shows progress, time left and Orbs. Press **Focus**; the quest list scrolls to that row and the row gets an accent rule. If no selected quest needs work, it says `All clear`.
@@ -47,3 +47,14 @@ The one step that needs your account: open the Quests page while signed in, so `
 The checks `tools/panel-filter.test.js`, `tools/doctor.test.js` and
 `tools/panel-layout.test.js` cover these steps. They use the real mount(),
 render() and doctorRows(), not a copy of the panel.
+
+## Top reward (4.3.84)
+
+1. Open the panel on the Quests page.
+2. The Orbs line ends with `· top N Orbs` when at least one quest has a reward. The number is the highest single reward, not the sum.
+3. Hover the line. The tooltip names the quest that owns that reward.
+4. A quest with no numeric reward does not become the top reward; a zero reward hides the suffix.
+5. Open **Check my setup**. The **Ready Orbs** row ends with `· top N` and uses the same number.
+6. Set the window to 360 px. The Orbs line wraps inside the panel, the four filter controls stay in a 2x2 grid, and the page has no horizontal scroll.
+
+`tools/orb-tally.test.js` checks the text and the tooltip. `tools/doctor.test.js` checks the row. `tools/panel-shot.js` saves `docs/screenshots/panel-360x800.png` and fails on horizontal scroll or an overlap between the chart, the list and the footer.

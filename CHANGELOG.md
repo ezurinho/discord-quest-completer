@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.3.84 - 2026-12-14
+
+- Add the **top reward** to the Orbs line. It names the highest single reward and the quest in the tooltip, so the best claim is visible without opening every card.
+- Repeat the same number in the **Ready Orbs** row of Check my setup.
+- Raise the Orbs line to 11 px. The line wraps inside the 360 px panel and keeps the 2x2 filter grid.
+
 ## 4.3.83 - 2026-12-14
 
 - Show the Orbs that are ready to claim in the filter row. One click opens the Ready filter, and a zero state says `0 Orbs ready`.

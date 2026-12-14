@@ -43,6 +43,8 @@ const current = sandbox.rows({ version: '4.3.76', latest: '4.3.76', account: tru
 assert.equal(current[1].value, 'no', 'same version is not a newer release');
 assert.equal(current[2].value, 'connected');
 assert.equal(current[3].value, '4 quests loaded');
+const withTop = sandbox.rows({ version: '4.3.84', latest: '4.3.84', account: true, quests: 2, loaded: true, rewards: 20, topOrbs: 50 });
+assert.equal(withTop[5].value, '20 ready to claim · top 50', 'the Ready Orbs row names the top reward');
 const checking = sandbox.rows({ version: '4.3.81', checking: true });
 assert.equal(checking[1].value, 'checking…', 'a running release check is visible');
 const older = sandbox.rows({ version: '4.3.76', latest: '4.3.75', account: true, quests: 0, loaded: true });

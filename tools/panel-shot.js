@@ -68,6 +68,17 @@ const OUT = path.resolve(__dirname, '..', 'artifacts');
       if (document.documentElement.scrollWidth > window.innerWidth + 1) {
         bad.push('page overflows horizontally');
       }
+      const regions = ['#dqc-chart', '#dqc-body', '#dqc-foot']
+        .map((selector) => document.querySelector(selector)).filter(Boolean);
+      for (let i = 0; i < regions.length; i += 1) {
+        for (let j = i + 1; j < regions.length; j += 1) {
+          const a = regions[i].getBoundingClientRect();
+          const b = regions[j].getBoundingClientRect();
+          if (a.bottom > b.top + 1 && b.bottom > a.top + 1) {
+            bad.push('regions overlap: ' + regions[i].id + ' and ' + regions[j].id);
+          }
+        }
+      }
       return { bad };
     });
     await page.screenshot({ path: path.join(OUT, `panel-${width}.png`), fullPage: true });
@@ -75,6 +86,11 @@ const OUT = path.resolve(__dirname, '..', 'artifacts');
     for (const item of result.bad) failures.push(`${width}px: ${item}`);
     console.log(`panel shot: ${width}px ${result.bad.length ? 'FAILED' : 'ok'}`);
   }
+
+  const page360 = await browser.newPage({ viewport: { width: 360, height: 800 } });
+  await page360.setContent(html);
+  await page360.screenshot({ path: path.resolve(__dirname, '..', 'docs', 'screenshots', 'panel-360x800.png'), fullPage: true });
+  await page360.close();
 
   await browser.close();
   assert.deepEqual(failures, []);
