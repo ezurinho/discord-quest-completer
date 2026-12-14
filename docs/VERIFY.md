@@ -2,10 +2,10 @@
 
 1. Open Discord and paste `discord-quest-completer.js` in the console.
 2. Press **Check my setup** in the panel.
-3. The screen must show your installed version, `Newer release`, `Discord account`, `Quest data`, `Panel storage`, `What is missing` and `Last error`. `Newer release` says `checking…` for a moment while the release request runs. If the request fails, it says `not checked`.
+3. The screen must show your installed version, `Newer release`, `Discord account`, `Quest data`, `Panel storage`, `Ready Orbs`, `What is missing` and `Last error`. `Newer release` says `checking…` for a moment while the release request runs. If the request fails, it says `not checked`.
 4. If `Discord account` says `not found`, open Discord while signed in and paste again.
 5. If `Quest data` says `not loaded`, open the Quests page once and reopen the check. If it says `0 quests loaded`, the store is loaded and empty; that is not missing data.
-6. `Newer release` is `yes` only when the latest tag is higher. `4.3.82` is newer than `4.3.81`; `4.3.82` is not newer than itself.
+6. `Newer release` is `yes` only when the latest tag is higher. `4.3.83` is newer than `4.3.82`; `4.3.83` is not newer than itself.
 7. `Panel storage` must say `read and write`. If it says `blocked`, the browser blocks local storage; the goal, pauses and journal cannot be saved. Leave private mode or free some site storage, then reopen the check.
 8. Press **Escape** in the setup screen. It closes and focus returns to **Check my setup**. Press Tab while it is open; focus stays on Close.
 9. Check **Next up** at the top of the chart. It names one selected quest. The nearest deadline wins; with no dated quest, the highest progress wins. It shows progress, time left and Orbs. Press **Focus**; the quest list scrolls to that row and the row gets an accent rule. If no selected quest needs work, it says `All clear`.
@@ -29,3 +29,21 @@ The one step that needs your account: open the Quests page while signed in, so `
 - The panel test renders the real `mount()`, `tally()` and `render()` against the stub DOM; the screenshots use the same HTML.
 - The 360 px layout was checked in Chromium with the harness, not in the Discord client. The launcher was not run on Windows in this round. SmartScreen was not checked.
 - No real Discord account, quest store, claim or rate limit was used. A changed client payload is not proven by this build.
+
+## Ready Orbs (4.3.83)
+
+1. Open the panel on the Quests page.
+2. The filter row shows `N Orbs ready` for the quests that are ready to claim.
+   The number is a word, not colour alone. A zero state says `0 Orbs ready`.
+3. Press the strip. The list switches to the Ready filter and the line says
+   `Showing ready · N`.
+4. Press **Ready** with no ready quest. The empty view has one **Show all**
+   button. Press it; the list returns to every quest.
+5. Open **Check my setup**. The **Ready Orbs** row shows the same count as the
+   strip and never includes a token.
+6. Set the window to 320, 360, 380, 480 and 640 px. The strip and the All button
+   stay on one line, and the page has no horizontal scroll.
+
+The checks `tools/panel-filter.test.js`, `tools/doctor.test.js` and
+`tools/panel-layout.test.js` cover these steps. They use the real mount(),
+render() and doctorRows(), not a copy of the panel.

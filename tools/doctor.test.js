@@ -37,6 +37,7 @@ assert.match(text, /Discord account: not found/);
 assert.match(text, /Quest data: not loaded/);
 assert.match(text, /What is missing: Open the Quests page once\./);
 assert.match(text, /Panel storage: blocked/);
+assert.match(text, /Ready Orbs: none/);
 assert.match(text, /Last error: HTTP 404/);
 const current = sandbox.rows({ version: '4.3.76', latest: '4.3.76', account: true, quests: 4, loaded: true });
 assert.equal(current[1].value, 'no', 'same version is not a newer release');
@@ -48,7 +49,7 @@ const older = sandbox.rows({ version: '4.3.76', latest: '4.3.75', account: true,
 assert.equal(older[1].value, 'no', 'an older release is not newer');
 assert.equal(older[3].value, '0 quests loaded', 'a loaded empty store is not missing data');
 assert.equal(older[4].value, 'blocked', 'no storage means the check says blocked');
-assert.equal(older[5].value, 'nothing');
+assert.equal(older[6].value, 'nothing');
 assert.equal(sandbox.rows({ version: '4.3.80', latest: '4.3.80', account: true, quests: 1, loaded: true, storage: true })[4].value, 'read and write');
 assert.equal(sandbox.rows({ version: '4.3.10', latest: '4.3.9', account: true, quests: 0, loaded: true })[1].value, 'no', 'numeric compare, not text');
 

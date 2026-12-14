@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.3.83 - 2026-12-14
+
+- Show the Orbs that are ready to claim in the filter row. One click opens the Ready filter, and a zero state says `0 Orbs ready`.
+- Fill the active filter with the accent colour and raise the four counts to 22 px.
+- Add one **Show all** button to the empty filter view.
+- Add a **Ready Orbs** row to Check my setup. The row reads the same ready quests and never includes a token.
+- Test the strip, its click, the empty reset, the doctor row and the 320 to 640 px layouts.
+
 ## 4.3.82 - 2026-12-14
 
 - Make the header version a link to the latest release, always.

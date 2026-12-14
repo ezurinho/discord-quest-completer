@@ -1,13 +1,13 @@
 # Panel map
 
 The console runs one paste file. The work code lives in short functions in
-`40-work.js` and `45-work-lanes.js`. This map uses the 1,294-line artifact.
+`40-work.js` and `45-work-lanes.js`. This map uses the 1,296-line artifact.
 
 | ID | What it is | Selector that opens it | Function that paints it | Source | Artifact |
 | --- | --- | --- | --- | --- | --- |
 | `#dqc-panel` | Root quest panel | Boot calls `mount()`. The `#dqc-bubble` button calls `mount()` again. | `mount()` | `src/30-panel.js:68` | `discord-quest-completer.js:400` |
 | `#dqc-bubble` | Small QC chip shown after Hide | `#dqc-hide` calls `hide()`, which calls `bubble()` | `bubble()` | `src/30-panel.js:151` | `discord-quest-completer.js:480` |
-| `#dqc-chart` | Quest status, daily count, seven days, four weeks, deadline runway, quest mix, Orbs by state and Orb goal | It sits inside the root panel | `tally()` | `src/40-work.js:85` | `discord-quest-completer.js:605` |
+| `#dqc-chart` | Quest status, daily count, seven days, four weeks, deadline runway, quest mix, Orbs by state, Orb goal and the ready Orbs strip | It sits inside the root panel | `tally()` | `src/40-work.js:85` | `discord-quest-completer.js:605` |
 | `#dqc-focus` | Next up card at the top of the chart | It sits inside the chart | `renderFocus()` | `src/40-work.js:152` | `discord-quest-completer.js:672` |
 | `#dqc-queue` | Active quest queue | It sits inside the root panel | `tally()` | `src/40-work.js:85` | `discord-quest-completer.js:605` |
 | `#dqc-body [data-list]` | Quest card list | It sits inside the root panel | `render()` | `src/40-work.js:154` | `discord-quest-completer.js:674` |
