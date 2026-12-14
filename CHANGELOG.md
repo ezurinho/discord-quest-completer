@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.3.85 - 2026-12-14
+
+- Add a flat sort control to the filter row. **By progress** keeps the nearest work first; **By value** orders the list by Orbs per minute and prints that rate on each card. The choice is saved on this device.
+- Add the **Best value** row to Check my setup, with the rate and the quest name. It reads the same quests, never a token.
+- Ship the same panel as a Tampermonkey userscript, with an update action in the status row and one short line from the release notes.
+- Keep the filter row inside 360 px: a compact label, a 4 px gap, and the All reset moves to its own line at 320 px.
+- Test the order, the rate text, the saved choice and the doctor row; the suite has 4 more checks.
+
 ## 4.3.84 - 2026-12-14
 
 - Add the **top reward** to the Orbs line. It names the highest single reward and the quest in the tooltip, so the best claim is visible without opening every card.

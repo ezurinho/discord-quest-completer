@@ -33,12 +33,14 @@ jobs:
           version=$(node -p "require('./package.json').version")
           sh launcher/build.sh "$version"
           test -s dist/Discord-Quest-Completer-Launcher.exe
+          node tools/build-userscript.js
+          test -s discord-quest-completer.user.js
       - name: Attach the paste-in script and its checksum
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          sha256sum discord-quest-completer.js > SHA256SUMS.txt
+          sha256sum discord-quest-completer.js discord-quest-completer.user.js > SHA256SUMS.txt
           (cd dist && sha256sum Discord-Quest-Completer-Launcher.exe >> ../SHA256SUMS.txt)
-          gh release upload "$TAG" discord-quest-completer.js \
+          gh release upload "$TAG" discord-quest-completer.js discord-quest-completer.user.js \
             dist/Discord-Quest-Completer-Launcher.exe SHA256SUMS.txt --clobber

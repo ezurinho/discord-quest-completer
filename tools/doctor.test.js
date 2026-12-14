@@ -45,13 +45,17 @@ assert.equal(current[2].value, 'connected');
 assert.equal(current[3].value, '4 quests loaded');
 const withTop = sandbox.rows({ version: '4.3.84', latest: '4.3.84', account: true, quests: 2, loaded: true, rewards: 20, topOrbs: 50 });
 assert.equal(withTop[5].value, '20 ready to claim · top 50', 'the Ready Orbs row names the top reward');
+const withValue = sandbox.rows({ version: '4.3.85', account: true, quests: 2, loaded: true, bestValue: '2.5 Orbs/min · Watch a video' });
+assert.equal(withValue[6].label, 'Best value', 'the Best value row follows Ready Orbs');
+assert.equal(withValue[6].value, '2.5 Orbs/min · Watch a video', 'the Best value row names the rate and the quest');
 const checking = sandbox.rows({ version: '4.3.81', checking: true });
 assert.equal(checking[1].value, 'checking…', 'a running release check is visible');
 const older = sandbox.rows({ version: '4.3.76', latest: '4.3.75', account: true, quests: 0, loaded: true });
 assert.equal(older[1].value, 'no', 'an older release is not newer');
 assert.equal(older[3].value, '0 quests loaded', 'a loaded empty store is not missing data');
 assert.equal(older[4].value, 'blocked', 'no storage means the check says blocked');
-assert.equal(older[6].value, 'nothing');
+assert.equal(older[6].value, 'none', 'a quest without work has no reward rate');
+assert.equal(older[7].value, 'nothing');
 assert.equal(sandbox.rows({ version: '4.3.80', latest: '4.3.80', account: true, quests: 1, loaded: true, storage: true })[4].value, 'read and write');
 assert.equal(sandbox.rows({ version: '4.3.10', latest: '4.3.9', account: true, quests: 0, loaded: true })[1].value, 'no', 'numeric compare, not text');
 

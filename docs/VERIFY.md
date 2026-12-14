@@ -2,10 +2,10 @@
 
 1. Open Discord and paste `discord-quest-completer.js` in the console.
 2. Press **Check my setup** in the panel.
-3. The screen must show your installed version, `Newer release`, `Discord account`, `Quest data`, `Panel storage`, `Ready Orbs`, `What is missing` and `Last error`. `Newer release` says `checking…` for a moment while the release request runs. If the request fails, it says `not checked`.
+3. The screen must show your installed version, `Newer release`, `Discord account`, `Quest data`, `Panel storage`, `Ready Orbs`, `Best value`, `What is missing` and `Last error`. `Newer release` says `checking…` for a moment while the release request runs. If the request fails, it says `not checked`.
 4. If `Discord account` says `not found`, open Discord while signed in and paste again.
 5. If `Quest data` says `not loaded`, open the Quests page once and reopen the check. If it says `0 quests loaded`, the store is loaded and empty; that is not missing data.
-6. `Newer release` is `yes` only when the latest tag is higher. `4.3.84` is newer than `4.3.83`; `4.3.84` is not newer than itself.
+6. `Newer release` is `yes` only when the latest tag is higher. `4.3.85` is newer than `4.3.84`; `4.3.85` is not newer than itself.
 7. `Panel storage` must say `read and write`. If it says `blocked`, the browser blocks local storage; the goal, pauses and journal cannot be saved. Leave private mode or free some site storage, then reopen the check.
 8. Press **Escape** in the setup screen. It closes and focus returns to **Check my setup**. Press Tab while it is open; focus stays on Close.
 9. Check **Next up** at the top of the chart. It names one selected quest. The nearest deadline wins; with no dated quest, the highest progress wins. It shows progress, time left and Orbs. Press **Focus**; the quest list scrolls to that row and the row gets an accent rule. If no selected quest needs work, it says `All clear`.
@@ -58,3 +58,21 @@ render() and doctorRows(), not a copy of the panel.
 6. Set the window to 360 px. The Orbs line wraps inside the panel, the four filter controls stay in a 2x2 grid, and the page has no horizontal scroll.
 
 `tools/orb-tally.test.js` checks the text and the tooltip. `tools/doctor.test.js` checks the row. `tools/panel-shot.js` saves `docs/screenshots/panel-360x800.png` and fails on horizontal scroll or an overlap between the chart, the list and the footer.
+
+
+## Sort by value (4.3.85)
+
+1. Open the panel on the Quests page. The filter row has **By progress**.
+2. Press it once. It reads **By value**, and each card ends with its rate, for
+   example `· 2.5 Orbs/min`. A quest that is claimed or complete has no rate.
+3. Reload the page and paste again. The control is still **By value** and the
+   list keeps that order.
+4. Press it again. It reads **By progress**, the rates leave the cards and the
+   nearest work returns to the top.
+5. Open **Check my setup**. The **Best value** row shows the same rate and the
+   quest name, or `none` when no selected quest still needs work.
+6. Set the window to 360 px. The filter row wraps without horizontal scroll and
+   the four counts stay in a 2x2 grid.
+
+`tools/sort-value.test.js` checks the order, the rate text, the saved choice
+and the doctor row against the real `mount()` and `render()`.
