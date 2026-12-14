@@ -1249,8 +1249,32 @@
     // noise in a 300 px card and the product asks for none inside cards.
     '#dqc-panel .dqc-track{display:none}',
     '#dqc-panel button,#dqc-panel .dqc-chart-head,#dqc-panel .dqc-meta,#dqc-panel .dqc-week,#dqc-panel #dqc-foot,#dqc-panel .dqc-pill,#dqc-panel #dqc-queue{text-transform:lowercase}',
+    '#dqc-panel.dqc-hide-done .dqc-card.done{display:none}',
+    '#dqc-hide-done{margin-left:auto;border:1px solid #343a46;border-radius:6px;padding:4px 7px;font:600 10px/1 system-ui,sans-serif;background:#22262e;color:#98a1b0;cursor:pointer}',
+    '#dqc-hide-done[aria-pressed="true"]{color:#d9dde6;border-color:#5b74ff}',
   ].join('');
   document.head.appendChild(style);
+  // A long list is mostly done after a few minutes. One small toggle hides
+  // those cards; the count and the queue keep the full picture.
+  const header = panel.querySelector('header');
+  const title = panel.querySelector('#dqc-title');
+  const actions = panel.querySelector('#dqc-actions');
+  if (header && title && actions) {
+    const toggle = document.createElement('button');
+    toggle.id = 'dqc-hide-done';
+    toggle.type = 'button';
+    toggle.textContent = 'hide done';
+    toggle.setAttribute('aria-pressed', 'false');
+    toggle.setAttribute('aria-label', 'hide completed quests');
+    toggle.addEventListener('click', () => {
+      const hidden = panel.classList.toggle('dqc-hide-done');
+      toggle.setAttribute('aria-pressed', String(hidden));
+      toggle.textContent = hidden ? 'show done' : 'hide done';
+      toggle.setAttribute('aria-label', hidden ? 'show completed quests' : 'hide completed quests');
+    });
+    if (typeof header.insertBefore === 'function') header.insertBefore(toggle, actions);
+    else header.appendChild(toggle);
+  }
   const clamp = () => {
     const width = Number(window.innerWidth) || 0;
     const height = Number(window.innerHeight) || 0;

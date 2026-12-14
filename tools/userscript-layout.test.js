@@ -62,6 +62,36 @@ const shell = fs.readFileSync(path.join(__dirname, 'userscript-shell.js'), 'utf8
     if (box.queueTransform !== 'lowercase' || box.pillTransform !== 'lowercase') {
       failures.push(`${width}x${height}: queue or pill labels are not lowercase`);
     }
+    // The browser panel's one extra control: hide the finished cards, then
+    // put them back. It must not change the panel's position.
+    const before = await page.evaluate(() => {
+      const panel = document.querySelector('#dqc-panel');
+      return { left: panel.getBoundingClientRect().left, done: panel.querySelectorAll('.dqc-card.done').length };
+    });
+    if (before.done < 1) failures.push(`${width}x${height}: the fixture has no done card to hide`);
+    await page.click('#dqc-hide-done');
+    const hidden = await page.evaluate(() => {
+      const panel = document.querySelector('#dqc-panel');
+      const done = panel.querySelector('.dqc-card.done');
+      const button = document.querySelector('#dqc-hide-done');
+      return {
+        left: panel.getBoundingClientRect().left,
+        display: done ? getComputedStyle(done).display : 'missing',
+        pressed: button.getAttribute('aria-pressed'),
+        label: button.textContent,
+      };
+    });
+    if (hidden.display !== 'none') failures.push(`${width}x${height}: done cards are still visible`);
+    if (hidden.pressed !== 'true' || hidden.label !== 'show done') failures.push(`${width}x${height}: the toggle did not switch`);
+    if (Math.abs(hidden.left - before.left) > 1) failures.push(`${width}x${height}: hiding done moved the panel`);
+    await page.click('#dqc-hide-done');
+    const shown = await page.evaluate(() => {
+      const panel = document.querySelector('#dqc-panel');
+      const done = panel.querySelector('.dqc-card.done');
+      return { display: done ? getComputedStyle(done).display : 'missing',
+        label: document.querySelector('#dqc-hide-done').textContent };
+    });
+    if (shown.display === 'none' || shown.label !== 'hide done') failures.push(`${width}x${height}: the toggle did not restore the cards`);
     await page.close();
   }
   await browser.close();
