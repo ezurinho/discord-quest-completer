@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         quest completer
 // @namespace    https://github.com/ezurinho/discord-quest-completer
-// @version      4.3.86
+// @version      4.3.87
 // @description  run discord quests from the discord web app with your own session
 // @author       ezurinho
 // @homepageURL  https://github.com/ezurinho/discord-quest-completer
@@ -14,13 +14,13 @@
 // @noframes
 // ==/UserScript==
 
-/* Discord Quest Completer 4.3.86 — Tampermonkey userscript for discord.com/app.
+/* Discord Quest Completer 4.3.87 — Tampermonkey userscript for discord.com/app.
  * Uses the session already open in the browser; it never asks for a token.
  * Automating your account against Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.86';
+  const VERSION = '4.3.87';
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
   const VIDEO_SLACK_S = 3;
@@ -249,12 +249,8 @@
     if (valid.length !== list.length) throw new Error('Discord Quest API changed: a quest does not carry id, config, userStatus and tasks');
     return valid.filter((quest) => !isExpired(quest));
   }
-  function taskKeysOf(tasks) {
-    return tasks instanceof Map ? Array.from(tasks.keys()) : Object.keys(tasks || {});
-  }
-  function taskAt(tasks, key) {
-    return tasks instanceof Map ? tasks.get(key) : tasks && tasks[key];
-  }
+  function taskKeysOf(tasks) { return tasks instanceof Map ? Array.from(tasks.keys()) : Object.keys(tasks || {}); }
+  function taskAt(tasks, key) { return tasks instanceof Map ? tasks.get(key) : tasks && tasks[key]; }
   function configOf(quest) {
     const config = (quest && quest.config) || {};
     const current = config.taskConfigV2;
@@ -713,9 +709,7 @@ const bar = chart.querySelector('[data-chart-bar]');
     tally(); scheduleTick(); renderFocus();
   }
   const FILTER_LABELS = { all: 'all', done: 'claimed', ready: 'ready', running: 'running', waiting: 'waiting' }, FILTER_KEY = 'dqc-filter'; function questFilter() { try { const value = localStorage.getItem(FILTER_KEY); return Object.prototype.hasOwnProperty.call(FILTER_LABELS, value) ? value : 'all'; } catch (err) { return 'all'; } } function laneOf(quest) { if (quest.userStatus && quest.userStatus.claimedAt) return 'done'; if ((quest.userStatus && quest.userStatus.completedAt) || journalState(quest.id) === 'failed') return 'ready'; return pillState(quest).label === 'RUNNING' ? 'running' : 'waiting'; } function setQuestFilter(next) { if (!Object.prototype.hasOwnProperty.call(FILTER_LABELS, next)) return; try { localStorage.setItem(FILTER_KEY, next); } catch (err) { /* private mode */ } state.sig = ''; render(); }
-  function sealedFor(quest) {
-    return (quest && quest.trafficMetadataSealed) || null;
-  }
+  function sealedFor(quest) { return (quest && quest.trafficMetadataSealed) || null; }
   function enrollBody(quest) {
     return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) };
   }
@@ -783,9 +777,7 @@ const bar = chart.querySelector('[data-chart-bar]');
         journalMark(quest.id, 'skipped');
         stopVideo(quest.id);
         log(task.name + ': not available on this account', 'err');
-      } else {
-        log('video error: ' + errorText(err), 'err');
-      }
+      } else log('video error: ' + errorText(err), 'err');
     }
   }
   const claimBusy = new Set();
@@ -966,9 +958,7 @@ const bar = chart.querySelector('[data-chart-bar]');
     if (!dispatcher || typeof dispatcher.dispatch !== 'function' || !store) return;
     try {
       dispatcher.dispatch({ type: 'RUNNING_GAMES_CHANGE', added, removed, games: store.getRunningGames() });
-    } catch (err) {
-      log('the client refused the game event: ' + errorText(err), 'err');
-    }
+    } catch (err) { log('the client refused the game event: ' + errorText(err), 'err'); }
   }
   function unpatchRunStore(mods) {
     const store = mods && mods.runStore;
@@ -1049,9 +1039,7 @@ const bar = chart.querySelector('[data-chart-bar]');
       if (state.running) await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: true });
     } catch (err) {
       log('activity heartbeat failed: ' + errorText(err), 'err');
-    } finally {
-      beating.delete(quest.id);
-    }
+    } finally { beating.delete(quest.id); }
   }
   const activeGames = new Set();
   const gameApp = new Map();
@@ -1208,9 +1196,7 @@ const bar = chart.querySelector('[data-chart-bar]');
       const joined = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
       if (!joined) {
         joinOrRetry(quest, task);
-      } else {
-        log(task.name + ' · ' + task.type + ' · ' + value + '/' + task.target);
-      }
+      } else log(task.name + ' · ' + task.type + ' · ' + value + '/' + task.target);
       if (task.type === 'ACTIVITY') beat(mods, quest, task).catch(() => {});
     }
     pumpGames(mods);

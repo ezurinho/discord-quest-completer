@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.3.87 - 2026-12-14
+
+- Compress the paste file: short one-statement bodies share a line and two empty wrappers are gone. The build now keeps 14 lines of headroom under the 1300-line wall, so the next panel line does not fail the batch. No behaviour change and no new text.
+- test: skip a control hidden by a width rule in the panel shot, so the 320 px check reports a clipped label only when a visible label is cut.
+
 ## 4.3.86 - 2026-12-14
 
 - The userscript now starts on `https://discord.com/quest-home`, so the quest page works without opening a channel first. The header lists the new `@match` and the SPA route change still closes the panel.

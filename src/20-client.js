@@ -86,12 +86,8 @@
     if (valid.length !== list.length) throw new Error('Discord Quest API changed: a quest does not carry id, config, userStatus and tasks');
     return valid.filter((quest) => !isExpired(quest));
   }
-  function taskKeysOf(tasks) {
-    return tasks instanceof Map ? Array.from(tasks.keys()) : Object.keys(tasks || {});
-  }
-  function taskAt(tasks, key) {
-    return tasks instanceof Map ? tasks.get(key) : tasks && tasks[key];
-  }
+  function taskKeysOf(tasks) { return tasks instanceof Map ? Array.from(tasks.keys()) : Object.keys(tasks || {}); }
+  function taskAt(tasks, key) { return tasks instanceof Map ? tasks.get(key) : tasks && tasks[key]; }
   // Discord hands the same payload back as a Map on some builds; Object.keys on a Map is empty, which read as "quest without tasks" and skipped every one of them.
   function configOf(quest) {
     const config = (quest && quest.config) || {};

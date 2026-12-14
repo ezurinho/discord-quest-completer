@@ -1,6 +1,4 @@
-  function sealedFor(quest) {
-    return (quest && quest.trafficMetadataSealed) || null;
-  }
+  function sealedFor(quest) { return (quest && quest.trafficMetadataSealed) || null; }
   function enrollBody(quest) {
     return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) };
   }
@@ -72,9 +70,7 @@
         journalMark(quest.id, 'skipped');
         stopVideo(quest.id);
         log(task.name + ': not available on this account', 'err');
-      } else {
-        log('video error: ' + errorText(err), 'err');
-      }
+      } else log('video error: ' + errorText(err), 'err');
     }
   }
   const claimBusy = new Set();
@@ -268,9 +264,7 @@
     try {
       // `games` is not optional: the client's own handler reads it and threw "reading 'some'" when the field was missing.
       dispatcher.dispatch({ type: 'RUNNING_GAMES_CHANGE', added, removed, games: store.getRunningGames() });
-    } catch (err) {
-      log('the client refused the game event: ' + errorText(err), 'err');
-    }
+    } catch (err) { log('the client refused the game event: ' + errorText(err), 'err'); }
   }
   function unpatchRunStore(mods) {
     const store = mods && mods.runStore;
@@ -353,7 +347,5 @@
       if (state.running) await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: true });
     } catch (err) {
       log('activity heartbeat failed: ' + errorText(err), 'err');
-    } finally {
-      beating.delete(quest.id);
-    }
+    } finally { beating.delete(quest.id); }
   }

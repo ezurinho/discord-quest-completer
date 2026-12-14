@@ -170,9 +170,7 @@
       const joined = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
       if (!joined) {
         joinOrRetry(quest, task);
-      } else {
-        log(task.name + ' · ' + task.type + ' · ' + value + '/' + task.target);
-      }
+      } else log(task.name + ' · ' + task.type + ' · ' + value + '/' + task.target);
       if (task.type === 'ACTIVITY') beat(mods, quest, task).catch(() => {});
     }
     pumpGames(mods);

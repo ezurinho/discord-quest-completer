@@ -61,6 +61,8 @@ const OUT = path.resolve(__dirname, '..', 'artifacts');
         '.dqc-meta', '.dqc-pick', '[data-count]', '[data-lanes]', '#dqc-foot span',
       ].join(','));
       for (const node of labels) {
+        // A control hidden by a width rule has no box; it cannot be clipped.
+        if (node.getClientRects().length === 0) continue;
         if (node.clientWidth <= 0 || visibleWidth(node) <= 0) {
           bad.push(`label has no width: ${node.textContent.slice(0, 40) || node.id}`);
         }
