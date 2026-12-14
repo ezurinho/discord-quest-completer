@@ -92,6 +92,23 @@ const OUT = path.resolve(__dirname, '..', 'artifacts');
   await page360.screenshot({ path: path.resolve(__dirname, '..', 'docs', 'screenshots', 'panel-360x800.png'), fullPage: true });
   await page360.close();
 
+  // The README shots are real windows at the named size: the viewport is the
+  // image, so nothing is cut from a wider render.
+  for (const [width, height, name] of [
+    [360, 720, 'discord-quest-completer-360x720.png'],
+    [390, 844, 'discord-quest-completer-390x844.png'],
+    [640, 720, 'discord-quest-completer-640x720.png'],
+    [1440, 900, 'discord-quest-completer-1440x900.png'],
+  ]) {
+    const page = await browser.newPage({ viewport: { width, height } });
+    await page.setContent(html);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(wide <= 1, `${name}: the page scrolls sideways by ${wide} px`);
+    await page.screenshot({ path: path.resolve(__dirname, '..', 'docs', 'screenshots', name) });
+    await page.close();
+    console.log(`panel shot: ${name} ${width}x${height} saved`);
+  }
+
   await browser.close();
   assert.deepEqual(failures, []);
   console.log('panel shot: 320, 360, 380, 480 and 640 px pass');
