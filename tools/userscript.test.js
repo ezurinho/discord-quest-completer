@@ -62,7 +62,9 @@ test('the packaged file mounts the panel and lists the quests', () => {
   assert.match(shell.textContent, /width:300px/);
   assert.match(shell.textContent, /top:56px;right:12px/);
   assert.match(shell.textContent, /max-width:calc\(100vw - 24px\)/);
-  assert.match(shell.textContent, /max-height:calc\(100vh - 68px\)/);
+  // The panel stops 220 px above the bottom: the message box stays clear
+  // even in a short window, and the body scrolls instead.
+  assert.match(shell.textContent, /max-height:min\(560px, calc\(100vh - 220px\)\)/);
   assert.match(shell.textContent, /text-transform:lowercase/);
 });
 

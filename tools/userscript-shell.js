@@ -9,7 +9,7 @@
   const style = document.createElement('style');
   style.id = 'dqc-userscript-style';
   style.textContent = [
-    '#dqc-panel{top:56px;right:12px;width:300px;max-width:calc(100vw - 24px);max-height:calc(100vh - 68px)}',
+    '#dqc-panel{top:56px;right:12px;width:300px;max-width:calc(100vw - 24px);max-height:min(560px, calc(100vh - 220px))}',
     '#dqc-panel header{padding:10px 12px}',
     '#dqc-panel #dqc-body{padding:8px 8px 2px}',
     '#dqc-panel .dqc-card{padding:8px}',

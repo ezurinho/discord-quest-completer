@@ -30,7 +30,7 @@ Chromium blocks pasting into the console the first time. Type `allow pasting` an
 
 1. Install Tampermonkey in your browser.
 2. Add the file: drag `discord-quest-completer.user.js` into the browser and choose **install**, or open the Tampermonkey dashboard, create a script and replace the template with the whole file. If the browser shows the file as text, paste it into a new dashboard script and save.
-3. Open `https://discord.com/app` and wait for the page to load. The panel is in the top-right corner.
+3. Open `https://discord.com/app` and wait for the page to load. The panel is in the top-right corner, clear of the guild list and the message box.
 4. Tick the quests you want and press **start**. **hide** leaves a small `qc` chip; the header drags the panel; a resize keeps it inside the window.
 
 The script matches `https://discord.com/app`, `https://discord.com/app/*` and `https://discord.com/channels/*` only. It runs in page context (`@grant none`) so it can read the client's quest store and use the same request path as the client. Update it by installing the new file over the old one; Tampermonkey keeps one copy.
