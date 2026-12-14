@@ -32,6 +32,7 @@ The launcher is optional and unsigned, so SmartScreen may warn. `--no-open` writ
 - **Next up** card with the nearest deadline and one **Focus** jump.
 - **Check my setup** with a **Best value** row.
 - Quest mix, Orbs by state, an Orb goal and a **Deadline runway**.
+- Header countdown to the next deadline (`next deadline 2h 14m`); it turns amber under one hour and refreshes on its own.
 - Daily count, seven-day summary, streak and a four-week chart.
 - Flat skin at 360 px: one accent colour, solid lines, no gradient and no shadow.
 
