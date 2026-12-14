@@ -16,6 +16,7 @@ const QUESTS = [
     config: {
       messages: { questName: 'Watch 15 minutes of a partnered streamer broadcast' },
       rewards: [{ orbQuantity: 15 }],
+      expiresAt: new Date(Date.now() + 6 * 3600000).toISOString(),
       application: { id: '100', name: 'Watch' },
       taskConfigV2: { tasks: { WATCH_VIDEO: { target: 900, applications: [{ id: '100' }] } } },
     },
@@ -29,6 +30,7 @@ const QUESTS = [
     config: {
       messages: { questName: 'Play a game on your desktop for 30 minutes' },
       rewards: [{ orbQuantity: 30 }],
+      expiresAt: new Date(Date.now() + 48 * 3600000).toISOString(),
       application: { id: '200', name: 'Play' },
       taskConfigV2: { tasks: { PLAY_ON_DESKTOP: { target: 1800, applications: [{ id: '200' }] } } },
     },
@@ -57,6 +59,7 @@ const QUESTS = [
     config: {
       messages: { questName: 'Watch a video for 5 minutes' },
       rewards: [{ orbQuantity: 10 }],
+      expiresAt: new Date(Date.now() + 12 * 3600000).toISOString(),
       taskConfigV2: { tasks: { WATCH_VIDEO: { target: 300, applications: [{ id: '500' }] } } },
     },
     userStatus: { enrolledAt: new Date().toISOString(), progress: { WATCH_VIDEO: { value: 300 } } },
@@ -70,8 +73,8 @@ function source() {
 }
 
 // Run the paste file once in one context. A second call is the second paste.
-function boot(context, text = source(), name = 'discord-quest-completer.js') {
-  vm.runInContext(text, context, { filename: name });
+function boot(context, text, name) {
+  vm.runInContext(text || source(), context, { filename: name || 'discord-quest-completer.js' });
   return context.__dqcTest;
 }
 
@@ -114,6 +117,9 @@ function loadPanel(quests = QUESTS, options = {}) {
     console: { log() {}, error() {}, warn() {} },
     innerWidth: options.width || 1280,
     innerHeight: options.height || 800,
+    // A test can answer the release check with one tag and its notes; the
+    // default refuses the request, as an offline client does.
+    fetch: async () => (options.release ? { ok: true, json: async () => ({ tag_name: 'v' + options.release, body: options.notes || '' }) } : { ok: false }),
     addEventListener(type, handler) {
       if (!listeners.has(type)) listeners.set(type, []);
       listeners.get(type).push(handler);
@@ -140,9 +146,7 @@ function loadPanel(quests = QUESTS, options = {}) {
   context.__dqcListeners = (type) => (listeners.get(type) || []).length;
   context.__liveTimers = () => liveTimers.size;
   vm.createContext(context);
-  // The userscript test reuses this harness with the packaged file, so the
-  // metadata and the shell run too, not only the src fragments.
-  const api = boot(context, options.sourceText || source(), options.filename || 'discord-quest-completer.js');
+  const api = boot(context, options.sourceText, options.filename);
   if (!api) throw new Error('panel test hook missing');
   api.state.running = true;
   api.state.selected.add('watch');
@@ -163,7 +167,7 @@ function buildHtml() {
 <style>${css(document)}
 html,body{margin:0;min-height:100%;background:#101116}
 body{font-family:Inter,system-ui,sans-serif}
-#dqc-panel{position:static;margin:20px;width:344px;max-width:calc(100vw - 40px)}
+#dqc-panel{position:static;margin:12px;width:min(360px,calc(100vw - 24px));max-width:none}
 </style></head><body>${document.body.innerHTML}</body></html>`;
 }
 

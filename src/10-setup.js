@@ -1,5 +1,5 @@
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.75';
+  const VERSION = '4.3.84';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -13,31 +13,25 @@
   if (typeof window.__dqcStop === 'function') {
     try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ }
   }
-  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), retryUntil: new Map(), retryLog: [], chosen: false, park: null };
-  // A new run gets a fresh retry budget: the old counters and history belong to the run that stopped.
+  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), retryUntil: new Map(), retryLog: [], chosen: false, park: null, loadError: false, focusSig: '', focusTimer: null };
+  // A new run gets a fresh retry budget; a saved position from a wider screen is clamped to this viewport.
   function resetRetryState() { state.retries.clear(); state.retryUntil.clear(); state.retryLog = []; }
+  function clampPanelPos(left, top, width, height, panelWidth, panelHeight) { const x = Number(left) || 0, y = Number(top) || 0; if (!(Number(width) > 0) || !(Number(height) > 0)) return { left: x, top: y }; return { left: Math.min(Math.max(0, x), Math.max(0, width - (Number(panelWidth) || 0))), top: Math.min(Math.max(0, y), Math.max(0, height - (Number(panelHeight) || 0))) }; }
   // Saved ids are scoped to the account and capped; a new account inherits none.
   const SAVED_LIMIT = 200;
-  function loadIds(key) { if (!key) return new Set();
-    try {
-      const raw = JSON.parse(localStorage.getItem(key) || '[]');
-      return new Set(Array.isArray(raw) ? raw.slice(-SAVED_LIMIT).map(String) : []);
-    } catch (err) { return new Set(); }
-  }
-  function saveIds(key, ids) { if (!key) return;
-    try { localStorage.setItem(key, JSON.stringify(Array.from(ids).slice(-SAVED_LIMIT))); } catch (err) { /* private mode */ }
-  }
+  function loadIds(key) { if (!key) return new Set(); try { const raw = JSON.parse(localStorage.getItem(key) || '[]'); return new Set(Array.isArray(raw) ? raw.slice(-SAVED_LIMIT).map(String) : []); } catch (err) { return new Set(); } }
+  function saveIds(key, ids) { if (!key) return; try { localStorage.setItem(key, JSON.stringify(Array.from(ids).slice(-SAVED_LIMIT))); } catch (err) { /* private mode */ } }
   // One journal per account owns done/failed/skipped and keeps the 200 newest.
   const JOURNAL_KEY = 'dqc-journal';
   const JOURNAL_STATES = ['done', 'skipped', 'failed'];
   const JOURNAL_TTL_MS = 12 * 60 * 60 * 1000;
   const journalRecent = (list) => list.sort((a, b) => b[1].at - a[1].at).slice(0, SAVED_LIMIT);
-  function journalLoad() { state.journal = new Map(); const key = accountKey(JOURNAL_KEY); if (!key) return;
+  function journalLoad() {
+    state.journal = new Map();
+    const key = accountKey(JOURNAL_KEY); if (!key) return;
     let raw = {};
     try { raw = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (err) { raw = {}; }
-    // A huge `at` passes > 0 but is not a date: it makes toISOString() throw when the journal is copied.
-    const isTime = (at) => Number(at) > 0 && Number.isFinite(new Date(Number(at)).getTime());
-    const saved = journalRecent(Object.keys(raw).map((id) => [id, raw[id]]).filter(([, entry]) => entry && JOURNAL_STATES.indexOf(entry.state) >= 0 && isTime(entry.at)));
+    const saved = journalRecent(Object.keys(raw).map((id) => [id, raw[id]]).filter(([, entry]) => entry && JOURNAL_STATES.indexOf(entry.state) >= 0 && Number(entry.at) > 0 && Number(entry.at) <= 8.64e15));
     saved.forEach(([id, entry]) => state.journal.set(id, { state: entry.state, at: Number(entry.at) }));
     // The old done/failed lists are imported once and retired.
     let imported = false;
@@ -52,19 +46,20 @@
     }
     if (imported) journalSave();
   }
-  function journalSave() { const key = accountKey(JOURNAL_KEY); if (!key) return;
+  function journalSave() {
+    const key = accountKey(JOURNAL_KEY);
+    if (!key) return;
     const out = {}; journalRecent(Array.from(state.journal.entries())).forEach(([id, entry]) => { out[id] = { state: entry.state, at: entry.at }; });
     try { localStorage.setItem(key, JSON.stringify(out)); } catch (err) { /* private mode */ }
   }
-  function journalMark(id, stateName) { if (!id || JOURNAL_STATES.indexOf(stateName) < 0) return;
+  function journalMark(id, stateName) {
+    if (!id || JOURNAL_STATES.indexOf(stateName) < 0) return;
     state.journal.set(id, { state: stateName, at: Date.now() });
     if (stateName === 'failed') state.retries.set(id, (state.retries.get(id) || 0) + 1);
     else if (stateName === 'done') state.retries.delete(id);
     journalSave();
   }
-  // A saved time in the future is not a fresh skip: a clock change or a
-  // corrupt entry would keep a quest blocked until the clock caught up.
-  function journalFresh(entry) { const age = entry ? Date.now() - Number(entry.at) : NaN; return Number.isFinite(age) && age >= 0 && age < JOURNAL_TTL_MS; }
+  function journalFresh(entry) { return Boolean(entry) && entry.at <= Date.now() && Date.now() - entry.at < JOURNAL_TTL_MS; }
   function journalNote() {
     const live = new Set(state.quests.map((quest) => quest.id));
     const counts = { done: 0, skipped: 0, failed: 0 };
@@ -85,7 +80,8 @@
   }
   // No stable account id means no key: sharing a bare key is worse than not persisting.
   function accountKey(base) { const account = resolveAccount(); return account ? `${base}:${account}` : null; }
-  function syncAccount() { const next = resolveAccount(); if (next === state.account) return;
+  function syncAccount() {
+    const next = resolveAccount(); if (next === state.account) return;
     state.selected.clear(); state.seen.clear(); state.chosen = false;
     if (state.account) state.optedOut.clear(); state.account = next;
     blocked.clear();
@@ -107,24 +103,18 @@
   }
   // 404 is permanent; a 429 pauses every video, and its cooldown and strikes are saved per account.
   const blocked = new Set();
-  let pauseUntil = 0, limits = 0, enrollClosed = false, storageWarned = false;
-  // One 429 may ask for an hour; strikes scale it to eight. More than that on
-  // disk is a corrupt value or a clock that moved back, not a wait.
-  const COOLDOWN_CAP_MS = 8 * 3600000;
+  let pauseUntil = 0, limits = 0, enrollClosed = false, storageOff = false; const COOLDOWN_CAP_MS = 8 * 3600000;
+  // A browser can block storage: every read throws. The panel still opens, but it has to say that pauses and cooldowns will not survive a reload.
+  function storageProbe() { try { localStorage.setItem('dqc-probe', '1'); localStorage.removeItem('dqc-probe'); storageOff = false; } catch (err) { storageOff = true; } return storageOff; }
   // The deadline, its strikes and the key have one owner: callers only ask here.
-  function coolDownLeft() { return Math.max(0, pauseUntil - Date.now()); } function coolDownStrike() { return limits; } function coolDownLabel(ms) { const left = Math.max(0, Number(ms) || 0); return left ? Math.max(1, Math.ceil(left / 60000)) + ' min left' : ''; }
+  function coolDownLeft() { return Math.max(0, pauseUntil - Date.now()); }
+  function coolDownStrike() { return limits; } function coolDownLabel(ms) { const left = Math.max(0, Number(ms) || 0); return left ? Math.max(1, Math.ceil(left / 60000)) + ' min left' : ''; }
   function coolDownClock(until, now = Date.now()) { const d = new Date(until), n = new Date(now), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); if (d.toDateString() === n.toDateString()) return hm; const t = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1); return hm + (t.toDateString() === d.toDateString() ? ' tomorrow' : ' on ' + d.toLocaleDateString([], { weekday: 'short' })); }
   function coolDownRead() {
-    const key = accountKey('dqc-pause');
-    // A browser with storage disabled throws on the read itself, not only on a bad value; that must not stop the panel from opening.
-    let raw = null; try { raw = key ? localStorage.getItem(key) : null; } catch (err) { if (!storageWarned) { storageWarned = true; log('storage is off: pauses and cooldowns reset on reload', 'err'); } }
+    let raw = null; try { const key = accountKey('dqc-pause'); raw = key ? localStorage.getItem(key) : null; } catch (err) { storageOff = true; }
     let saved = null; try { saved = raw ? JSON.parse(raw) : null; } catch (err) { saved = raw ? Number(raw) : null; }
     const until = Number(saved && saved.until !== undefined ? saved.until : saved) || 0;
-    // A corrupt strike count (1e9, say) made every later 429 wait eight times
-    // longer and printed the number in the footer: keep it inside the scale.
-    const left = until - Date.now(); pauseUntil = left > 0 && left <= COOLDOWN_CAP_MS ? until : 0; limits = pauseUntil ? Math.min(8, Math.max(0, Math.floor(Number(saved && saved.strikes) || 0))) : 0;
-    if (left > COOLDOWN_CAP_MS) log('saved cooldown was outside the supported range: cleared', 'warn');
-    if (!pauseUntil) coolDownClear(); // the same owner drops a stale key
+    const left = until - Date.now(); pauseUntil = left > 0 && left <= COOLDOWN_CAP_MS ? until : 0; limits = pauseUntil ? Math.min(8, Math.max(0, Math.floor(Number(saved && saved.strikes) || 0))) : 0; if (left > COOLDOWN_CAP_MS) log('saved cooldown was outside the supported range: cleared', 'warn'); if (!pauseUntil) coolDownClear(); // the same owner drops a stale key
   }
   function coolDownSave() { try { const key = accountKey('dqc-pause'); if (key) localStorage.setItem(key, JSON.stringify({ until: pauseUntil, strikes: limits })); } catch (err) { /* private */ } }
   function coolDownClear() { pauseUntil = 0; limits = 0; try { const key = accountKey('dqc-pause'); if (key) localStorage.removeItem(key); } catch (err) { /* private */ } }
@@ -135,17 +125,11 @@
   }
   // Discord sends seconds in both the body and the headers; clamp to one hour.
   function retryAfterMs(err) {
-    const body = (err && err.body) || {}, headers = (err && err.headers) || {};
-    const raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter);
+    const body = (err && err.body) || {}, headers = (err && err.headers) || {}, raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter);
     const headerRaw = headers['retry-after'] !== undefined ? headers['retry-after'] : headers['Retry-After'] !== undefined ? headers['Retry-After'] : headers['x-ratelimit-reset-after'];
-    // RFC 9110 allows Retry-After as an HTTP-date, and a proxy may keep the
-    // header in its capitalized form. Number() on a date was NaN, so a long
-    // wait became the five-second fallback.
-    const numeric = Number(headerRaw);
-    const dated = typeof headerRaw === 'string' && !/^\s*\d+(\.\d+)?\s*$/.test(headerRaw) ? Date.parse(headerRaw) : NaN;
-    const header = Number.isFinite(numeric) ? numeric : Number.isFinite(dated) ? Math.max(0, dated - Date.now()) / 1000 : 0;
-    const bodyMs = Number.isFinite(raw) && raw > 0 ? raw * 1000 : 0;
-    const headerMs = header > 0 ? header * 1000 : 0;
+    // RFC 9110 allows an HTTP-date, and a proxy may capitalize the header; Number() on a date was NaN.
+    const numeric = Number(headerRaw), dated = typeof headerRaw === 'string' && !/^\s*\d+(\.\d+)?\s*$/.test(headerRaw) ? Date.parse(headerRaw) : NaN;
+    const header = Number.isFinite(numeric) ? numeric : Number.isFinite(dated) ? Math.max(0, dated - Date.now()) / 1000 : 0, bodyMs = Number.isFinite(raw) && raw > 0 ? raw * 1000 : 0, headerMs = header > 0 ? header * 1000 : 0;
     return Math.min(Math.max(bodyMs, headerMs) || 5000, 3600000);
   }
   // A scaled or coarse timer can fire early; the cooldown ends on the clock.
@@ -186,12 +170,8 @@
       ownedTimers.set(id, () => { clearTimeout(id); resolve(false); });
     });
   }
-  function clearOwnedTimers() { const list = Array.from(ownedTimers.values()); ownedTimers.clear();
+  function clearOwnedTimers() {
+    const list = Array.from(ownedTimers.values());
+    ownedTimers.clear();
     for (const cancel of list) cancel();
-  }
-  // A saved panel position from a wider screen would put the panel outside the
-  // window, with no way back: clamp it to the current viewport. An unknown
-  // viewport leaves the position alone.
-  function clampPanelPos(left, top, width, height, panelWidth, panelHeight) { const x = Number(left) || 0, y = Number(top) || 0; if (!(Number(width) > 0) || !(Number(height) > 0)) return { left: x, top: y };
-    return { left: Math.min(Math.max(0, x), Math.max(0, width - (Number(panelWidth) || 0))), top: Math.min(Math.max(0, y), Math.max(0, height - (Number(panelHeight) || 0))) };
   }

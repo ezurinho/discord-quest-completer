@@ -18,7 +18,7 @@
     // The browser panel reports progress in text; the per-quest goal bar is
     // noise in a 300 px card and the product asks for none inside cards.
     '#dqc-panel .dqc-track{display:none}',
-    '#dqc-panel button,#dqc-panel .dqc-chart-head,#dqc-panel .dqc-meta,#dqc-panel .dqc-week,#dqc-panel #dqc-foot,#dqc-panel .dqc-pill,#dqc-panel #dqc-queue,#dqc-panel #dqc-update-note{text-transform:lowercase}',
+    '#dqc-panel button,#dqc-panel .dqc-chart-head,#dqc-panel .dqc-meta,#dqc-panel .dqc-week,#dqc-panel #dqc-foot,#dqc-panel .dqc-pill,#dqc-panel #dqc-queue,#dqc-panel #dqc-upd-note{text-transform:lowercase}',
     '@media (max-width:480px){#dqc-panel{width:260px;max-width:calc(100vw - 92px)}}',
     '#dqc-panel.dqc-hide-done .dqc-card.done{display:none}',
     '#dqc-hide-done{margin-left:auto;border:1px solid #343a46;border-radius:6px;padding:4px 7px;font:600 10px/1 system-ui,sans-serif;background:#22262e;color:#98a1b0;cursor:pointer}',

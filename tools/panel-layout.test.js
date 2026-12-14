@@ -22,14 +22,33 @@ assert.doesNotMatch(sheet, /#dqc-body\{[^}]*max-height:340px/);
 assert.match(sheet, /\.dqc-name\{[^}]*white-space:normal/);
 assert.doesNotMatch(sheet, /\.dqc-name\{[^}]*text-overflow/);
 assert.doesNotMatch(sheet, /gradient\(|drop-shadow|text-shadow/);
+assert.match(sheet, /prefers-reduced-motion:reduce/);
+assert.match(sheet, /#dqc-focus\{/);
+assert.match(sheet, /font-variant-numeric:tabular-nums/);
+assert.match(sheet, /#dqc-chart > \.dqc-chart-key\{display:grid/);
+assert.match(sheet, /width:min\(360px,calc\(100vw - 32px\)\)/);
+const panelSource = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', '30-panel.js'), 'utf8');
+assert.match(panelSource, /#dqc-doctor-open'\)\.addEventListener\('click', \(\) => openDoctor\(\)\)/);
+assert.match(panelSource, /#dqc-doctor'\)\.addEventListener\('keydown'/);
+assert.match(panelSource, /event\.key === 'Escape'/);
+assert.match(panelSource, /event\.key === 'Tab'/);
 
 // The real mount() built this panel, not the harness.
 assert.equal(document.querySelectorAll('#dqc-panel').length, 1);
 assert.equal(document.querySelector('#dqc-title').textContent, 'Quest Completer');
 assert.equal(document.querySelector('#dqc-ver').textContent, 'v' + version);
 assert.equal(document.querySelectorAll('#dqc-actions button').length, 5);
-assert.equal(document.querySelector('#dqc-update').textContent, 'update');
+assert.equal(document.querySelector('#dqc-upd').hidden, true, 'the update link waits for a newer release');
+assert.match(document.querySelector('#dqc-ver').getAttribute('href'), /releases\/latest$/);
 assert.equal(document.querySelector('#dqc-doctor-open').textContent, 'Check my setup');
+assert.equal(document.querySelector('[data-focus-name]').textContent, 'Watch 15 minutes of a partnered streamer broadcast');
+assert.equal(document.querySelector('[data-focus-meta]').textContent, '360 / 900 s · 40% · ~9 min left · 15 Orbs');
+assert.match(document.querySelector('.dqc-card[data-quest="watch"] .dqc-meta').textContent, /· ends in 6h$/, 'the card names its deadline');
+assert.equal(document.querySelector('[data-focus-go]').hidden, false);
+assert.match(document.querySelector('[data-focus-go]').getAttribute('aria-label'), /^Show Watch 15 minutes/);
+assert.match(document.querySelector('[data-focus]').getAttribute('aria-label'), /^Next up: Watch 15 minutes/);
+document.querySelector('[data-focus-go]').click();
+assert.ok(document.querySelector('.dqc-card[data-quest="watch"]').classList.contains('dqc-focus-hit'));
 assert.equal(document.querySelectorAll('.dqc-card').length, QUESTS.length);
 assert.equal(document.querySelectorAll('.dqc-card .dqc-pick').length, QUESTS.length);
 assert.deepEqual(
@@ -43,9 +62,46 @@ assert.match(document.querySelector('[data-week]').getAttribute('aria-label'), /
 assert.equal(document.querySelectorAll('[data-week-bars] i').length, 7);
 assert.equal(document.querySelectorAll('[data-month-bars] .dqc-month-col').length, 4);
 assert.equal(document.querySelectorAll('[data-mix-bar] [data-mixseg]').length, 3);
-assert.match(document.querySelector('[data-mix-bar]').getAttribute('aria-label'), /quests/);
+assert.equal(document.querySelector('[data-mixkey="video"]').textContent, 'Video 1/3');
+assert.equal(document.querySelector('[data-mixkey="game"]').textContent, 'Game 0/1');
+assert.equal(document.querySelector('[data-mixkey="other"]').textContent, 'Other 0/1');
+assert.equal(document.querySelector('[data-mix-total]').textContent, '5 quests');
+assert.equal(document.querySelector('[data-mix-bar]').getAttribute('aria-label'), 'Video 1 of 3, game 0 of 1, other 0 of 1 quests');
 assert.match(document.querySelector('[data-month-total]').textContent, /^1 in 4 weeks$/);
 assert.match(document.querySelector('[data-month-bars]').getAttribute('aria-label'), /Completed quests per week/);
+assert.equal(document.querySelectorAll('[data-expiry-rows] .dqc-due-row').length, 3);
+assert.equal(document.querySelector('[data-expiry-rows] .dqc-due-row b').textContent, '6h');
+assert.equal(document.querySelector('[data-expiry-rows] .dqc-due-row em').textContent, '9m');
+assert.equal(document.querySelector('[data-expiry-count]').textContent, '3 fit');
+assert.match(document.querySelector('[data-expiry]').getAttribute('aria-label'), /Deadline runway.*in 6 hours, fits/);
+assert.match(document.querySelector('[data-expiry-rows]').textContent, /Watch 15 minutes/);
+assert.equal(document.querySelector('#dqc-doctor').getAttribute('role'), 'dialog');
+assert.equal(document.querySelector('#dqc-doctor').getAttribute('aria-modal'), 'true');
+assert.equal(document.querySelector('#dqc-doctor').getAttribute('aria-labelledby'), 'dqc-doctor-title');
+assert.equal(document.querySelector('#dqc-doctor-title').textContent, 'Check my setup');
+const clearPanel = loadPanel([]);
+assert.equal(clearPanel.document.querySelector('[data-focus-name]').textContent, 'All clear');
+assert.equal(clearPanel.document.querySelector('[data-focus-go]').hidden, true);
+const errorPanel = loadPanel([]);
+errorPanel.api.state.loadError = true;
+errorPanel.api.render();
+assert.match(errorPanel.document.querySelector('#dqc-body').textContent, /Could not read quests/);
+api.openDoctor();
+assert.equal(document.querySelector('#dqc-doctor').getAttribute('aria-busy'), 'true');
+assert.match(document.querySelector('[data-doctor]').textContent, /checking/);
+const latePanel = loadPanel([{
+  id: 'late',
+  config: {
+    messages: { questName: 'Long watch' },
+    expiresAt: new Date(Date.now() + 2 * 3600000).toISOString(),
+    taskConfigV2: { tasks: { WATCH_VIDEO: { target: 10800, applications: [{ id: '9' }] } } },
+  },
+  userStatus: { progress: { WATCH_VIDEO: { value: 0 } } },
+}]);
+assert.equal(latePanel.document.querySelector('[data-expiry-count]').textContent, '1 late');
+assert.equal(latePanel.document.querySelector('.dqc-due-row').dataset.plan, 'late');
+assert.equal(latePanel.document.querySelector('.dqc-due-num em').textContent, '3h');
+assert.match(latePanel.document.querySelector('[data-expiry]').getAttribute('aria-label'), /in 2 hours, late/);
 const withHistory = loadPanel();
 withHistory.api.state.journal.set('older', { state: 'done', at: Date.now() - 8 * 864e5 });
 withHistory.api.render();
@@ -101,6 +157,7 @@ function oneQuest(status, target = 60) {
 const waiting = loadPanel(oneQuest({ completedAt: new Date().toISOString() }));
 assert.equal(waiting.document.querySelector('[data-count]').textContent,
   '0 / 1 claimed \u00b7 10 Orbs');
+assert.equal(waiting.document.querySelector('[data-expiry-rows]').textContent, 'No dated quest.');
 const claimed = loadPanel(oneQuest({
   completedAt: new Date().toISOString(),
   claimedAt: new Date().toISOString(),
@@ -172,9 +229,9 @@ if (!playwright) {
 }
 
 (async () => {
-  const browser = await playwright.chromium.launch();
+  const browser = await playwright.chromium.launch(process.env.DQC_CHROMIUM ? { executablePath: process.env.DQC_CHROMIUM } : {});
   const failures = [];
-  for (const width of [320, 380, 480, 640]) {
+  for (const width of [320, 360, 380, 480, 640]) {
     const page = await browser.newPage({ viewport: { width, height: 720 } });
     await page.goto('data:text/html,' + encodeURIComponent(html));
     const box = await page.evaluate(() => {
@@ -204,7 +261,7 @@ if (!playwright) {
   }
   await browser.close();
   assert.deepEqual(failures, []);
-  console.log('panel layout: 320, 380, 480 and 640 px pass');
+  console.log('panel layout: 320, 360, 380, 480 and 640 px pass');
 })().catch((err) => {
   console.error(err);
   process.exit(1);

@@ -1,6 +1,13 @@
-  function sealedFor(quest) { return (quest && quest.trafficMetadataSealed) || null; } function enrollBody(quest) { return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) }; }
+  function sealedFor(quest) {
+    return (quest && quest.trafficMetadataSealed) || null;
+  }
+  function enrollBody(quest) {
+    return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) };
+  }
   async function enroll(quest) {
-    if (quest.userStatus && quest.userStatus.enrolledAt) return true; if (enrollClosed) return false; if (!isSupported(taskOf(quest), quest)) return true;
+    if (quest.userStatus && quest.userStatus.enrolledAt) return true;
+    if (enrollClosed) return false;
+    if (!isSupported(taskOf(quest), quest)) return true;
     try {
       await enqueue('/quests/' + quest.id + '/enroll', enrollBody(quest));
       log('joined ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'ok');
@@ -8,7 +15,8 @@
     } catch (err) {
       // 404 here means the account cannot join it at all: expired, region-locked, or already claimed elsewhere. Retrying would only burn the queue.
       if (err && err.status === 404) {
-        blocked.add(quest.id); journalMark(quest.id, 'skipped');
+        blocked.add(quest.id);
+        journalMark(quest.id, 'skipped');
         log('cannot join: ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'err');
         return true;
       }
@@ -39,7 +47,8 @@
       return;
     }
     const step = (VIDEO_MIN_MS + Math.random() * (VIDEO_MAX_MS - VIDEO_MIN_MS)) / 1000;
-    const clock = videoClock.get(quest.id) || { base: current, at: Date.now() }; videoClock.set(quest.id, clock);
+    const clock = videoClock.get(quest.id) || { base: current, at: Date.now() };
+    videoClock.set(quest.id, clock);
     const ceiling = clock.base + (Date.now() - clock.at) / 1000 + VIDEO_SLACK_S;
     const next = Math.min(task.target, ceiling, Number((current + step).toFixed(6)));
     // A store that already sits at the ceiling means the player is ahead of us; posting a lower timestamp than the one stored is rejected, so the tick waits instead.
@@ -68,45 +77,50 @@
       }
     }
   }
+  const claimBusy = new Set();
   // One journal owns the outcome (done, failed, skipped): these two read it, so no second list can disagree with the saved state.
-  const claimBusy = new Set();   function journalState(id) { const entry = state.journal.get(id); return entry ? entry.state : ''; } function journalSettled(id) { const stateName = journalState(id); return stateName === 'done' || stateName === 'failed'; }
+  function journalState(id) { const entry = state.journal.get(id); return entry ? entry.state : ''; }
+  function journalSettled(id) { const stateName = journalState(id); return stateName === 'done' || stateName === 'failed'; }
   function hydrateSaved() {
-    const saved = accountKey('dqc-opted-out'); if (saved) state.optedOut = new Set([...state.optedOut, ...loadIds(saved)]);
-    journalLoad(); blocked.clear();
+    const saved = accountKey('dqc-opted-out');
+    if (saved) state.optedOut = new Set([...state.optedOut, ...loadIds(saved)]);
+    journalLoad();
+    blocked.clear();
     state.journal.forEach((entry, id) => {
       if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
     });
   }
-  function rememberClaimed(id) { journalMark(id, 'done'); } function rememberClaimFailed(id) { journalMark(id, 'failed'); }
+  function rememberClaimed(id) { journalMark(id, 'done'); }
+  function rememberClaimFailed(id) { journalMark(id, 'failed'); }
   // A setup check is a pure list: same input, same screen, no account needed.
+  function newerRelease(latest, current) { const a = String(latest).split('.').map(Number), b = String(current).split('.').map(Number); for (let i = 0; i < Math.max(a.length, b.length); i += 1) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); return false; }
   function doctorRows(info) {
     const i = info || {};
-    // A release answer ages: the screen says when it was read, and a failed read says so instead of pretending the check never ran.
-    const checked = i.checkedAt ? ' · checked ' + new Date(i.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-    const newer = i.latest && i.latest !== i.version ? 'yes · ' + i.latest + checked : i.latest ? 'no' + checked : i.checkFailed ? 'not checked · GitHub did not answer' : 'not checked';
-    return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.quests ? i.quests + ' quests loaded' : 'not loaded'], ['Paused by hand', i.paused ? i.paused + ' quest' + (i.paused === 1 ? '' : 's') : 'none'], ['Saved cooldown', i.cooldown || 'none'], ['Saved journal', i.journal || 'none'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
+    const newer = i.checking ? 'checking…' : !i.latest ? 'not checked' : newerRelease(i.latest, i.version) ? 'yes · ' + i.latest : 'no';
+    return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.loaded ? i.quests + ' quests loaded' : 'not loaded'], ['Panel storage', i.storage ? 'read and write' : 'blocked'], ['Ready Orbs', i.rewards ? i.rewards + ' ready to claim' + (i.topOrbs ? ' · top ' + i.topOrbs : '') : 'none'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
   }
   function doctorInfo() {
-    const last = state.lines.slice().reverse().find((line) => line.kind === 'err'), account = resolveAccount();
-    const missing = !account ? 'Open Discord while signed in.' : !state.quests.length ? 'Open the Quests page once.' : !state.mods ? 'Reload Discord and paste again.' : '';
-    return { version: VERSION, latest: state.latestRelease || '', checkedAt: state.doctorAt || 0, checkFailed: Boolean(state.doctorErr), account, quests: state.quests.length, paused: paused.size, cooldown: coolDownLeft() ? coolDownLabel(coolDownLeft()) : '', journal: journalNote().replace('saved journal: ', ''), missing, lastError: last ? last.text : '' };
+    const last = state.lines.slice().reverse().find((line) => line.kind === 'err'), account = resolveAccount(), loaded = Boolean(state.mods && state.mods.questStore);
+    const missing = !account ? 'Open Discord while signed in.' : !loaded ? 'Open the Quests page once.' : '';
+    let storage = true; try { localStorage.setItem('dqc-doctor-probe', '1'); storage = localStorage.getItem('dqc-doctor-probe') === '1'; localStorage.removeItem('dqc-doctor-probe'); } catch (err) { storage = false; }
+    return { version: VERSION, latest: state.latestRelease || '', checking: Boolean(state.doctorChecking), account, quests: state.quests.length, loaded, storage, rewards: state.quests.filter((q) => laneOf(q) === 'ready').reduce((sum, q) => sum + orbsOf(q), 0), topOrbs: state.quests.reduce((max, q) => Math.max(max, orbsOf(q)), 0), missing, lastError: last ? last.text : '' };
   }
   function renderDoctor(rows) {
-    const box = state.ui && state.ui.querySelector('[data-doctor]');
-    if (!box) return;
-    box.textContent = '';
-    for (const row of rows) { const line = document.createElement('div'); line.className = 'dqc-doctor-row'; line.innerHTML = '<span>' + esc(row.label) + '</span><b>' + esc(row.value) + '</b>'; box.appendChild(line); }
+    const box = state.ui && state.ui.querySelector('[data-doctor]'); if (!box) return;
+    box.textContent = ''; for (const row of rows) { const line = document.createElement('div'); line.className = 'dqc-doctor-row'; line.innerHTML = '<span>' + esc(row.label) + '</span><b>' + esc(row.value) + '</b>'; box.appendChild(line); }
     box.hidden = false;
   }
+  function closeDoctor(restore) { const panel = state.ui, doctor = panel && panel.querySelector('#dqc-doctor'); if (!doctor || doctor.hidden) return; doctor.hidden = true; const opener = panel.querySelector('#dqc-doctor-open'); if (restore && opener && opener.focus) opener.focus(); }
   function openDoctor() {
-    renderDoctor(doctorRows(doctorInfo()));
-    // A GitHub answer that never arrives used to leave the row at "not checked" for good. The deadline turns a hang into a result the screen can show, and the row keeps the time of the last read.
-    fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store', signal: AbortSignal.timeout(8000) }).then((r) => r.ok ? r.json() : null).then((release) => {
-      state.doctorAt = Date.now(); state.doctorErr = !release || !release.tag_name;
-      if (state.doctorErr) return;
-      state.latestRelease = String(release.tag_name).replace(/^v/, '');
-    }).catch(() => { state.doctorAt = Date.now(); state.doctorErr = true; }).finally(() => { if (state.ui) renderDoctor(doctorRows(doctorInfo())); });
+    const doctor = state.ui && state.ui.querySelector('#dqc-doctor'), close = doctor && doctor.querySelector('#dqc-doctor-close'); if (!doctor) return;
+    doctor.hidden = false; state.doctorChecking = true; doctor.setAttribute('aria-busy', 'true'); if (close && close.focus) close.focus(); renderDoctor(doctorRows(doctorInfo()));
+    fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store', ...(typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(8000) } : {}) }).then((r) => r.ok ? r.json() : null).then((release) => { state.doctorChecking = false; doctor.setAttribute('aria-busy', 'false'); if (!release || !release.tag_name) { renderDoctor(doctorRows(doctorInfo())); return; } state.latestRelease = String(release.tag_name).replace(/^v/, ''); if (state.ui && !state.ui.querySelector('[data-doctor]').hidden) renderDoctor(doctorRows(doctorInfo())); }).catch(() => { state.doctorChecking = false; doctor.setAttribute('aria-busy', 'false'); renderDoctor(doctorRows(doctorInfo())); /* offline: the screen keeps "not checked" */ });
   }
+  // The header version is a release link. One read per paste turns it into an
+  // update notice when the latest tag is newer; a failure leaves it plain.
+  function checkUpdate() { if (typeof fetch !== 'function') return; const link = state.ui && state.ui.querySelector('#dqc-upd'), note = state.ui && state.ui.querySelector('#dqc-upd-note');
+    fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store', ...(typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(8000) } : {}) }).then((r) => r.ok ? r.json() : null).then((release) => { const latest = release && String(release.tag_name || '').replace(/^v/, ''); if (!latest || !link) return; state.latestRelease = latest; if (!newerRelease(latest, VERSION)) return; link.textContent = 'update v' + latest; link.title = 'v' + latest + ' is available. Click to open the release.'; link.hidden = false; if (note) { const line = (String((release && release.body) || '').split('\n').filter((raw) => raw.trim() && !/^\s*#/.test(raw))[0] || '').replace(/[#*_`>\[\]]/g, ' ').replace(/^[-\s]+/, '').replace(/\s+/g, ' ').trim().slice(0, 110); note.textContent = 'v' + latest + ' · ' + (line || 'open the release page'); note.title = line; note.hidden = false; }
+    }).catch(() => {}); }
   // Print what the client holds for these quests.
   function diagnose() {
     const mods = state.mods || modules();
@@ -167,7 +181,11 @@
       render();
     }
   }
-  function stopVideo(id) { const timer = state.timers.get(id); if (timer) clearInterval(timer); state.timers.delete(id); }
+  function stopVideo(id) {
+    const timer = state.timers.get(id);
+    if (timer) clearInterval(timer);
+    state.timers.delete(id);
+  }
   // One cadence for the whole account, not one per quest: five parallel loops are five times the request rate against the same bucket, which is exactly what earns a 34-minute 429.
   const sent = new Map();
   // Per quest: the stored value and the moment this run started driving it. The ceiling for every timestamp is that base plus the wall clock.

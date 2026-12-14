@@ -1,32 +1,30 @@
   // ---- lanes -----------------------------------------------------------
   // Two lanes, the way the client itself splits these tasks. Video is a single cadence for the whole account and stays at one: five parallel loops are five times the request rate against the same bucket, which is what earns a 34-minute 429. Game is bounded by how many stand-ins are alive at once, because the client schedules a heartbeat per process.
-  const activeGames = new Set(); const gameApp = new Map(); const paused = new Set(); const pauseAllKept = new Set(); const GAME_LIMIT_KEY = 'dqc-game-limit';
+  const activeGames = new Set();
+  const gameApp = new Map();
+  const paused = new Set(), pauseAllKept = new Set();
+  const GAME_LIMIT_KEY = 'dqc-game-limit';
 
   // One rule for the stored limit: a value outside 1..3 is replaced by the
   // nearest one the lanes can run, and the repaired value goes back to storage
   // so the panel and the lanes cannot read different numbers.
   function clampLimit(value) { return Math.min(3, Math.max(1, Math.round(Number(value)) || 1)); }
-  function gameLimit() {
-    try {
-      const raw = localStorage.getItem(GAME_LIMIT_KEY);
-      if (raw === null) return 1;
-      const limit = clampLimit(raw);
-      if (raw !== String(limit)) localStorage.setItem(GAME_LIMIT_KEY, String(limit));
-      return limit;
-    } catch (err) { return 1; }
+  function gameLimit() { try { const raw = localStorage.getItem(GAME_LIMIT_KEY); if (raw === null) return 1; const limit = clampLimit(raw); if (raw !== String(limit)) localStorage.setItem(GAME_LIMIT_KEY, String(limit)); return limit; } catch (err) { return 1; } }
+  function setGameLimit(next) { try { localStorage.setItem(GAME_LIMIT_KEY, String(clampLimit(next))); } catch (err) { /* private mode */ } if (state.mods) pumpGames(state.mods); state.sig = ''; render(); }
+  function pausedLoad() {
+    paused.clear(); pauseAllKept.clear();
+    const key = accountKey('dqc-paused');
+    if (!key) return;
+    const legacy = loadIds('dqc-paused'); // the old global list, adopted once
+    try { if (localStorage.getItem(key) === null && legacy.size) { saveIds(key, legacy); saveIds('dqc-paused', new Set()); } } catch (err) { /* storage off: the session still runs */ }
+    loadIds(key).forEach((id) => paused.add(id));
+    loadIds(accountKey('dqc-pause-kept')).forEach((id) => pauseAllKept.add(id));
   }
-  function setGameLimit(next) {
-    try { localStorage.setItem(GAME_LIMIT_KEY, String(clampLimit(next))); } catch (err) { /* private mode */ } if (state.mods) pumpGames(state.mods); state.sig = ''; render();
-  }
-  function pausedLoad() { paused.clear(); pauseAllKept.clear(); const key = accountKey('dqc-paused'); if (!key) return;
-    // Both reads catch a blocked store: this used to throw before the panel was built.
-    // The old global list is adopted once.
-    let saved = loadIds(key); const legacy = loadIds('dqc-paused'); if (!saved.size && legacy.size) { saved = legacy; saveIds(key, saved); saveIds('dqc-paused', new Set()); }
-    saved.forEach((id) => paused.add(id)); loadIds(accountKey('dqc-pause-kept')).forEach((id) => pauseAllKept.add(id));
-  }
-  function pausedSave() { saveIds(accountKey('dqc-paused'), paused); } function pausedKeptSave() { saveIds(accountKey('dqc-pause-kept'), pauseAllKept); }
+  function pausedSave() { saveIds(accountKey('dqc-paused'), paused); saveIds(accountKey('dqc-pause-kept'), pauseAllKept); }
   // Pausing one quest is not stopping the run: the other lane keeps its cadence and the game lane backfills the freed slot with the next quest in the queue.
-  function togglePause(id) { const quest = state.quests.find((q) => q.id === id); if (!quest) return;
+  function togglePause(id) {
+    const quest = state.quests.find((q) => q.id === id);
+    if (!quest) return;
     if (!paused.has(id) && (!state.selected.has(id) || !isSupported(taskOf(quest), quest) || startsAt(quest) || (quest.userStatus && quest.userStatus.completedAt))) { log('not a quest this script drives', 'warn'); return; }
     const name = taskOf(quest) ? taskOf(quest).name : id;
     if (paused.has(id)) {
@@ -34,41 +32,52 @@
       if (state.mods) beatIfDriven(state.mods, quest);
       const task = taskOf(quest);
       if (state.running && task && !(quest.userStatus && quest.userStatus.enrolledAt)) joinOrRetry(quest, task);
-    } else { paused.add(id); pauseAllKept.add(id); log('paused ' + name + ' · the rest keeps running'); }
-    pausedSave(); pausedKeptSave();
+    } else {
+      paused.add(id); pauseAllKept.add(id);
+      log('paused ' + name + ' · the rest keeps running');
+    }
+    pausedSave();
     if (state.mods) pumpGames(state.mods);
     state.sig = '';
     render();
   }
-  // The whole run can stand down without losing its place: Stop tears the
-  // lanes down, this only parks every selected quest and resumes on a second
-  // press. A quest that was already paused by hand stays paused on resume.
+  // Pause all parks every selected quest without stopping the run; a second press resumes the ones it parked and keeps a hand pause.
   function pauseAllToggle() {
     const live = state.quests.filter((quest) => state.selected.has(quest.id) && !(quest.userStatus && quest.userStatus.completedAt) && isSupported(taskOf(quest), quest));
     if (!live.length) { log('no quest to pause or resume', 'warn'); return; }
     const parking = live.some((quest) => !paused.has(quest.id)); let resumed = 0;
     if (parking) { for (const quest of live) { if (!paused.has(quest.id)) paused.add(quest.id); else pauseAllKept.add(quest.id); } }
     else { for (const quest of live) { if (pauseAllKept.has(quest.id) || !paused.has(quest.id)) continue; paused.delete(quest.id); resumed += 1; if (state.mods) beatIfDriven(state.mods, quest); if (state.running) { const task = taskOf(quest); if (task && !(quest.userStatus && quest.userStatus.enrolledAt)) joinOrRetry(quest, task); } } pauseAllKept.clear(); }
-    pausedSave(); pausedKeptSave(); if (state.mods) pumpGames(state.mods); log((parking ? 'paused ' + live.length : 'resumed ' + resumed) + ' quest' + (live.length === 1 ? '' : 's') + ' · the run keeps its place'); state.sig = ''; render();
+    pausedSave(); if (state.mods) pumpGames(state.mods); log((parking ? 'paused ' + live.length : 'resumed ' + resumed) + ' quest' + (live.length === 1 ? '' : 's') + ' · the run keeps its place'); state.sig = ''; render();
   }
-  function releaseGame(mods, id) { const appId = gameApp.get(id); gameApp.delete(id); activeGames.delete(id); if (!appId || !mods) return;
+  function releaseGame(mods, id) {
+    const appId = gameApp.get(id);
+    gameApp.delete(id);
+    activeGames.delete(id);
+    if (!appId || !mods) return;
     // Two quests can name the same application; the process stays while another quest on this lane still wants it.
     if (Array.from(gameApp.values()).indexOf(appId) >= 0) return;
-    const game = standIns.get(appId); if (!game) return; standIns.delete(appId);
+    const game = standIns.get(appId);
+    if (!game) return;
+    standIns.delete(appId);
     dispatchGames(mods, [], [game]);
   }
-  function activateGame(mods, quest, task) { if (!task.appId) return; const game = fakeGame(task.appId);
+  function activateGame(mods, quest, task) {
+    if (!task.appId) return;
+    const game = fakeGame(task.appId);
     gameApp.set(quest.id, task.appId);
     activeGames.add(quest.id);
     if (game.__dqcLive) return;
-    game.__dqcLive = true; dispatchGames(mods, [game], []);
+    game.__dqcLive = true;
+    dispatchGames(mods, [game], []);
   }
   // Retire what no longer belongs on the lane, then fill the free slots up to the limit.
   function pumpGames(mods) {
     if (!mods) return;
     for (const id of Array.from(activeGames)) {
       const quest = state.quests.find((q) => q.id === id);
-      const task = quest && taskOf(quest); const alive = Boolean(quest) && !(quest.userStatus && quest.userStatus.completedAt)
+      const task = quest && taskOf(quest);
+      const alive = Boolean(quest) && !(quest.userStatus && quest.userStatus.completedAt)
         && !blocked.has(id) && !paused.has(id) && state.selected.has(id)
         && task && isSupported(task, quest);
       if (!alive) releaseGame(mods, id);
@@ -87,16 +96,12 @@
     }
   }
   async function run() {
-    try {
-      await runOnce();
-    } catch (err) {
-      log('crash: ' + errorText(err), 'err'); console.error('[dqc]', err); stop();
-    }
+    try { await runOnce(); } catch (err) { log('crash: ' + errorText(err), 'err'); console.error('[dqc]', err); stop(); }
   }
   async function runOnce() {
     if (state.running) return;
-    resetRetryState();
-    const panel = mount(); panel.querySelector('#dqc-start').disabled = true;
+    const panel = mount();
+    panel.querySelector('#dqc-start').disabled = true;
     panel.querySelector('#dqc-stop').disabled = false;
     coolDownRead(); const left = coolDownLeft(); if (left) log('cooldown from a previous paste: ' + coolDownLabel(left), 'err');
     // A saved window parks the whole start until it expires.
@@ -111,7 +116,8 @@
       return;
     }
     log('reading the client modules');
-    const mods = modules(); blocked.clear();
+    const mods = modules();
+    blocked.clear();
     // Fresh journal skips survive: a reload does not retry them.
     for (const [id, entry] of state.journal) {
       if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
@@ -128,8 +134,10 @@
       stop();
       return;
     }
-    state.running = true;
-    sent.clear(); stalls.clear(); videoClock.clear();
+    resetRetryState(); state.running = true;
+    sent.clear();
+    stalls.clear();
+    videoClock.clear();
     state.sig = '';
     traffic.post = mods.api.post.bind(mods.api);
     state.mods = mods;
@@ -159,8 +167,6 @@
       // No task or no support means no enrolment: it only returns 404 and blocks.
       if (!isSupported(task, quest)) continue;
       const value = questValue(quest, task.key);
-      // The card says the quest expires; this says the lane cannot get there in time, so Start is not a silent loss.
-      if (task.type === 'VIDEO' && expiresIn(quest) && (task.target - value) * 1000 * Math.max(1, videoLaneSize()) > expiresIn(quest)) log(task.name + ': cannot finish before it expires', 'err');
       const joined = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
       if (!joined) {
         joinOrRetry(quest, task);
@@ -215,33 +221,45 @@
         if (journalSettled(quest.id)) continue;
         claim(quest).catch(() => {});
       }
-      render(); if (!pending.length) stop();
+      render();
+      if (!pending.length) stop();
     }
-    state.pulseFn = pulse; state.pulse = ownedRepeat(pulse, 60000);
+    state.pulseFn = pulse;
+    state.pulse = ownedRepeat(pulse, 60000);
     log('running: leave the app open', 'ok');
   }
   function stop() {
-    state.running = false; state.key = null; if (state.park) cancelOwned(state.park); state.park = null;
+    state.running = false;
+    state.key = null;
+    if (state.park) cancelOwned(state.park); state.park = null;
     // An in-flight request must unwind even when its reply never arrives.
-    if (traffic.abort) { const abort = traffic.abort; traffic.abort = null; abort({ status: 0, message: 'stopped' }); } traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' }));
+    if (traffic.abort) { const abort = traffic.abort; traffic.abort = null; abort({ status: 0, message: 'stopped' }); }
+    traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' }));
     // Stand-ins are removed before restoring the store: nobody beats for a dead process.
     if (state.mods && standIns.size) dispatchGames(state.mods, [], Array.from(standIns.values()));
-    activeGames.clear(); gameApp.clear(); unpatchRunStore(state.mods);
+    activeGames.clear();
+    gameApp.clear();
+    unpatchRunStore(state.mods);
     if (state.video) cancelOwned(state.video); state.video = null;
     for (const id of Array.from(state.timers.keys())) stopVideo(id);
-    if (state.pulse) cancelOwned(state.pulse); state.pulse = null; state.pulseFn = null;
+    if (state.pulse) cancelOwned(state.pulse);
+    state.pulse = null;
+    state.pulseFn = null;
     // Waits inside the lanes (heartbeat, retry, queue gap) are timers too.
     clearOwnedTimers();
     const panel = state.ui;
     if (panel) {
-      panel.querySelector('#dqc-start').disabled = false; panel.querySelector('#dqc-stop').disabled = true;
+      panel.querySelector('#dqc-start').disabled = false;
+      panel.querySelector('#dqc-stop').disabled = true;
       render();
     }
     log('stopped');
   }
   window.addEventListener('unhandledrejection', (event) => {
-    log('unhandled: ' + errorText(event.reason), 'err'); console.error('[dqc]', event.reason);
-  }); window.__dqcStop = closePanel;
+    log('unhandled: ' + errorText(event.reason), 'err');
+    console.error('[dqc]', event.reason);
+  });
+  window.__dqcStop = closePanel;
   // The console is the interface here, so the lanes are readable and drivable from it too.
   window.__dqc = {
     stop,
@@ -259,9 +277,13 @@
     pulse: () => { if (state.pulseFn) state.pulseFn(); },
     selected: () => Array.from(state.selected)
   };
-  pausedLoad(); mount(); log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
+  pausedLoad();
+  mount();
+  if (storageProbe()) log('storage is off: pauses and cooldowns reset on reload', 'warn');
+  checkUpdate();
+  log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
   // The timer test drives the real heartbeat, not a copy of it.
-      if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, updateLine, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
+  if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, taskOf, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
   window.addEventListener('beforeunload', stop);
 })();

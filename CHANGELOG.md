@@ -1,3 +1,67 @@
+# Changelog
+
+## 4.3.84 - 2026-12-14
+
+- Add the **top reward** to the Orbs line. It names the highest single reward and the quest in the tooltip, so the best claim is visible without opening every card.
+- Repeat the same number in the **Ready Orbs** row of Check my setup.
+- Raise the Orbs line to 11 px. The line wraps inside the 360 px panel and keeps the 2x2 filter grid.
+
+## 4.3.83 - 2026-12-14
+
+- Show the Orbs that are ready to claim in the filter row. One click opens the Ready filter, and a zero state says `0 Orbs ready`.
+- Fill the active filter with the accent colour and raise the four counts to 22 px.
+- Add one **Show all** button to the empty filter view.
+- Add a **Ready Orbs** row to Check my setup. The row reads the same ready quests and never includes a token.
+- Test the strip, its click, the empty reset, the doctor row and the 320 to 640 px layouts.
+
+## 4.3.82 - 2026-12-14
+
+- Make the header version a link to the latest release, always.
+- Check the release API once per paste, without blocking the panel. A newer tag turns the version into an **update vX.Y.Z** link with the release title; a failed read or an equal tag leaves it plain.
+- Add a metadata test for the link and the per-paste check.
+
+- Turn the four status counts into filter controls: Claimed, Ready, Running and Waiting. A short `Showing …` line says what the list contains and an All control clears the filter.
+- Add an empty view for a filter with no quests and make Focus return to All when the next quest is outside the current filter. The filter is saved on this device.
+- Test the filter counts, the saved value, the empty view, the Focus reset and the 2x2 filter grid at 360 px.
+
+## 4.3.81 - 2026-12-14
+
+- Replace the rounded cards with a flat ledger: serif title, tabular numbers, four large status counts, one accent colour and a 360 px width limit.
+- Add **Next up**: one selected quest, nearest deadline first and then highest progress, with its progress, time left and Orbs. **Focus** scrolls to the row and marks it.
+- Show `checking…` in **Check my setup** while the release request runs. The quest list has a clear empty state and a read error state.
+- Test the focus card, the empty and error states, the setup checking row and the 360 px layout. The paste file is 1,297 lines.
+
+## 4.3.80 - 2026-12-13
+
+- Add an Orb goal under Orbs by state. One click cycles 500, 1000, 2000, 5000, 10000 and off. The bar counts claimed Orbs toward the goal and saves the goal on this device.
+- Check my setup now proves panel storage with a write, read and remove of a probe key. The new `Panel storage` row says `read and write` or `blocked`.
+- Cache the parsed task for each quest config. A render no longer parses the same task config again for every quest.
+- Test the goal cycle, the saved value, the fallback, the task cache and the storage row. The paste file is 1,292 lines, 8 under the 1,300-line wall.
+
+## 4.3.79 - 2026-12-13
+
+- Add an Orbs by state bar: claimed, ready, running and waiting rewards, with the share of the total.
+- Add a text key and a full `aria-label` for the new chart.
+- Test the reward tally with empty, mixed, unknown and invalid rows, and test the rendered bar.
+
+## 4.3.78 - 2026-12-13
+
+- Show the work left and a `fits`, `late` or `manual` state in the Deadline runway.
+- Add the cumulative serial plan, relative deadline labels and a chart text alternative.
+- Make Check my setup a modal dialog: focus enters, Tab stays inside, Escape closes and focus returns.
+- Write the dragged panel once per animation frame, not once per pointer event.
+- Test the fit and late rows, the modal focus path and reduced-motion CSS.
+
+## 4.3.77 - 2026-12-13
+
+- Add a flat Deadline runway for the next four expiring quests, with hours or days left and an urgent label under 24 hours.
+
+## 4.3.76 - 2026-12-13
+
+- The setup check compares release versions numerically. An older tag is not "newer".
+- A loaded quest store with zero quests says `0 quests loaded`, not `not loaded`.
+- The quest mix shows claimed/total by type, for example `Video 1/3`.
+
 ## 4.3.75 - 2026-12-13
 
 - A `Retry-After` sent as an HTTP-date, or with a capital letter, is honored instead of falling back to five seconds; the copied journal names when the cooldown ends, and the paste file has 60 lines of headroom again.
@@ -72,8 +136,6 @@
 ## 4.3.61 - 2026-12-11
 
 - Show the per-quest retry countdown in the queue and keep the paused state visible. A join that fails now retries after 15 seconds and gives up after two tries. A test checks the countdown and the pause toggle.
-
-# Changelog
 
 ## 4.3.58 - 2026-12-11
 

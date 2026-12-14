@@ -67,6 +67,9 @@
     const list = Array.isArray(rewards) ? rewards : (rewards && rewards.rewards) || [];
     return list.reduce((sum, reward) => sum + (Number(reward && (reward.orbQuantity || reward.orb_quantity)) || 0), 0);
   }
+  function expiryRows(quests, now = Date.now()) { return (quests || []).map((quest) => { const config = (quest && quest.config) || {}; const at = new Date(config.expiresAt || config.expires_at || (quest && quest.expiresAt) || 0).getTime(); return { quest, at, hours: (at - now) / 36e5 }; }).filter((row) => row.at > now && !(row.quest.userStatus && row.quest.userStatus.completedAt)).sort((a, b) => a.at - b.at).slice(0, 4); }
+  // A dated quest needs two numbers: time left and work left. The work adds up in deadline order because the video lane is serial.
+  function planRows(quests, now = Date.now()) { let queue = 0; return expiryRows(quests, now).map((row) => { const task = taskOf(row.quest); const supported = Boolean(task && isSupported(task, row.quest)); const effort = supported ? Math.max(0, task.target - questValue(row.quest, task.key)) : 0; if (supported) queue += effort; return { ...row, task, effort, queue, state: !supported ? 'manual' : queue <= row.hours * 3600 ? 'fits' : 'late' }; }); }
   // Enrolment being blocked stops new quests; access being suspended stops every task type, video included. Reading only the first hammered a suspended account.
   function suspendedUntil(store) {
     if (!store) return null;
@@ -98,8 +101,9 @@
     if (legacy && taskKeysOf(legacy.tasks).length) return legacy;
     return current || legacy || {};
   }
+  const taskCache = new WeakMap();
   function taskOf(quest) {
-    const config = configOf(quest);
+    const config = configOf(quest); const hit = config && taskCache.get(config); if (hit) return hit;
     const tasks = (config && config.tasks) || {};
     const keys = taskKeysOf(tasks);
     if (!keys.length) return null;
@@ -122,7 +126,7 @@
     const firstApp = (task.applications && task.applications[0]) || {};
     const appId = firstApp.id || app.id || null;
     const name = messages.questName || app.name || task.name || quest.id;
-    return { key, name, type, appId, target: Number(task.target) || 0 };
+    const out = { key, name, type, appId, target: Number(task.target) || 0 }; if (config) taskCache.set(config, out); return out;
   }
   function questValue(quest, key) {
     const progress = quest.userStatus && quest.userStatus.progress;

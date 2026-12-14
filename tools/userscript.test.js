@@ -69,19 +69,34 @@ test('the packaged file mounts the panel and lists the quests', () => {
   // The browser panel has no goal bars; progress is text.
   assert.match(shell.textContent, /#dqc-panel \.dqc-track\{display:none\}/);
   assert.match(shell.textContent, /#dqc-panel \.dqc-pill[^}]*#dqc-panel #dqc-queue[^}]*\{text-transform:lowercase\}/);
-  assert.match(shell.textContent, /#dqc-panel #dqc-update-note\{text-transform:lowercase\}/);
+  assert.match(shell.textContent, /#dqc-panel #dqc-upd-note\{text-transform:lowercase\}/);
 });
 
-test('the update control names the release and the real install page', () => {
+test('the update control opens the release page and has a note slot', () => {
   const source = fs.readFileSync(FILE, 'utf8');
-  assert.match(source, /id="dqc-update"/);
-  assert.match(source, /INSTALL_URL/);
-  assert.match(source, /discord-quest-completer\.user\.js/);
+  assert.match(source, /id="dqc-upd"[^>]*releases\/latest/);
+  assert.match(source, /id="dqc-upd-note"/);
+  assert.match(source, /#dqc-upd-note/);
   assert.doesNotMatch(source, /location\.reload\(/);
-  const { api } = loadPanel(QUESTS, { sourceText: source, filename: 'discord-quest-completer.user.js' });
-  assert.equal(api.updateLine('4.3.75', '4.3.75', ''), 'up to date · v4.3.75');
-  assert.match(api.updateLine('4.3.75', '4.3.76', '- fix the panel'), /^v4\.3\.76 available/);
-  assert.match(api.updateLine('4.3.75', '', ''), /check failed/);
+});
+
+test('a newer release shows the update link and the first line of its notes', async () => {
+  const source = fs.readFileSync(FILE, 'utf8');
+  const { document } = loadPanel(QUESTS, {
+    sourceText: source,
+    filename: 'discord-quest-completer.user.js',
+    release: '99.0.0',
+    notes: '## What changed\n\n- keep the panel inside a narrow window\n- name the update',
+  });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const link = document.querySelector('#dqc-upd');
+  const note = document.querySelector('#dqc-upd-note');
+  assert.equal(link.hidden, false, 'the update link is visible');
+  assert.equal(link.textContent, 'update v99.0.0');
+  assert.equal(note.hidden, false, 'the note is visible');
+  assert.equal(note.textContent, 'v99.0.0 · keep the panel inside a narrow window');
+  assert.match(note.title, /narrow window/);
+  assert.doesNotMatch(note.textContent, /What changed/, 'a heading is not the changelog line');
 });
 
 test('the packaged file runs the same console smoke without a token', () => {

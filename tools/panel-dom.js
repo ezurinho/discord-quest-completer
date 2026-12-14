@@ -75,6 +75,8 @@ class Element extends Node {
 
   get id() { return this.getAttribute('id') || ''; }
   set id(value) { this.setAttribute('id', value); }
+  get hidden() { return this.hasAttribute('hidden'); }
+  set hidden(value) { if (value) this.setAttribute('hidden', 'hidden'); else this.attributes.delete('hidden'); }
   get className() { return this.getAttribute('class') || ''; }
   set className(value) { this.setAttribute('class', value); }
   get dataset() {
@@ -117,6 +119,8 @@ class Element extends Node {
     if (!this.listeners.has(type)) this.listeners.set(type, []);
     this.listeners.get(type).push(handler);
   }
+
+  focus() { this.ownerDocument.activeElement = this; }
 
   click() {
     const event = { target: this, preventDefault() {}, key: '' };
@@ -276,6 +280,7 @@ function createDocument() {
   };
   document.head = new Element('head', document);
   document.body = new Element('body', document);
+  document.activeElement = document.body;
   document.documentElement = new Element('html', document);
   document.documentElement.appendChild(document.head);
   document.documentElement.appendChild(document.body);
