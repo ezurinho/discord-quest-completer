@@ -4,6 +4,8 @@ A console script and userscript that finishes supported Discord Quests for you. 
 
 Release [4.3.87](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.87) carries `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
 
+The panel map is in [docs/PANEL-MAP.md](docs/PANEL-MAP.md): every control, its source line and its line in the built file.
+
 ## Install
 
 1. Open the Discord app and press `Ctrl+Shift+I`.
