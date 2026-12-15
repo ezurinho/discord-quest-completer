@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.3.91 — 2026-12-15
+
+- Auto next now counts down: while the run waits for new quests, the footer shows `waiting for quests · next check 0:42`, refreshes every second and stops when a new quest arrives or Stop is pressed.
+- The deadline chip names the exact local end time in its tooltip and aria label (`next deadline 2h 14m`, `ends Mon 14:30`) so the countdown is not the only number.
+- Tests: `tools/waiting-next.test.js` covers the countdown, its zero floor and the end time; the `--waiting-next` smoke run proves the countdown appears and clears with the real heartbeat.
 ## 4.3.89 — 2026-12-15
 
 - The header countdown now says how many quests end together: `next deadline 20m · 2 due` when two or more quests expire inside the ten-minute window. The aria label names the count too.

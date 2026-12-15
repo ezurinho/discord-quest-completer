@@ -134,7 +134,7 @@
       stop();
       return;
     }
-    resetRetryState(); state.running = true; state.waitingNext = false;
+    resetRetryState(); state.running = true; state.waitingNext = false; state.pulseAt = 0;
     sent.clear();
     stalls.clear();
     videoClock.clear();
@@ -176,7 +176,7 @@
     pumpGames(mods);
     startVideos();
     function pulse() {
-      if (!state.running) return;
+      if (!state.running) return; state.pulseAt = Date.now() + 60000;
       state.quests = allQuests(mods);
       // "Join a voice channel first" is the card's remedy: re-read the key
       // every pulse so joining after Start unlocks activity quests.
@@ -232,6 +232,7 @@
   function stop() {
     state.running = false;
     state.waitingNext = false;
+    state.pulseAt = 0;
     state.key = null;
     if (state.park) cancelOwned(state.park); state.park = null;
     // An in-flight request must unwind even when its reply never arrives.

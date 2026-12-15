@@ -504,6 +504,9 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     if (!count || String(count.textContent || '').indexOf('waiting for quests') < 0) {
       failures.push('the panel does not show the waiting state');
     }
+    if (!count || !/next check \d+:\d\d/.test(String(count.textContent || ''))) {
+      failures.push('the waiting state does not count down to the next check');
+    }
     // A new quest arrives: the same pulse adopts it and clears the wait.
     quests.set('q-next', {
       id: 'q-next',
@@ -516,6 +519,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     }
     if (window.__dqc.selected().indexOf('q-next') < 0) failures.push('a new quest was not adopted after the wait');
     if (window.__dqc.waitingNext()) failures.push('the waiting flag did not clear');
+    if (/next check|waiting for quests/.test(String((panel && panel.querySelector('[data-count]') || {}).textContent || ''))) failures.push('the waiting countdown did not clear');
     if (!window.__dqc.running()) failures.push('the run stopped when the new quest arrived');
     press(stop);
     finish('waiting-next', 'a finished run stays armed for the next quests');

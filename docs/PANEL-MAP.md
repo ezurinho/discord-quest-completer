@@ -1,7 +1,7 @@
 # Panel map
 
 The console runs one paste file. The work code lives in short functions in
-`40-work.js` and `45-work-lanes.js`. This map uses the 1,297-line artifact.
+`40-work.js` and `45-work-lanes.js`. This map uses the 1,299-line artifact.
 
 | ID | What it is | Selector that opens it | Function that paints it | Source | Artifact |
 | --- | --- | --- | --- | --- | --- |

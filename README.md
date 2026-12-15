@@ -2,7 +2,7 @@
 
 A console script and userscript that finishes supported Discord Quests for you. It uses the session already open in the app, so there is no token.
 
-Release [4.3.90](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.90) adds an animated RGB skin, an update button that opens a short changelog popover, and `save report` for completed quests. Release [4.3.89](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.89) names how many quests end together in the header countdown (`next deadline 20m · 2 due`). Release [4.3.88](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.88) adds **auto next**: with every quest done the run stays armed, the footer says `waiting for quests`, and the next quest is driven without a second paste. It also widens the panel type and spacing, and keeps the frames at `docs/renders`. Release [4.3.87](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.87) carries `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
+Release [4.3.91](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.91) adds a live countdown to the next check while the run waits for new quests (`waiting for quests · next check 0:42`), and the deadline chip now names the exact local end time in its tooltip and aria label. Release [4.3.90](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.90) adds an animated RGB skin, an update button that opens a short changelog popover, and `save report` for completed quests. Release [4.3.89](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.89) names how many quests end together in the header countdown (`next deadline 20m · 2 due`). Release [4.3.88](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.88) adds **auto next**: with every quest done the run stays armed, the footer says `waiting for quests`, and the next quest is driven without a second paste. It also widens the panel type and spacing, and keeps the frames at `docs/renders`. Release [4.3.87](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.87) carries `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
 
 The panel map is in [docs/PANEL-MAP.md](docs/PANEL-MAP.md): every control, its source line and its line in the built file.
 
@@ -38,6 +38,8 @@ The launcher is optional and unsigned, so SmartScreen may warn. `--no-open` writ
 - Theme button: dark first, then light, then rgb. The rgb skin animates one hue across title, accent and frame; reduce motion freezes it. The choice is saved per device.
 - Update button opens a short changelog popover (up to three lines) with a link to the release.
 - `save report` writes a text file of completed quests to Downloads; Copy still copies the journal.
+- Auto next keeps the run armed when every quest is done; the footer counts down to the next check (`waiting for quests · next check 0:42`) and refreshes every second until a new quest arrives.
+- The deadline chip names the exact local end time in its tooltip and screen reader label (`ends Mon 14:30`).
 
 ## Run from source
 
