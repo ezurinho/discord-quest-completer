@@ -43,14 +43,14 @@ function contextFor(quests, selected, pausedIds = [], blockedIds = []) {
 
 function run(quests, selected, pausedIds = [], blockedIds = []) {
   return vm.runInNewContext(
-    grab('etaText') + '\n' + grab('totalLeftSeconds') + '\n' + grab('totalEtaText') + '\n;totalEtaText();',
+    grab('isHidden') + '\n' + grab('etaText') + '\n' + grab('totalLeftSeconds') + '\n' + grab('totalEtaText') + '\n;totalEtaText();',
     contextFor(quests, selected, pausedIds, blockedIds),
   );
 }
 
 function runClock(quests, selected, now) {
   return vm.runInNewContext(
-    grab('coolDownClock') + '\n' + grab('totalLeftSeconds') + '\n' + grab('finishClockText') + '\n;finishClockText(' + now + ');',
+    grab('coolDownClock') + '\n' + grab('isHidden') + '\n' + grab('totalLeftSeconds') + '\n' + grab('finishClockText') + '\n;finishClockText(' + now + ');',
     contextFor(quests, selected),
   );
 }

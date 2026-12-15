@@ -1,7 +1,5 @@
   function sealedFor(quest) { return (quest && quest.trafficMetadataSealed) || null; }
-  function enrollBody(quest) {
-    return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) };
-  }
+  function enrollBody(quest) { return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) }; }
   async function enroll(quest) {
     if (quest.userStatus && quest.userStatus.enrolledAt) return true;
     if (enrollClosed) return false;
@@ -81,6 +79,7 @@
     const saved = accountKey('dqc-opted-out');
     if (saved) state.optedOut = new Set([...state.optedOut, ...loadIds(saved)]);
     journalLoad();
+    state.hidden = loadIds(accountKey('dqc-hidden'));
     blocked.clear();
     state.journal.forEach((entry, id) => {
       if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
@@ -177,6 +176,17 @@
       render();
     }
   }
+  const claimAllBusy = { on: false };
+  function readyClaimable() { return state.quests.filter((quest) => !isHidden(quest.id) && quest.userStatus && quest.userStatus.completedAt && !quest.userStatus.claimedAt && journalState(quest.id) !== 'done' && !claimBusy.has(quest.id)); }
+  async function claimAllReady() {
+    if (claimAllBusy.on) return;
+    const list = readyClaimable();
+    if (!list.length) return;
+    if (!state.running) { log('press Start first · claims run while the panel is started', 'warn'); return; }
+    claimAllBusy.on = true; state.armAt = 0; render(); let ok = 0;
+    try { for (const quest of list) { if (!state.running) break; await claim(quest, true); if (journalState(quest.id) === 'done') ok += 1; } } finally { claimAllBusy.on = false; state.sig = ''; render(); }
+    log('claimed ' + ok + ' of ' + list.length + (ok < list.length ? ' · press CLAIM on what is left' : ''), ok === list.length ? 'ok' : 'err');
+  }
   function stopVideo(id) {
     const timer = state.timers.get(id);
     if (timer) clearInterval(timer);
@@ -192,7 +202,7 @@
       if (blocked.has(quest.id)) return false;
       // Unchecking a card mid-run used to leave its video loop alive until the next paste.
       if (!state.selected.has(quest.id)) return false;
-      if (paused.has(quest.id)) return false;
+      if (paused.has(quest.id) || isHidden(quest.id)) return false;
       if (!quest.userStatus || !quest.userStatus.enrolledAt) return false;
       const task = taskOf(quest);
       return task && task.type === 'VIDEO' && questValue(quest, task.key) < task.target;
@@ -313,7 +323,7 @@
     return null;
   }
   const beating = new Set();
-  const activityDriven = (quest, task) => task && state.running && state.selected.has(quest.id) && !paused.has(quest.id) && !blocked.has(quest.id) && questValue(quest, task.key) < task.target;
+  const activityDriven = (quest, task) => task && state.running && state.selected.has(quest.id) && !isHidden(quest.id) && !paused.has(quest.id) && !blocked.has(quest.id) && questValue(quest, task.key) < task.target;
   function beatIfDriven(mods, quest) {
     const task = taskOf(quest);
     if (task && task.type === 'ACTIVITY' && activityDriven(quest, task)) beat(mods, quest, task).catch(() => {});

@@ -86,3 +86,12 @@ and the doctor row against the real `mount()` and `render()`.
 3. Stop still ends the wait. The next Start works as before.
 4. `node tools/smoke.js --waiting-next` proves the same path against the fake client.
 
+## Claim all, hidden, ready alert and copy summary (4.3.93)
+
+1. Open the panel with a completed, unclaimed quest visible while running. The filter row shows `claim all (1)`.
+2. Press it once: it reads `confirm claim all (1)` and sends nothing. Press again: it reads `claiming…`, sends one claim request per ready quest with the sealed blob, and the log says `claimed X of N`.
+3. Press `hide` on a card. It leaves the list, the queue and the time left; `hidden (1)` and `1 hidden · show` appear, and the header total stays on the full list. `hidden (1)` opens the hidden filter, `show` on the card or `1 hidden · show` brings it back, and reload keeps the set for that account.
+4. Press `alert off` so it reads `alert on` with the tab title of your choice: the title becomes `(N ready) <title>`. Start arms the audio context; a new ready quest beeps once and bumps the count. Press `alert on` to go back to off: title restored, no beep.
+5. Press `copy summary`. The clipboard holds five short lines: heading, ready Orbs, next deadline, state counts and top quest. The log says `Summary copied to the clipboard`.
+6. `node tools/claim-all.test.js`, `node tools/hide-quest.test.js` and `node tools/alert-summary.test.js` drive the real `mount()`, `render()` and `tally()`. `npm run check` and `npm run test:panel` are green.
+

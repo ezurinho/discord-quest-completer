@@ -1,5 +1,5 @@
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.92';
+  const VERSION = '4.3.93';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -13,9 +13,10 @@
   if (typeof window.__dqcStop === 'function') {
     try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ }
   }
-  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), retryUntil: new Map(), retryLog: [], chosen: false, park: null, loadError: false, focusSig: '', focusTimer: null, nameFilter: '' };
+  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), retryUntil: new Map(), retryLog: [], chosen: false, park: null, loadError: false, focusSig: '', focusTimer: null, nameFilter: '', hidden: new Set(), lastReady: null, titleBase: null, armAt: 0, audio: null };
   // A new run gets a fresh retry budget; a saved position from a wider screen is clamped to this viewport.
   function resetRetryState() { state.retries.clear(); state.retryUntil.clear(); state.retryLog = []; }
+  function isHidden(id) { return Boolean(state.hidden && state.hidden.has(id)); }
   function clampPanelPos(left, top, width, height, panelWidth, panelHeight) { const x = Number(left) || 0, y = Number(top) || 0; if (!(Number(width) > 0) || !(Number(height) > 0)) return { left: x, top: y }; return { left: Math.min(Math.max(0, x), Math.max(0, width - (Number(panelWidth) || 0))), top: Math.min(Math.max(0, y), Math.max(0, height - (Number(panelHeight) || 0))) }; }
   // Saved ids are scoped to the account and capped; a new account inherits none.
   const SAVED_LIMIT = 200;
@@ -47,14 +48,12 @@
     if (imported) journalSave();
   }
   function journalSave() {
-    const key = accountKey(JOURNAL_KEY);
-    if (!key) return;
+    const key = accountKey(JOURNAL_KEY); if (!key) return;
     const out = {}; journalRecent(Array.from(state.journal.entries())).forEach(([id, entry]) => { out[id] = { state: entry.state, at: entry.at }; });
     try { localStorage.setItem(key, JSON.stringify(out)); } catch (err) { /* private mode */ }
   }
   function journalMark(id, stateName) {
-    if (!id || JOURNAL_STATES.indexOf(stateName) < 0) return;
-    state.journal.set(id, { state: stateName, at: Date.now() });
+    if (!id || JOURNAL_STATES.indexOf(stateName) < 0) return; state.journal.set(id, { state: stateName, at: Date.now() });
     if (stateName === 'failed') state.retries.set(id, (state.retries.get(id) || 0) + 1);
     else if (stateName === 'done') state.retries.delete(id);
     journalSave();
@@ -93,7 +92,7 @@
     for (const quest of state.quests) {
       const task = taskOf(quest);
       // A persisted opt-out is the user's choice, not a first-run default.
-      if (isSupported(task, quest) && !state.optedOut.has(quest.id)) {
+      if (isSupported(task, quest) && !state.optedOut.has(quest.id) && !isHidden(quest.id)) {
         state.selected.add(quest.id);
         state.seen.add(quest.id);
       }

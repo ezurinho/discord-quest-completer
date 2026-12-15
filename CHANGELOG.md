@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.3.93 — 2026-12-15
+
+- Add `claim all (N)` beside the ready Orbs strip when a ready quest exists. The first click arms an inline confirm (`confirm claim all (N)`), the second claims every ready unclaimed visible quest in order through `claim(quest, true)` with the shared 429 queue, and the log ends with `claimed X of N`. A failed claim stays claimable; hidden quests are skipped.
+- Add per-card `hide` and a per-account hidden set (`dqc-hidden`). Hidden quests leave the list, the queue, the next-up card and the time left while full-list counts stay the same. A `hidden (N)` filter chip shows them, `N hidden · show` in the chart header restores them, and hiding every quest offers one Show hidden action.
+- Add a saved `alert off/on` footer toggle. Turning it on or pressing Start creates the AudioContext, a new ready quest beeps once, and the tab title carries `(N ready)`. A missing audio API stays silent.
+- Add `copy summary` in the footer: copies ready Orbs, next deadline, state counts and top quest as plain text and logs the copy; clipboard failure is reported.
+- Lowercase labels in the filter row, filter counts, doctor rows, queue rows and footer counts. The `.dqc-fill` bar uses a 160 ms transform/opacity transition instead of a 300 ms width transition and stops under reduce motion.
+- Tests: `tools/claim-all.test.js`, `tools/hide-quest.test.js`, `tools/alert-summary.test.js`; `tools/panel-filter.test.js` expects the hidden chip. The paste artifact is 1,278 lines, 22 under the 1,300 wall.
+
 ## 4.3.92 — 2026-12-15
 
 - Add a lowercase quest name filter box under the filter row. It works together with the state filters, keeps the state counts and the header total on the full list, and shows `Showing all · 2 of 5` while a query is active. An empty result names the query and offers `Clear filter`.

@@ -80,9 +80,12 @@ function boot(context, text, name) {
 
 function loadPanel(quests = QUESTS, options = {}) {
   const document = createDocument();
+  document.title = options.title || '';
   const store = new Map();
   if (options.pos) store.set('dqc-pos', JSON.stringify(options.pos));
   if (options.theme) store.set('dqc-theme', String(options.theme));
+  if (options.store) for (const [key, value] of Object.entries(options.store)) store.set(key, String(value));
+  const clipboard = [];
   const listeners = new Map();
   const location = { pathname: '/channels/@me/1001' };
   const history = {
@@ -116,6 +119,7 @@ function loadPanel(quests = QUESTS, options = {}) {
       removeItem: (key) => store.delete(key),
     },
     console: { log() {}, error() {}, warn() {} },
+    navigator: { clipboard: { writeText: async (text) => { clipboard.push(String(text)); } } },
     innerWidth: options.width || 1280,
     innerHeight: options.height || 800,
     // A test can answer the release check with one tag and its notes; the
@@ -153,7 +157,7 @@ function loadPanel(quests = QUESTS, options = {}) {
   api.state.selected.add('watch');
   api.state.journal.set('claim', { state: 'failed', at: Date.now() });
   api.setQuests(quests);
-  return { document, api, context, history, base, location };
+  return { document, api, context, history, base, location, clipboard };
 }
 
 function css(document) {

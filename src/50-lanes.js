@@ -78,7 +78,7 @@
       const quest = state.quests.find((q) => q.id === id);
       const task = quest && taskOf(quest);
       const alive = Boolean(quest) && !(quest.userStatus && quest.userStatus.completedAt)
-        && !blocked.has(id) && !paused.has(id) && state.selected.has(id)
+        && !blocked.has(id) && !paused.has(id) && !isHidden(id) && state.selected.has(id)
         && task && isSupported(task, quest);
       if (!alive) releaseGame(mods, id);
     }
@@ -86,7 +86,7 @@
     const limit = gameLimit();
     for (const quest of state.quests) {
       if (activeGames.size >= limit) break;
-      if (activeGames.has(quest.id) || paused.has(quest.id) || blocked.has(quest.id)) continue;
+      if (activeGames.has(quest.id) || paused.has(quest.id) || blocked.has(quest.id) || isHidden(quest.id)) continue;
       if (!state.selected.has(quest.id)) continue;
       if (quest.userStatus && quest.userStatus.completedAt) continue;
       const task = taskOf(quest);
@@ -156,12 +156,12 @@
     chooseDefaults();
     for (const quest of state.quests) {
       if (quest.userStatus && quest.userStatus.completedAt) {
-        if (!quest.userStatus.claimedAt && !journalSettled(quest.id)) claim(quest).catch(() => {});
+        if (!quest.userStatus.claimedAt && !journalSettled(quest.id) && !isHidden(quest.id)) claim(quest).catch(() => {});
         continue;
       }
       const task = taskOf(quest);
       if (!task) continue;
-      if (!state.selected.has(quest.id)) continue;
+      if (!state.selected.has(quest.id) || isHidden(quest.id)) continue;
       // A fresh skip from the journal is not retried; the card still says why.
       if (blocked.has(quest.id)) continue;
       // No task or no support means no enrolment: it only returns 404 and blocks.
@@ -192,7 +192,7 @@
           state.seen.add(quest.id);
           continue;
         }
-        if (state.optedOut.has(quest.id)) {
+        if (state.optedOut.has(quest.id) || isHidden(quest.id)) {
           state.seen.add(quest.id);
           continue;
         }
@@ -216,7 +216,7 @@
       // A quest that finishes live is claimed here: `pending` excludes it.
       for (const quest of state.quests) {
         if (!quest.userStatus || !quest.userStatus.completedAt || quest.userStatus.claimedAt) continue;
-        if (journalSettled(quest.id)) continue;
+        if (isHidden(quest.id) || journalSettled(quest.id)) continue;
         claim(quest).catch(() => {});
       }
       render();
@@ -230,24 +230,17 @@
     log('running: leave the app open', 'ok');
   }
   function stop() {
-    state.running = false;
-    state.waitingNext = false;
-    state.pulseAt = 0;
-    state.key = null;
+    state.running = false; state.waitingNext = false; state.pulseAt = 0; state.key = null;
     if (state.park) cancelOwned(state.park); state.park = null;
     // An in-flight request must unwind even when its reply never arrives.
     if (traffic.abort) { const abort = traffic.abort; traffic.abort = null; abort({ status: 0, message: 'stopped' }); }
     traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' }));
     // Stand-ins are removed before restoring the store: nobody beats for a dead process.
     if (state.mods && standIns.size) dispatchGames(state.mods, [], Array.from(standIns.values()));
-    activeGames.clear();
-    gameApp.clear();
-    unpatchRunStore(state.mods);
+    activeGames.clear(); gameApp.clear(); unpatchRunStore(state.mods);
     if (state.video) cancelOwned(state.video); state.video = null;
     for (const id of Array.from(state.timers.keys())) stopVideo(id);
-    if (state.pulse) cancelOwned(state.pulse);
-    state.pulse = null;
-    state.pulseFn = null;
+    if (state.pulse) cancelOwned(state.pulse); state.pulse = null; state.pulseFn = null;
     // Waits inside the lanes (heartbeat, retry, queue gap) are timers too.
     clearOwnedTimers();
     const panel = state.ui;
@@ -289,6 +282,6 @@
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
   // The timer test drives the real heartbeat, not a copy of it.
-  if (window.__dqcHarness) window.__dqcTest = { mount, cardFor, render, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, taskOf, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
+  if (window.__dqcHarness) window.__dqcTest = {     mount, cardFor, render, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, taskOf, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, toggleHidden, clearHidden, readyClaimable, claimAllReady, summaryText, copySummary, armAudio, beepReady, alertOn, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
   window.addEventListener('beforeunload', stop);
 })();
