@@ -127,6 +127,12 @@ class Element extends Node {
     for (const handler of this.listeners.get('click') || []) handler(event);
   }
 
+  input(value) {
+    this.value = String(value);
+    const event = { target: this, preventDefault() {}, key: '' };
+    for (const handler of this.listeners.get('input') || []) handler(event);
+  }
+
   closest(selector) {
     let node = this;
     while (node && node.nodeType === 1) {

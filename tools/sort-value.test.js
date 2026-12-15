@@ -46,7 +46,7 @@ button.click();
 assert.equal(context.localStorage.getItem('dqc-sort'), 'value', 'the choice is saved for the next paste');
 assert.equal(button.textContent, 'By value');
 assert.equal(button.getAttribute('aria-pressed'), 'true');
-assert.equal(button.getAttribute('aria-label'), 'Ordered by Orbs per minute. Activate to order by progress.');
+assert.equal(button.getAttribute('aria-label'), 'Ordered by Orbs per minute. Activate to order by deadline.');
 assert.deepEqual(order(), ['ready', 'rich', 'quick', 'slow', 'claimed'], 'a ready reward first, then the best rate, then the finished');
 assert.match(meta('quick'), /· 5 Orbs · 5\.0 Orbs\/min$/);
 assert.match(meta('rich'), /· 12 Orbs · 12 Orbs\/min$/, 'a rate of ten or more drops the decimal');
@@ -59,8 +59,19 @@ assert.match(doctor, /Best value12 Orbs\/min · Big fast reward/, 'the setup che
 assert.match(doctor, /Ready Orbs15 ready to claim · top 100/, 'the ready row still counts the claimable Orbs');
 
 button.click();
-assert.equal(context.localStorage.getItem('dqc-sort'), 'progress', 'a second click returns to progress order');
+assert.equal(context.localStorage.getItem('dqc-sort'), 'deadline', 'a second click orders by deadline');
+assert.equal(button.textContent, 'By deadline');
+assert.equal(button.getAttribute('aria-pressed'), 'true');
+assert.equal(button.getAttribute('aria-label'), 'Ordered by deadline. Activate to order by progress.');
+assert.equal(order()[0], 'ready', 'deadline order keeps the work first');
+assert.equal(order()[order().length - 1], 'claimed', 'deadline order keeps the finished last');
+assert.doesNotMatch(meta('quick'), /Orbs\/min/);
+
+button.click();
+assert.equal(context.localStorage.getItem('dqc-sort'), 'progress', 'a third click returns to progress order');
 assert.equal(button.textContent, 'By progress');
+assert.equal(button.getAttribute('aria-pressed'), 'false');
+assert.equal(button.getAttribute('aria-label'), 'Ordered by progress. Activate to order by Orbs per minute.');
 assert.deepEqual(order().slice(0, 3).sort(), ['quick', 'rich', 'slow'], 'the work comes first again');
 assert.deepEqual(order().slice(3).sort(), ['claimed', 'ready'], 'the finished quests stay last');
 assert.doesNotMatch(meta('quick'), /Orbs\/min/);
@@ -92,4 +103,4 @@ assert.deepEqual(
   'a count target sorts as no rate',
 );
 
-console.log('sort value: order, rate text, count target, saved choice and the doctor row pass');
+console.log('sort value: progress, value then deadline cycle, rate text, count target, saved choice and the doctor row pass');

@@ -1,5 +1,5 @@
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.91';
+  const VERSION = '4.3.92';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -13,7 +13,7 @@
   if (typeof window.__dqcStop === 'function') {
     try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ }
   }
-  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), retryUntil: new Map(), retryLog: [], chosen: false, park: null, loadError: false, focusSig: '', focusTimer: null };
+  const state = { key: null, account: null, running: false, quests: [], lines: [], timers: new Map(), pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), retryUntil: new Map(), retryLog: [], chosen: false, park: null, loadError: false, focusSig: '', focusTimer: null, nameFilter: '' };
   // A new run gets a fresh retry budget; a saved position from a wider screen is clamped to this viewport.
   function resetRetryState() { state.retries.clear(); state.retryUntil.clear(); state.retryLog = []; }
   function clampPanelPos(left, top, width, height, panelWidth, panelHeight) { const x = Number(left) || 0, y = Number(top) || 0; if (!(Number(width) > 0) || !(Number(height) > 0)) return { left: x, top: y }; return { left: Math.min(Math.max(0, x), Math.max(0, width - (Number(panelWidth) || 0))), top: Math.min(Math.max(0, y), Math.max(0, height - (Number(panelHeight) || 0))) }; }
@@ -117,11 +117,7 @@
   }
   function coolDownSave() { try { const key = accountKey('dqc-pause'); if (key) localStorage.setItem(key, JSON.stringify({ until: pauseUntil, strikes: limits })); } catch (err) { /* private */ } }
   function coolDownClear() { pauseUntil = 0; limits = 0; try { const key = accountKey('dqc-pause'); if (key) localStorage.removeItem(key); } catch (err) { /* private */ } }
-  function coolDown(waitMs) {
-    limits += 1;
-    pauseUntil = Math.max(pauseUntil, Date.now() + waitMs * (limits > 1 ? Math.min(8, Math.pow(2, limits - 1)) : 1));
-    coolDownSave(); return limits;
-  }
+  function coolDown(waitMs) { limits += 1; pauseUntil = Math.max(pauseUntil, Date.now() + waitMs * (limits > 1 ? Math.min(8, Math.pow(2, limits - 1)) : 1)); coolDownSave(); return limits; }
   // Discord sends seconds in both the body and the headers; clamp to one hour.
   function retryAfterMs(err) {
     const body = (err && err.body) || {}, headers = (err && err.headers) || {}, raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter);
@@ -132,45 +128,16 @@
     return Math.min(Math.max(bodyMs, headerMs) || 5000, 3600000);
   }
   // A scaled or coarse timer can fire early; the cooldown ends on the clock.
-  async function waitCooldown() {
-    while (Date.now() < pauseUntil) {
-      // A cancelled sleep returns false. Stop the wait, or it would spin.
-      if (!(await sleep(Math.max(16, Math.min(1000, pauseUntil - Date.now()))))) return false;
-    }
-    return true;
-  }
-  function errorText(err) {
-    if (!err) return 'unknown error';
-    if (err.body && err.body.message) return err.body.message;
-    if (err.message) return err.message;
-    return String(err);
-  }
+  async function waitCooldown() { while (Date.now() < pauseUntil) { if (!(await sleep(Math.max(16, Math.min(1000, pauseUntil - Date.now()))))) return false; } return true; }
+  function errorText(err) { if (!err) return 'unknown error'; if (err.body && err.body.message) return err.body.message; if (err.message) return err.message; return String(err); }
   // Every timer this paste owns is in this table. Stop and a channel switch
   // cancel them all, so no callback wakes after the panel is gone.
   const ownedTimers = new Map();
   function own(id, cancel) { ownedTimers.set(id, cancel); return id; }
-  function ownedTimeout(fn, ms) {
-    let id;
-    id = setTimeout(() => { ownedTimers.delete(id); fn(); }, ms);
-    return own(id, () => clearTimeout(id));
-  }
+  function ownedTimeout(fn, ms) { let id; id = setTimeout(() => { ownedTimers.delete(id); fn(); }, ms); return own(id, () => clearTimeout(id)); }
   function ownedRepeat(fn, ms) { const id = setInterval(fn, ms); return own(id, () => clearInterval(id)); }
-  function cancelOwned(id) {
-    if (!id) return;
-    const cancel = ownedTimers.get(id);
-    if (!cancel) { clearTimeout(id); clearInterval(id); return; }
-    ownedTimers.delete(id); cancel();
-  }
+  function cancelOwned(id) { if (!id) return; const cancel = ownedTimers.get(id); if (!cancel) { clearTimeout(id); clearInterval(id); return; } ownedTimers.delete(id); cancel(); }
   // A cancelled sleep resolves false at once, so the caller unwinds and sees
   // `state.running` false. A plain clear would leave the promise waiting.
-  function sleep(ms) {
-    return new Promise((resolve) => {
-      const id = setTimeout(() => { ownedTimers.delete(id); resolve(true); }, ms);
-      ownedTimers.set(id, () => { clearTimeout(id); resolve(false); });
-    });
-  }
-  function clearOwnedTimers() {
-    const list = Array.from(ownedTimers.values());
-    ownedTimers.clear();
-    for (const cancel of list) cancel();
-  }
+  function sleep(ms) { return new Promise((resolve) => { const id = setTimeout(() => { ownedTimers.delete(id); resolve(true); }, ms); ownedTimers.set(id, () => { clearTimeout(id); resolve(false); }); }); }
+  function clearOwnedTimers() { const list = Array.from(ownedTimers.values()); ownedTimers.clear(); for (const cancel of list) cancel(); }

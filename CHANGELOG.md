@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.3.92 — 2026-12-15
+
+- Add a lowercase quest name filter box under the filter row. It works together with the state filters, keeps the state counts and the header total on the full list, and shows `Showing all · 2 of 5` while a query is active. An empty result names the query and offers `Clear filter`.
+- Add a third sort mode, **By deadline**: work first by nearest expiry, quests without a deadline after the dated ones, finished quests last. The sort button now cycles progress → value → deadline, and its aria label names the next mode.
+- Compress eight small helper functions in `src/10-setup.js` onto single lines; the paste artifact drops to 1,266 lines with 34 lines of headroom under the 1,300 wall.
+- Tests: `tools/name-filter.test.js`, `tools/deadline-sort.test.js`, and `tools/sort-value.test.js` updated for the three-mode cycle.
+
 ## 4.3.91 — 2026-12-15
 
 - Auto next now counts down: while the run waits for new quests, the footer shows `waiting for quests · next check 0:42`, refreshes every second and stops when a new quest arrives or Stop is pressed.
