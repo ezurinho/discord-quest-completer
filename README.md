@@ -2,7 +2,7 @@
 
 A console script and userscript that finishes supported Discord Quests for you. It uses the session already open in the app, so there is no token.
 
-Release [4.3.88](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.88) adds **auto next**: with every quest done the run stays armed, the footer says `waiting for quests`, and the next quest is driven without a second paste. It also widens the panel type and spacing, and keeps the frames at `docs/renders`. Release [4.3.87](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.87) carries `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
+Release [4.3.89](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.89) names how many quests end together in the header countdown (`next deadline 20m · 2 due`). Release [4.3.88](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.88) adds **auto next**: with every quest done the run stays armed, the footer says `waiting for quests`, and the next quest is driven without a second paste. It also widens the panel type and spacing, and keeps the frames at `docs/renders`. Release [4.3.87](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.3.87) carries `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
 
 The panel map is in [docs/PANEL-MAP.md](docs/PANEL-MAP.md): every control, its source line and its line in the built file.
 
@@ -32,7 +32,7 @@ The launcher is optional and unsigned, so SmartScreen may warn. `--no-open` writ
 - **Next up** card with the nearest deadline and one **Focus** jump.
 - **Check my setup** with a **Best value** row.
 - Quest mix, Orbs by state, an Orb goal and a **Deadline runway**.
-- Header countdown to the next deadline (`next deadline 2h 14m`); it turns amber under one hour and refreshes on its own.
+- Header countdown to the next deadline (`next deadline 2h 14m`); when two or more quests end within ten minutes of the soonest it adds ` · N due`. It turns amber under one hour and refreshes on its own.
 - Daily count, seven-day summary, streak and a four-week chart.
 - Flat skin at 360 px: one accent colour, solid lines, no gradient and no shadow.
 

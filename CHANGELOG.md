@@ -1,5 +1,9 @@
 # Changelog
 
+## 4.3.89 — 2026-12-15
+
+- The header countdown now says how many quests end together: `next deadline 20m · 2 due` when two or more quests expire inside the ten-minute window. The aria label names the count too.
+
 ## 4.3.87 - 2026-12-14
 
 - Compress the paste file: short one-statement bodies share a line and two empty wrappers are gone. The build now keeps 14 lines of headroom under the 1300-line wall, so the next panel line does not fail the batch. No behaviour change and no new text.
