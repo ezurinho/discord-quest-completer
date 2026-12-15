@@ -215,6 +215,9 @@ const corruptPosMode = process.argv.indexOf('--corrupt-pos') >= 0;
 // A reload with a journal on disk: done and failed are not redone, a fresh
 // skip is not retried, and a stale one is.
 const resumeMode = process.argv.indexOf('--resume') >= 0;
+// Every quest done: the run must stay armed and pick up the next batch on the
+// same pulse instead of stopping and needing a second paste.
+const waitingNextMode = process.argv.indexOf('--waiting-next') >= 0;
 let releaseHang = null;
 let hung = false;
 const questStore = useName
@@ -397,6 +400,16 @@ if (resumeMode) {
   }));
 }
 // An installation from the old version saved its pauses under one global key.
+if (waitingNextMode) {
+  for (const quest of quests.values()) {
+    quest.userStatus = {
+      ...(quest.userStatus || {}),
+      enrolledAt: '2026-01-01T00:00:00Z',
+      completedAt: '2026-01-02T00:00:00Z',
+      claimedAt: '2026-01-02T00:00:00Z',
+    };
+  }
+}
 store.set('dqc-paused', JSON.stringify(['q-legacy']));
 if (corruptPosMode) store.set('dqc-pos', '{bad');
 // --userscript runs the packaged Tampermonkey file through the same fake
@@ -452,7 +465,7 @@ const earlyCard = earlyList && earlyList.children.find((card) => (card.html || '
 if (earlyCard && (earlyCard.html || '').indexOf('aria-label="Select Second game"') < 0) {
   failures.push('a quest checkbox has no accessible name');
 }
-if (earlyCard && (earlyCard.html || '').indexOf('role="button" tabindex="0"') < 0) {
+if (!waitingNextMode && earlyCard && (earlyCard.html || '').indexOf('role="button" tabindex="0"') < 0) {
   failures.push('a quest status pill is not keyboard reachable');
 }
 if (!window.__dqc || window.__dqc.selected().indexOf('q-game2') < 0) failures.push('a supported quest was not checked before Start');
@@ -478,6 +491,34 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     if (calls.length) failures.push('a suspended account still sent ' + calls.length + ' request(s)');
     if (logged.indexOf('suspended quest access') < 0) failures.push('the suspension was not reported');
     finish('suspended', '0 requests, run refused');
+  }
+  if (waitingNextMode) {
+    press(start);
+    await new Promise((r) => setTimeout(r, 900));
+    if (!window.__dqc.running()) failures.push('the run stopped with every quest done');
+    window.__dqc.pulse();
+    await new Promise((r) => setTimeout(r, 200));
+    if (!window.__dqc.waitingNext()) failures.push('the run did not wait for the next quests');
+    if (loggedNow().indexOf('waiting for the next ones') < 0) failures.push('the log does not say it waits');
+    const count = panel && panel.querySelector('[data-count]');
+    if (!count || String(count.textContent || '').indexOf('waiting for quests') < 0) {
+      failures.push('the panel does not show the waiting state');
+    }
+    // A new quest arrives: the same pulse adopts it and clears the wait.
+    quests.set('q-next', {
+      id: 'q-next',
+      config: { messages: { questName: 'Fresh quest' }, taskConfigV2: { tasks: { PLAY_ON_DESKTOP: { target: 15, applications: [{ id: '1234' }] } } } },
+      userStatus: {},
+    });
+    window.__dqc.pulse();
+    for (let i = 0; i < 30 && window.__dqc.selected().indexOf('q-next') < 0; i += 1) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    if (window.__dqc.selected().indexOf('q-next') < 0) failures.push('a new quest was not adopted after the wait');
+    if (window.__dqc.waitingNext()) failures.push('the waiting flag did not clear');
+    if (!window.__dqc.running()) failures.push('the run stopped when the new quest arrived');
+    press(stop);
+    finish('waiting-next', 'a finished run stays armed for the next quests');
   }
   if (lateVoiceMode) {
     press(start);

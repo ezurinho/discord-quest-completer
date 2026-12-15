@@ -134,7 +134,7 @@
       stop();
       return;
     }
-    resetRetryState(); state.running = true;
+    resetRetryState(); state.running = true; state.waitingNext = false;
     sent.clear();
     stalls.clear();
     videoClock.clear();
@@ -220,7 +220,10 @@
         claim(quest).catch(() => {});
       }
       render();
-      if (!pending.length) stop();
+      // Auto next: a finished run stays armed for the next batch; Stop is the way out.
+      if (!pending.length) {
+        if (!state.waitingNext) { state.waitingNext = true; log('every quest is done · waiting for the next ones', 'ok'); render(); }
+      } else if (state.waitingNext) { state.waitingNext = false; log('new quests arrived · driving again', 'ok'); render(); }
     }
     state.pulseFn = pulse;
     state.pulse = ownedRepeat(pulse, 60000);
@@ -228,6 +231,7 @@
   }
   function stop() {
     state.running = false;
+    state.waitingNext = false;
     state.key = null;
     if (state.park) cancelOwned(state.park); state.park = null;
     // An in-flight request must unwind even when its reply never arrives.
@@ -273,6 +277,8 @@
     }),
     // The smoke suite drives the timer without waiting a minute for it.
     pulse: () => { if (state.pulseFn) state.pulseFn(); },
+    running: () => state.running,
+    waitingNext: () => Boolean(state.waitingNext),
     selected: () => Array.from(state.selected)
   };
   pausedLoad();

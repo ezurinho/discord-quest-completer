@@ -1,5 +1,9 @@
 # Security policy
 
+## No token is stored or sent
+
+The script uses the session the Discord desktop app already holds. It never reads, stores, logs or sends a user token, and it never asks for a bot token: Discord does not credit Quests from a bot account. The panel log and the journal hold quest names, counters and timestamps only.
+
 ## Supported versions
 
 Only the latest release gets fixes. Older releases are snapshots with no support.

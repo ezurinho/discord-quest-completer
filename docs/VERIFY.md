@@ -78,3 +78,11 @@ render() and doctorRows(), not a copy of the panel.
 
 `tools/sort-value.test.js` checks the order, the rate text, the saved choice
 and the doctor row against the real `mount()` and `render()`.
+
+## Auto next (4.3.88)
+
+1. With every quest done and claimed, press Start. The run stays on; the footer says `waiting for quests` and the log says `every quest is done · waiting for the next ones`.
+2. Wait for a new quest to appear or reload the page. Within one minute the pulse adopts it, the log says `new quests arrived · driving again`, and the run drives it without a second paste.
+3. Stop still ends the wait. The next Start works as before.
+4. `node tools/smoke.js --waiting-next` proves the same path against the fake client.
+

@@ -103,6 +103,7 @@
       + (orbs ? ' · ' + orbs + ' Orbs' : '')
       + (wait ? ' · rate limited, ' + mmss + ' left · until ' + coolDownClock(Date.now() + coolDownLeft()) + (coolDownStrike() ? ' · strike ' + coolDownStrike() : '') : '')
       + (suspended ? ' · QUEST ACCESS SUSPENDED' : '')
+      + (state.waitingNext ? ' · waiting for quests' : '')
       + (journalNote() ? ' · ' + journalNote() : '');
     const laneBox = state.ui.querySelector('[data-lanes]');
     if (laneBox) {
