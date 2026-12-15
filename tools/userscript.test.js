@@ -73,31 +73,59 @@ test('the packaged file mounts the panel and lists the quests', () => {
   assert.match(shell.textContent, /#dqc-panel #dqc-upd-note\{text-transform:lowercase\}/);
 });
 
-test('the update control opens the release page and has a note slot', () => {
+test('the update control opens the release page and has a changelog popover', () => {
   const source = fs.readFileSync(FILE, 'utf8');
   assert.match(source, /id="dqc-upd"[^>]*releases\/latest/);
   assert.match(source, /id="dqc-upd-note"/);
   assert.match(source, /#dqc-upd-note/);
+  assert.match(source, /id="dqc-upd-open"[^>]*releases\/latest/);
   assert.doesNotMatch(source, /location\.reload\(/);
 });
 
-test('a newer release shows the update link and the first line of its notes', async () => {
+test('a newer release shows the update button and opens a short changelog popover', async () => {
   const source = fs.readFileSync(FILE, 'utf8');
   const { document } = loadPanel(QUESTS, {
     sourceText: source,
     filename: 'discord-quest-completer.user.js',
     release: '99.0.0',
-    notes: '## What changed\n\n- keep the panel inside a narrow window\n- name the update',
+    notes: '## What changed\n\n- keep the panel inside a narrow window\n- name the update\n- third line\n- fourth line\n',
   });
   await new Promise((resolve) => setTimeout(resolve, 5));
   const link = document.querySelector('#dqc-upd');
   const note = document.querySelector('#dqc-upd-note');
-  assert.equal(link.hidden, false, 'the update link is visible');
+  assert.equal(link.hidden, false, 'the update button is visible');
   assert.equal(link.textContent, 'update v99.0.0');
-  assert.equal(note.hidden, false, 'the note is visible');
-  assert.equal(note.textContent, 'v99.0.0 · keep the panel inside a narrow window');
-  assert.match(note.title, /narrow window/);
-  assert.doesNotMatch(note.textContent, /What changed/, 'a heading is not the changelog line');
+  assert.equal(note.hidden, true, 'the changelog popover starts closed');
+  assert.equal(link.getAttribute('aria-expanded'), 'false');
+  link.click();
+  assert.equal(note.hidden, false, 'a click opens the changelog popover');
+  assert.equal(link.getAttribute('aria-expanded'), 'true');
+  assert.equal(note.querySelector('[data-upd-ver]').textContent, 'v99.0.0 · what changed');
+  const items = note.querySelectorAll('[data-upd-list] li').map((node) => node.textContent);
+  assert.deepEqual(items, ['keep the panel inside a narrow window', 'name the update', 'third line'], 'up to three short lines');
+  assert.doesNotMatch(items.join(' '), /What changed/, 'a heading is not the changelog line');
+  assert.match(note.querySelector('#dqc-upd-open').getAttribute('href'), /releases\/latest$/);
+  const panel = document.querySelector('#dqc-panel');
+  for (const handler of panel.listeners.get('keydown') || []) handler({ key: 'Escape', preventDefault() {} });
+  assert.equal(note.hidden, true, 'Escape closes the popover');
+  assert.equal(link.getAttribute('aria-expanded'), 'false');
+  link.click();
+  assert.equal(note.hidden, false, 'a click opens it again');
+  link.click();
+  assert.equal(note.hidden, true, 'a second click closes it');
+});
+
+test('a release without bullets falls back to its first plain line', async () => {
+  const source = fs.readFileSync(FILE, 'utf8');
+  const { document } = loadPanel(QUESTS, {
+    sourceText: source,
+    filename: 'discord-quest-completer.user.js',
+    release: '99.0.1',
+    notes: '## Notes\n\nShort plain line here\n',
+  });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  const items = document.querySelectorAll('#dqc-upd-note [data-upd-list] li').map((node) => node.textContent);
+  assert.deepEqual(items, ['Short plain line here']);
 });
 
 test('the packaged file runs the same console smoke without a token', () => {

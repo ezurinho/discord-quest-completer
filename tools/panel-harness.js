@@ -82,6 +82,7 @@ function loadPanel(quests = QUESTS, options = {}) {
   const document = createDocument();
   const store = new Map();
   if (options.pos) store.set('dqc-pos', JSON.stringify(options.pos));
+  if (options.theme) store.set('dqc-theme', String(options.theme));
   const listeners = new Map();
   const location = { pathname: '/channels/@me/1001' };
   const history = {
