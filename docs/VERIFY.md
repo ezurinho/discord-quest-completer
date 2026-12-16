@@ -95,3 +95,14 @@ and the doctor row against the real `mount()` and `render()`.
 5. Press `copy summary`. The clipboard holds five short lines: heading, ready Orbs, next deadline, state counts and top quest. The log says `Summary copied to the clipboard`.
 6. `node tools/claim-all.test.js`, `node tools/hide-quest.test.js` and `node tools/alert-summary.test.js` drive the real `mount()`, `render()` and `tally()`. `npm run check` and `npm run test:panel` are green.
 
+
+
+## Per-account preferences and pace (4.3.94)
+
+1. Open the panel on the Quests page, press **Ready** and press **By progress** once so it reads **By value**. Click the Orb goal once so it reads 2000. Press the footer lane control once so the game limit is 2. Press `pace normal` once so it reads `pace slow`.
+2. Switch the client to another Discord account and paste the script again. The filter, the sort mode, the goal, the lane limit and the pace are that account's own values: the old device-wide filter and sort are adopted once, and the other fields start at their defaults.
+3. Switch back. The first account shows **Ready**, **By value**, 2000, game limit 2 and `pace slow`.
+4. Press `pace slow`; it reads `pace quick` and the label names the 5 to 7 s gap. Press it again for `pace normal` and 7 to 9.5 s.
+5. Pause a quest on one account, then switch accounts. The other account shows no PAUSED pill; switching back restores it.
+
+`tools/account-prefs.test.js` and `tools/pace.test.js` drive the real `mount()`, `render()` and `tally()` against the stub DOM.

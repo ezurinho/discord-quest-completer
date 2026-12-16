@@ -1,10 +1,16 @@
   const NAME = 'Quest Completer';
-  const VERSION = '4.3.93';
+  const VERSION = '4.3.94';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
   // Progress may never outrun the clock. A store that lags a climbing `sent` is how a timestamp ends up ahead of the player it claims to be, which is what the endpoint answers with "not accepting progress".
   const VIDEO_SLACK_S = 3;
+  // The video tick gap is a saved choice: normal matches the real player, slow
+  // backs off for a rate-limited account, quick shortens a last-minute quest.
+  const PACE_KEY = 'dqc-pace', PACE_MODES = { normal: [VIDEO_MIN_MS, VIDEO_MAX_MS], slow: [11000, 15000], quick: [5000, 7000] };
+  function paceMode() { const saved = prefRead(PACE_KEY); return PACE_MODES[saved] ? saved : 'normal'; }
+  function videoDelay() { const range = PACE_MODES[paceMode()]; return range[0] + Math.random() * (range[1] - range[0]); }
+  function cyclePace() { prefWrite(PACE_KEY, { normal: 'slow', slow: 'quick', quick: 'normal' }[paceMode()]); state.sig = ''; render(); }
   // Pasted twice? The old panel goes, not a second one: two copies would double every progress request and its timers (two video loops, two queues).
   const previous = document.getElementById('dqc-panel');
   if (previous) previous.remove();
@@ -78,12 +84,17 @@
   }
   // No stable account id means no key: sharing a bare key is worse than not persisting.
   function accountKey(base) { const account = resolveAccount(); return account ? `${base}:${account}` : null; }
+  // Panel preferences belong to the account too, so two accounts on one client
+  // keep their own filter, sort, goal and pace. Without an account the bare key
+  // is the fallback, and an old bare value is adopted once into the scoped key.
+  function prefRead(base) { try { const scoped = accountKey(base); if (!scoped) return localStorage.getItem(base); const saved = localStorage.getItem(scoped); if (saved !== null) return saved; const legacy = localStorage.getItem(base); if (legacy !== null) localStorage.setItem(scoped, legacy); return legacy; } catch (err) { return null; } }
+  function prefWrite(base, value) { try { localStorage.setItem(accountKey(base) || base, String(value)); } catch (err) { /* private mode */ } }
   function syncAccount() {
     const next = resolveAccount(); if (next === state.account) return;
     state.selected.clear(); state.seen.clear(); state.chosen = false;
     if (state.account) state.optedOut.clear(); state.account = next;
     blocked.clear();
-    hydrateSaved(); coolDownRead();
+    hydrateSaved(); coolDownRead(); pausedLoad();
   }
   // The boxes must mean something before Start: checked means "drive this one".
   function chooseDefaults() {

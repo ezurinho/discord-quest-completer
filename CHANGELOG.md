@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.3.94 — 2026-12-15
+
+- Make panel preferences per account: the state filter (`dqc-filter`), sort mode (`dqc-sort`), Orb goal (`dqc-orb-goal`), game lane limit (`dqc-game-limit`) and video pace (`dqc-pace`) save under the account key, so two accounts on one client keep separate choices. A missing scoped value adopts the old device-wide key once; with no account resolvable the bare key stays the fallback.
+- Add a footer `pace` control (`normal`, `slow`, `quick`) for the video tick gap: 7 to 9.5 s by default, 11 to 15 s to back off, 5 to 7 s near a deadline. The gap is named in the tooltip and screen reader label, and the value is saved per account.
+- Reload the per-account pause set when the account changes, so a pause set on one account no longer shows on another account's cards after a switch.
+- Tests: `tools/account-prefs.test.js` and `tools/pace.test.js`; the paste artifact is 1,287 lines, 13 under the 1,300 wall.
+
 ## 4.3.93 — 2026-12-15
 
 - Add `claim all (N)` beside the ready Orbs strip when a ready quest exists. The first click arms an inline confirm (`confirm claim all (N)`), the second claims every ready unclaimed visible quest in order through `claim(quest, true)` with the shared 429 queue, and the log ends with `claimed X of N`. A failed claim stays claimable; hidden quests are skipped.

@@ -37,6 +37,8 @@ function sandbox(stored) {
   const context = {
     GAME_LIMIT_KEY: 'dqc-game-limit',
     state: { mods: null, sig: 'x' },
+    // No account in this sandbox: the preference helpers fall back to the bare key.
+    accountKey: () => null,
     localStorage: {
       getItem: (key) => (store.has(key) ? store.get(key) : null),
       setItem: (key, value) => store.set(key, String(value)),
@@ -46,7 +48,7 @@ function sandbox(stored) {
   };
   vm.createContext(context);
   vm.runInContext(
-    ['clampLimit', 'gameLimit', 'setGameLimit'].map(grab).join('\n') + '\nthis.gameLimit = gameLimit; this.setGameLimit = setGameLimit;',
+    ['prefRead', 'prefWrite', 'clampLimit', 'gameLimit', 'setGameLimit'].map(grab).join('\n') + '\nthis.gameLimit = gameLimit; this.setGameLimit = setGameLimit;',
     context
   );
   return { context, store };

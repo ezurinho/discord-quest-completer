@@ -42,7 +42,7 @@
       stopVideo(quest.id);
       return;
     }
-    const step = (VIDEO_MIN_MS + Math.random() * (VIDEO_MAX_MS - VIDEO_MIN_MS)) / 1000;
+    const step = videoDelay() / 1000;
     const clock = videoClock.get(quest.id) || { base: current, at: Date.now() };
     videoClock.set(quest.id, clock);
     const ceiling = clock.base + (Date.now() - clock.at) / 1000 + VIDEO_SLACK_S;
@@ -219,7 +219,7 @@
         const quest = nextVideoQuest();
         render(); if (quest) await videoTick(quest, taskOf(quest));
       } else { render(); }
-      if (state.running) state.video = ownedTimeout(loop, VIDEO_MIN_MS + Math.random() * (VIDEO_MAX_MS - VIDEO_MIN_MS));
+      if (state.running) state.video = ownedTimeout(loop, videoDelay());
     };
     state.video = ownedTimeout(loop, 500);
   }

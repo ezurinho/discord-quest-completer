@@ -9,8 +9,8 @@
   // nearest one the lanes can run, and the repaired value goes back to storage
   // so the panel and the lanes cannot read different numbers.
   function clampLimit(value) { return Math.min(3, Math.max(1, Math.round(Number(value)) || 1)); }
-  function gameLimit() { try { const raw = localStorage.getItem(GAME_LIMIT_KEY); if (raw === null) return 1; const limit = clampLimit(raw); if (raw !== String(limit)) localStorage.setItem(GAME_LIMIT_KEY, String(limit)); return limit; } catch (err) { return 1; } }
-  function setGameLimit(next) { try { localStorage.setItem(GAME_LIMIT_KEY, String(clampLimit(next))); } catch (err) { /* private mode */ } if (state.mods) pumpGames(state.mods); state.sig = ''; render(); }
+  function gameLimit() { const raw = prefRead(GAME_LIMIT_KEY); if (raw === null) return 1; const limit = clampLimit(raw); if (raw !== String(limit)) prefWrite(GAME_LIMIT_KEY, limit); return limit; }
+  function setGameLimit(next) { prefWrite(GAME_LIMIT_KEY, clampLimit(next)); if (state.mods) pumpGames(state.mods); state.sig = ''; render(); }
   function pausedLoad() {
     paused.clear(); pauseAllKept.clear();
     const key = accountKey('dqc-paused');
@@ -282,6 +282,6 @@
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
   // The timer test drives the real heartbeat, not a copy of it.
-  if (window.__dqcHarness) window.__dqcTest = {     mount, cardFor, render, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, taskOf, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, toggleHidden, clearHidden, readyClaimable, claimAllReady, summaryText, copySummary, armAudio, beepReady, alertOn, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
+  if (window.__dqcHarness) window.__dqcTest = {     mount, cardFor, render, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, taskOf, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, toggleHidden, clearHidden, readyClaimable, claimAllReady, summaryText, copySummary, armAudio, beepReady, alertOn, videoDelay, paceMode, cyclePace, gameLimit, setGameLimit, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
   window.addEventListener('beforeunload', stop);
 })();
