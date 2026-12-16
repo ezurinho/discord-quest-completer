@@ -71,12 +71,17 @@ button.click();
 assert.equal(context.localStorage.getItem('dqc-sort'), 'orbs', 'a third click orders by Orbs reward');
 assert.equal(button.textContent, 'By orbs');
 assert.equal(button.getAttribute('aria-pressed'), 'true');
-assert.equal(button.getAttribute('aria-label'), 'Ordered by Orbs reward. Activate to order by progress.');
+assert.equal(button.getAttribute('aria-label'), 'Ordered by Orbs reward. Activate to order by shortest time.');
 assert.deepEqual(order(), ['ready', 'slow', 'rich', 'quick', 'claimed'], 'work first by reward, finished last');
 assert.doesNotMatch(meta('quick'), /Orbs\/min/);
 
 button.click();
-assert.equal(context.localStorage.getItem('dqc-sort'), 'progress', 'a fourth click returns to progress order');
+assert.equal(context.localStorage.getItem('dqc-sort'), 'shortest', 'a fourth click orders by shortest time');
+assert.equal(button.textContent, 'By shortest');
+assert.equal(button.getAttribute('aria-label'), 'Ordered by shortest time. Activate to order by progress.');
+
+button.click();
+assert.equal(context.localStorage.getItem('dqc-sort'), 'progress', 'a fifth click returns to progress order');
 assert.equal(button.textContent, 'By progress');
 assert.equal(button.getAttribute('aria-pressed'), 'false');
 assert.equal(button.getAttribute('aria-label'), 'Ordered by progress. Activate to order by Orbs per minute.');
