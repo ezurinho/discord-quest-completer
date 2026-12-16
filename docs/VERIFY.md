@@ -134,3 +134,10 @@ The checks `tools/type-filter.test.js` and `tools/select-all.test.js` cover thes
 7. Type `a` in the name box: no shortcut fires. Ctrl/Cmd combinations are left to the browser.
 
 `tools/details-keys.test.js` drives the real `mount()`, `cardFor()`, `render()` and `toggleDetails()` against the stub DOM; `npm run test:panel` renders the new controls at 320 to 1440 px.
+
+## Copy CSV and panel prefs (4.7.0)
+
+1. In the footer press `copy csv`. The clipboard holds one header row (`name,state,percent,orbs,task,target,expires`) and one row per visible quest; hidden quests and active filters narrow the rows, and the log reads `CSV copied to the clipboard: N visible quests`.
+2. Press `prefs`. The `panel prefs` dialog opens with a JSON snapshot that includes the effective defaults even before anything is saved (`dqc-sort`, `dqc-orb-goal`, `dqc-density`, `dqc-pace`, `dqc-game-limit`, `dqc-theme`, `dqc-alert` and the rest). `copy json` copies it and the log names the field count.
+3. Change a setting, paste a saved snapshot into the box and press `import`. Known keys apply to the current account, unknown keys are ignored, and the log reads `Prefs imported: N fields`. Bad JSON or a wrong schema logs a short error and changes nothing.
+4. `close` hides the dialog and returns `aria-expanded` to false. No network calls are made and pacing is unchanged.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.7.0 — 2026-12-16
+
+- Add a footer `copy csv` control that copies only the visible quests as CSV (`name,state,percent,orbs,task,target,expires`) with the active filters applied, quoting cells that hold a comma or quote and reporting the visible count or a clipboard failure.
+- Add a footer `prefs` control that opens a `panel prefs` dialog: `copy json` fills and copies a `dqc-prefs` v1 snapshot of the saved settings, lists and global keys (effective defaults included when nothing is saved), and `import` applies a pasted snapshot back to the current account, skipping unknown keys and reporting a short error for bad JSON or a wrong schema. Only local storage is touched; no network calls.
+- Tests: new `tools/plan-csv-prefs.test.js` covers CSV rows, quoting, filter narrowing, the defaults in the export, round-trip import and bad input; panel map, layout, build and README gates pass.
+
 ## 4.6.0 — 2026-12-16
 
 - Add a per-card `details` button that opens a flat detail line with the requirement (task type and target), application name, Orbs reward, exact expiry time and enrolled/claimed dates read from the client quest data; the button turns `less` and the open ids are saved per account under `dqc-expanded`. A quest without a task config says `no task config` instead of inventing numbers, and a missing date says `no end date` or `not started`.
