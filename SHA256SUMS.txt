@@ -1,1 +1,1 @@
-049d1b3ca32309dd0987c047d3b31d251bb7fd0876ef456bd84f8269ac4a54f3 *discord-quest-completer.js
+1a5f7d1d7346c808ac5aed1b3ccc62ddcb86ba909e1f1fc2bef14f60d1f6320c *discord-quest-completer.js

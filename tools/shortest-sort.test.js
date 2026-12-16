@@ -52,7 +52,7 @@ api.render();
 const sort = document.querySelector('[data-sort]');
 const order = () => [...document.querySelectorAll('.dqc-card')].map((card) => card.dataset.quest);
 
-assert.equal(sort.getAttribute('title'), 'Order the list: progress, value, deadline, orbs or shortest');
+assert.equal(sort.getAttribute('title'), 'Order the list: progress, value, deadline, orbs, shortest or name');
 sort.click();
 assert.equal(context.localStorage.getItem('dqc-sort'), 'value');
 sort.click();
@@ -63,7 +63,7 @@ sort.click();
 assert.equal(context.localStorage.getItem('dqc-sort'), 'shortest', 'a fourth click selects the shortest-time order');
 assert.equal(sort.textContent, 'By shortest');
 assert.equal(sort.getAttribute('aria-pressed'), 'true');
-assert.equal(sort.getAttribute('aria-label'), 'Ordered by shortest time. Activate to order by progress.');
+assert.equal(sort.getAttribute('aria-label'), 'Ordered by shortest time. Activate to order by name.');
 assert.deepEqual(
   order(),
   ['ready', 'active', 'near', 'short', 'mid', 'long', 'untimed', 'done'],
@@ -75,7 +75,12 @@ assert.equal(api.workLeft(untimed), Infinity, 'a count target is never read as s
 assert.equal(api.workLeft(done), 0, 'a completed task has no work left');
 
 sort.click();
-assert.equal(context.localStorage.getItem('dqc-sort'), 'progress', 'a fifth click returns to progress');
+assert.equal(context.localStorage.getItem('dqc-sort'), 'name', 'a fifth click orders by name');
+assert.equal(sort.textContent, 'By name');
+assert.equal(sort.getAttribute('aria-label'), 'Ordered by name. Activate to order by progress.');
+
+sort.click();
+assert.equal(context.localStorage.getItem('dqc-sort'), 'progress', 'a sixth click returns to progress');
 assert.equal(sort.textContent, 'By progress');
 assert.equal(sort.getAttribute('aria-label'), 'Ordered by progress. Activate to order by Orbs per minute.');
 
@@ -100,4 +105,4 @@ assert.equal(fresh.api.sortMode(), 'progress');
 assert.equal(fresh.document.querySelector('[data-sort]').textContent, 'By progress');
 assert.equal(fresh.context.localStorage.getItem('dqc-sort'), 'garbage');
 
-console.log('shortest sort: five-mode cycle, seconds-left order, untimed fallback and saved choice pass');
+console.log('shortest sort: six-mode cycle, seconds-left order, untimed fallback and saved choice pass');

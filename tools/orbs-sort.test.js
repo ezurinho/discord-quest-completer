@@ -37,7 +37,7 @@ api.setQuests([small, done, big, ready, mid]);
 const sort = document.querySelector('[data-sort]');
 const order = () => [...document.querySelectorAll('.dqc-card')].map((card) => card.dataset.quest);
 
-assert.equal(sort.getAttribute('title'), 'Order the list: progress, value, deadline, orbs or shortest');
+assert.equal(sort.getAttribute('title'), 'Order the list: progress, value, deadline, orbs, shortest or name');
 sort.click();
 assert.equal(context.localStorage.getItem('dqc-sort'), 'value');
 sort.click();
@@ -52,10 +52,15 @@ assert.deepEqual(order(), ['ready', 'big', 'mid', 'small', 'done'], 'work first 
 sort.click();
 assert.equal(context.localStorage.getItem('dqc-sort'), 'shortest', 'a fourth click orders by shortest time');
 assert.equal(sort.textContent, 'By shortest');
-assert.equal(sort.getAttribute('aria-label'), 'Ordered by shortest time. Activate to order by progress.');
+assert.equal(sort.getAttribute('aria-label'), 'Ordered by shortest time. Activate to order by name.');
 
 sort.click();
-assert.equal(context.localStorage.getItem('dqc-sort'), 'progress', 'a fifth click returns to progress');
+assert.equal(context.localStorage.getItem('dqc-sort'), 'name', 'a fifth click orders by name');
+assert.equal(sort.textContent, 'By name');
+assert.equal(sort.getAttribute('aria-label'), 'Ordered by name. Activate to order by progress.');
+
+sort.click();
+assert.equal(context.localStorage.getItem('dqc-sort'), 'progress', 'a sixth click returns to progress');
 assert.equal(sort.textContent, 'By progress');
 assert.equal(sort.getAttribute('aria-label'), 'Ordered by progress. Activate to order by Orbs per minute.');
 
@@ -70,4 +75,4 @@ assert.deepEqual(
   'a saved orbs sort paints the reward order',
 );
 
-console.log('orbs sort: five-mode cycle, reward order, saved choice and labels pass');
+console.log('orbs sort: six-mode cycle, reward order, saved choice and labels pass');

@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.3.99 — 2026-12-17
+
+- Add a sixth sort mode, **By name**: ready and running quests come first, ordered case-insensitively by quest name, ties fall through to the progress order, and finished quests stay last. Pinned quests still sit above every mode. The sort button cycles progress → value → deadline → orbs → shortest → name, and its title and aria label name the next mode.
+- Add an **Orbs floor**: a `min` button beside `reward` in the name row cycles `0`, `50`, `100`, `250`, `500` and `1000` Orbs and hides every quest that pays less. It stacks with the state filter, the type filter, the reward filter and the name box, names the floor in the `Showing` line (`Showing all · min 100 · 2 of 4`), offers `Show all Orbs` on an empty view, narrows `select all` to the visible quests and saves the choice per account under `dqc-min-orbs`.
+- Tests: new `tools/name-sort.test.js` and `tools/min-orbs.test.js`; `tools/sort-value.test.js`, `tools/orbs-sort.test.js` and `tools/shortest-sort.test.js` follow the six-mode cycle. No new network calls, no change to pacing, enrollment or claims; ToS risk is unchanged. The paste artifact is 1,295 lines, 5 under the 1,300 wall.
+
 ## 4.3.98 — 2026-12-17
 
 - Add **pinned quests**: each card gets a `pin` button beside `hide`. A pinned quest sorts to the top of every sort mode (progress, value, deadline, orbs and shortest), shows an accent edge and turns `unpin`. A `pinned (N)` chip appears beside the hidden chip and filters the list to pinned quests, stacking with the state filter, type filter, reward filter and name box. Pinned ids are saved per account under `dqc-pinned`, capped by the shared saved-id limit; a hidden pinned quest stays out of the pinned filter and out of the run. Log lines name `pinned <quest>` and `unpinned <quest>`.
