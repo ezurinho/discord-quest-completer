@@ -282,6 +282,6 @@
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
   // The timer test drives the real heartbeat, not a copy of it.
-  if (window.__dqcHarness) window.__dqcTest = {     mount, cardFor, render, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, taskOf, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, toggleHidden, clearHidden, readyClaimable, claimAllReady, summaryText, copySummary, armAudio, beepReady, alertOn, videoDelay, paceMode, cyclePace, gameLimit, setGameLimit, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; } };
+  if (window.__dqcHarness) window.__dqcTest = {     mount, cardFor, render, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, taskOf, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, toggleHidden, clearHidden, readyClaimable, claimAllReady, summaryText, copySummary, armAudio, beepReady, alertOn, videoDelay, paceMode, cyclePace, gameLimit, setGameLimit, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; }, questType, setQuestType, cycleType, selectableQuests, toggleSelectVisible };
   window.addEventListener('beforeunload', stop);
 })();

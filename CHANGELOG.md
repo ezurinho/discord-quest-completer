@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.3.95 — 2026-12-15
+
+- Add a `type` filter button beside the quest name box. It cycles `all`, `video`, `game` and `other`, stacks with the state filter and the name box, and names the type in the `Showing` line (`Showing all · video · 3 of 5`). An empty result offers `Show all types`, and the choice is saved per account under `dqc-type`.
+- Add a `select all (N)` control beside the type filter. It ticks every visible quest the script can drive and reads `clear (N)` to untick them; a cleared quest joins the per-account opt-out set, the label names the visible count, and the control hides when nothing on screen is selectable. A run that beats an activity quest is triggered for a newly ticked quest.
+- Keep the name row inside 320 px: the row wraps, the input keeps a 140 px flex basis, and the two new buttons follow it on a narrow panel.
+- Tests: `tools/type-filter.test.js` and `tools/select-all.test.js`; the paste artifact is 1,288 lines, 12 under the 1,300 wall.
+
 ## 4.3.94 — 2026-12-15
 
 - Make panel preferences per account: the state filter (`dqc-filter`), sort mode (`dqc-sort`), Orb goal (`dqc-orb-goal`), game lane limit (`dqc-game-limit`) and video pace (`dqc-pace`) save under the account key, so two accounts on one client keep separate choices. A missing scoped value adopts the old device-wide key once; with no account resolvable the bare key stays the fallback.
