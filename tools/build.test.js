@@ -32,7 +32,8 @@ try {
     throw new Error('build warned with ' + left + ' lines left');
   }
   const written = fs.readFileSync(path.join(temp, 'discord-quest-completer.js'), 'utf8');
-  const expected = fs.readFileSync(path.join(root, 'discord-quest-completer.js'), 'utf8');
+  // A Windows checkout hands CRLF to the artifact while the build writes LF: the check compares lines, so this does too.
+  const expected = fs.readFileSync(path.join(root, 'discord-quest-completer.js'), 'utf8').split(String.fromCharCode(13)).join('');
   if (written !== expected) throw new Error('build did not rewrite the artifact');
   execFileSync(process.execPath, [path.join(temp, 'tools', 'build.js'), '--check'], { stdio: 'pipe' });
   // A Windows checkout turns the artifact into CRLF. The same file must still

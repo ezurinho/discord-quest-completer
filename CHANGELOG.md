@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.5.0 — 2026-12-17
+
+- Add an `auto` toggle beside `min` that hides every quest the script cannot drive (achievement, console, not-yet-started and voice activity without a key) while claimed quests stay as history. It stacks with the state, type, reward, name and Orbs filters, names itself in the `Showing` line (`Showing all · auto · 4 of 8`), narrows `select all` and `copy plan`, and saves per account under `dqc-auto`.
+- Add a `fit` toggle that hides dated quests whose remaining work outruns the time left before they expire; quests without a deadline and the claimed history stay. An empty view caused by either toggle names it and offers one `Show every quest` action that clears both; each toggle saves per account under `dqc-fit`.
+- Tests: new `tools/auto-fit-filter.test.js`; the panel layout, map, style and README gates pass. No new network calls, no change to pacing, enrollment or claims; ToS risk is unchanged. The paste artifact is 1,290 lines, 10 under the 1,300 wall.
+
 ## 4.4.0 — 2026-12-17
 
 - Add a footer **copy plan** control that copies only the visible quests as a plain checklist (`[ ]` pending, `[*]` ready, `[x]` claimed, name, state, percent, Orbs and deadline) with every active filter applied (state, pinned, hidden, name, type, reward and Orbs floor). It works with click or Enter/Space, names visible and hidden counts, and reports a clipboard failure.
