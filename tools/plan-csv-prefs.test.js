@@ -58,9 +58,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   assert.equal(exported.prefs['dqc-orb-goal'], '1000');
   assert.equal(exported.prefs['dqc-density'], 'roomy');
   assert.equal(exported.prefs['dqc-pace'], 'normal');
+  assert.equal(exported.prefs['dqc-budget'], '0');
   assert.equal(exported.global['dqc-theme'], 'dark');
   assert.equal(exported.global['dqc-alert'], '0');
-  assert.equal(Object.keys(exported.prefs).length, 11, 'every scoped pref has a value');
+  assert.equal(Object.keys(exported.prefs).length, 12, 'every scoped pref has a value');
 
   box.querySelector('#dqc-prefs-export').click();
   await sleep(5);
@@ -70,7 +71,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   // Importing a snapshot applies only known keys back.
   textArea.value = JSON.stringify({
     schema: 'dqc-prefs', version: 1, account: null,
-    prefs: { 'dqc-sort': 'orbs', 'dqc-density': 'compact', 'dqc-filter': 'ready', bogus: 'x' },
+    prefs: { 'dqc-sort': 'orbs', 'dqc-density': 'compact', 'dqc-filter': 'ready', 'dqc-budget': '60', bogus: 'x' },
     global: { 'dqc-theme': 'light', 'unknown-key': '1' },
     lists: { 'dqc-pinned': ['play'] },
   });
@@ -79,7 +80,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   assert.equal(api.densityMode(), 'compact');
   assert.equal(document.querySelector('[data-filter="ready"]').getAttribute('aria-pressed'), 'true');
   assert.equal(document.querySelector('#dqc-panel').getAttribute('data-theme'), 'light');
-  assert.ok(api.state.lines.some((line) => /Prefs imported: 5 fields/.test(line.text)));
+  assert.equal(api.budgetMinutes(), 60);
+  assert.equal(document.querySelector('[data-budget]').textContent, 'budget 1h');
+  assert.ok(api.state.lines.some((line) => /Prefs imported: 6 fields/.test(line.text)));
 
   // Bad input never throws out of the handler.
   textArea.value = '{bad';

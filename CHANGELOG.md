@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.8.0 — 2026-12-16
+
+- Add a footer `budget` control that cycles `off`, `15m`, `30m`, `1h`, `2h` and `4h` for a session time budget, saved per account under `dqc-budget`, included in the `prefs` export/import snapshot, and controlled by click, Enter or Space.
+- Add a **Time budget** card after More stats: it plans the visible supported quests by nearest deadline and shortest work, counts how many fit, run over the budget or would finish after their deadline, draws a fit/over bar, and names untimed activities instead of inventing seconds. When off it stays hidden; an invalid saved value falls back to off.
+- Tests: new `tools/budget-plan.test.js` covers the cycle ladder, saved fallback, fit/over/late totals, untimed work, hidden quests, the DOM bar and aria labels; `prefs` tests include `dqc-budget`. No new network calls and no change to pacing, enrollment or claims; ToS risk is unchanged. The paste artifact is 1,300 lines at the 1,300-line wall.
+
 ## 4.7.0 — 2026-12-16
 
 - Add a footer `copy csv` control that copies only the visible quests as CSV (`name,state,percent,orbs,task,target,expires`) with the active filters applied, quoting cells that hold a comma or quote and reporting the visible count or a clipboard failure.

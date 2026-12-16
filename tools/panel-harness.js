@@ -166,8 +166,8 @@ function css(document) {
   return style.textContent;
 }
 
-function buildHtml() {
-  const { document, api } = loadPanel();
+function buildHtml(options = {}) {
+  const { document, api } = loadPanel(QUESTS, options);
   return `<!doctype html><html><head><meta charset="utf-8">
 <style>${css(document)}
 html,body{margin:0;min-height:100%;background:#101116}
