@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.3.98 — 2026-12-17
+
+- Add **pinned quests**: each card gets a `pin` button beside `hide`. A pinned quest sorts to the top of every sort mode (progress, value, deadline, orbs and shortest), shows an accent edge and turns `unpin`. A `pinned (N)` chip appears beside the hidden chip and filters the list to pinned quests, stacking with the state filter, type filter, reward filter and name box. Pinned ids are saved per account under `dqc-pinned`, capped by the shared saved-id limit; a hidden pinned quest stays out of the pinned filter and out of the run. Log lines name `pinned <quest>` and `unpinned <quest>`.
+- Tests: new `tools/pinned-quest.test.js` covers pin/unpin from the card, pinned-first order across all six sort clicks, chip visibility and count, the pinned filter, hidden pinned exclusion, and per-account storage with a second account inheriting none. `tools/panel-map.test.js` follows the rebuilt artifact. No new network calls, no change to pacing, enrollment or claims; ToS risk is unchanged. The paste artifact is 1,294 lines, 6 under the 1,300 wall.
+
 ## 4.3.97 — 2026-12-17
 
 - Add a `reward` filter button beside `type`. It cycles `all`, `orbs` and `other` (quests without Orbs), stacks with the state filter, the type filter and the name box, names the reward in the `Showing` line (`Showing all · video · orbs · 2 of 5`), offers `Show all rewards` on an empty view and saves the choice per account under `dqc-reward`.

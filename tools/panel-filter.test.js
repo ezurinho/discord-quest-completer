@@ -6,9 +6,10 @@ const assert = require('node:assert/strict');
 const { loadPanel, QUESTS } = require('./panel-harness');
 
 const { document, context } = loadPanel();
-assert.equal(document.querySelectorAll('[data-filter]').length, 6, 'four states, All, and the hidden chip');
+assert.equal(document.querySelectorAll('[data-filter]').length, 7, 'four states, All, the hidden chip and the pinned chip');
 assert.equal(document.querySelectorAll('.dqc-filter').length, 4);
 assert.equal(document.querySelector('[data-filter="hidden"]').hidden, true, 'the hidden chip waits until a quest is hidden');
+assert.equal(document.querySelector('[data-filter="pinned"]').hidden, true, 'the pinned chip waits until a quest is pinned');
 assert.equal(document.querySelector('[data-filter="all"]').getAttribute('aria-pressed'), 'true');
 assert.equal(document.querySelector('[data-filter-state]').textContent, 'Showing all · 5');
 assert.equal(document.querySelectorAll('.dqc-card').length, 5);

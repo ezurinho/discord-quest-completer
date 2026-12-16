@@ -80,6 +80,7 @@
     if (saved) state.optedOut = new Set([...state.optedOut, ...loadIds(saved)]);
     journalLoad();
     state.hidden = loadIds(accountKey('dqc-hidden'));
+    state.pinned = loadIds(accountKey('dqc-pinned'));
     blocked.clear();
     state.journal.forEach((entry, id) => {
       if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
