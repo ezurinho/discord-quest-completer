@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.6.0 — 2026-12-16
+
+- Add a per-card `details` button that opens a flat detail line with the requirement (task type and target), application name, Orbs reward, exact expiry time and enrolled/claimed dates read from the client quest data; the button turns `less` and the open ids are saved per account under `dqc-expanded`. A quest without a task config says `no task config` instead of inventing numbers, and a missing date says `no end date` or `not started`.
+- Add keyboard shortcuts inside the panel: `/` focuses the quest name box, `a` selects or clears every visible drivable quest, `p` pauses or resumes all, `r` clears every narrowing filter (state, name, type, reward, Orbs floor, auto and fit), `d` cycles density, `t` cycles the dark/light/rgb theme, and `?` or Escape toggles the shortcut help. A footer `keys` control opens the same one-line help. Shortcuts ignore typing in fields and leave Ctrl/Cmd combos to the browser.
+- Tests: new `tools/details-keys.test.js` covers the detail line, per-account expansion, keys help, each shortcut and the filter reset; panel-map, layout, build and README gates pass. No new network calls and no change to pacing, enrollment or claims; ToS risk is unchanged. The paste artifact is 1,299 lines, 1 under the 1,300 wall.
+
 ## 4.5.0 — 2026-12-17
 
 - Add an `auto` toggle beside `min` that hides every quest the script cannot drive (achievement, console, not-yet-started and voice activity without a key) while claimed quests stay as history. It stacks with the state, type, reward, name and Orbs filters, names itself in the `Showing` line (`Showing all · auto · 4 of 8`), narrows `select all` and `copy plan`, and saves per account under `dqc-auto`.

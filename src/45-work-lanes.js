@@ -81,6 +81,7 @@
     journalLoad();
     state.hidden = loadIds(accountKey('dqc-hidden'));
     state.pinned = loadIds(accountKey('dqc-pinned'));
+    state.expanded = loadIds(accountKey('dqc-expanded'));
     blocked.clear();
     state.journal.forEach((entry, id) => {
       if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
