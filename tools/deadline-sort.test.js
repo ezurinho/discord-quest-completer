@@ -42,7 +42,7 @@ const order = () => [...document.querySelectorAll('.dqc-card')].map((card) => ca
 const sort = document.querySelector('[data-sort]');
 assert.equal(sort.textContent, 'By deadline');
 assert.equal(sort.getAttribute('aria-pressed'), 'true');
-assert.equal(sort.getAttribute('aria-label'), 'Ordered by deadline. Activate to order by progress.');
+assert.equal(sort.getAttribute('aria-label'), 'Ordered by deadline. Activate to order by Orbs reward.');
 assert.deepEqual(order(), ['ready', 'soon', 'later', 'nodl', 'done'], 'work first by nearest deadline, no deadline last, finished last');
 assert.match(document.querySelector('.dqc-card[data-quest="soon"] .dqc-meta').textContent, /· ends in 2h$/, 'the card names its deadline');
 

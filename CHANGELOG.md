@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.3.96 — 2026-12-16
+
+- Add a fourth sort mode, **By orbs**: ready and active quests come first by richest Orbs reward, finished quests stay last, and ties fall back to progress then source order. The sort button cycles progress → value → deadline → orbs, its tooltip and aria label name the Orbs reward order, and the choice is saved per account under `dqc-sort`.
+- Tests: new `tools/orbs-sort.test.js`; `tools/sort-value.test.js` and `tools/deadline-sort.test.js` follow the four-mode cycle. No new network calls, no change to request pacing; ToS risk is unchanged.
+
 ## 4.3.95 — 2026-12-15
 
 - Add a `type` filter button beside the quest name box. It cycles `all`, `video`, `game` and `other`, stacks with the state filter and the name box, and names the type in the `Showing` line (`Showing all · video · 3 of 5`). An empty result offers `Show all types`, and the choice is saved per account under `dqc-type`.
