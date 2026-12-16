@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.4.0 — 2026-12-17
+
+- Add a footer **copy plan** control that copies only the visible quests as a plain checklist (`[ ]` pending, `[*]` ready, `[x]` claimed, name, state, percent, Orbs and deadline) with every active filter applied (state, pinned, hidden, name, type, reward and Orbs floor). It works with click or Enter/Space, names visible and hidden counts, and reports a clipboard failure.
+- Add a per-account **density** control (`roomy` / `compact`): compact hides the activity log and More stats block and tightens card padding, updates `aria-pressed`, label and title, and prefers the old saved key once.
+- Tests: new `tools/copy-plan.test.js` and `tools/density.test.js`; the panel layout, theme, style and README gates pass. No new network calls, no change to pacing, enrollment or claims; ToS risk is unchanged. The paste artifact is 1,289 lines, 11 under the 1,300 wall.
+
 ## 4.3.99 — 2026-12-17
 
 - Add a sixth sort mode, **By name**: ready and running quests come first, ordered case-insensitively by quest name, ties fall through to the progress order, and finished quests stay last. Pinned quests still sit above every mode. The sort button cycles progress → value → deadline → orbs → shortest → name, and its title and aria label name the next mode.
