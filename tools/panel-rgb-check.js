@@ -1,13 +1,17 @@
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { buildHtml } = require('./panel-harness');
 const { chromium } = require('playwright');
 
 (async () => {
   const browser = await chromium.launch();
-  const out = path.resolve(__dirname, '..', 'docs', 'renders');
+  const docsOut = process.env.DQC_RGB_RENDERS === '1';
+  const out = docsOut
+    ? path.resolve(__dirname, '..', 'docs', 'renders')
+    : fs.mkdtempSync(path.join(os.tmpdir(), 'dqc-rgb-'));
   fs.mkdirSync(out, { recursive: true });
   const html = buildHtml();
   try {
@@ -56,6 +60,7 @@ const { chromium } = require('playwright');
     await wide.close();
   } finally {
     await browser.close();
+    if (!docsOut) fs.rmSync(out, { recursive: true, force: true });
   }
   console.log('rgb e2e ok');
 })().catch((err) => { console.error(err); process.exit(1); });
