@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.9.0 — 2026-12-17
+
+- Time budget card: press Enter to select the visible supported quests that fit the active budget and clear the unsupported ones that do not; the choice is saved per account under `dqc-budget-apply` and the log names how many were selected.
+- New quest cards rise in with a 160 ms opacity and transform animation, disabled under reduce-motion.
+- Tests: `tools/budget-plan.test.js` covers the apply text and the saved flag. No new network calls and no change to pacing, enrollment or claims; ToS risk is unchanged.
+
 ## 4.8.0 — 2026-12-16
 
 - Add a footer `budget` control that cycles `off`, `15m`, `30m`, `1h`, `2h` and `4h` for a session time budget, saved per account under `dqc-budget`, included in the `prefs` export/import snapshot, and controlled by click, Enter or Space.

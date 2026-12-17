@@ -66,7 +66,7 @@ assert.equal(thirtyDoc.querySelector('[data-budget]').textContent, 'budget 30m')
 assert.equal(box.hidden, false);
 assert.equal(box.getAttribute('data-late'), '0');
 assert.equal(thirtyDoc.querySelector('[data-budget-count]').textContent, '30m');
-assert.equal(thirtyDoc.querySelector('[data-budget-line]').textContent, '1 fit · 1 over · 0 late · 9m of 39m');
+assert.equal(thirtyDoc.querySelector('[data-budget-line]').textContent, '1 fit · 1 over · 0 late · 9m of 39m · enter applies the 1 that fit');
 assert.equal(thirtyDoc.querySelector('[data-budget-seg="fit"]').getAttribute('style'), 'width:23%');
 assert.equal(thirtyDoc.querySelector('[data-budget-seg="over"]').getAttribute('style'), 'width:77%');
 assert.match(thirtyDoc.querySelector('[data-budget-bar]').getAttribute('aria-label'), /Time budget 30 minutes: 1 fit, 1 over, 0 late\. 9m of 39m of work fits\./);
@@ -75,7 +75,7 @@ assert.match(thirtyDoc.querySelector('[data-budget-bar]').getAttribute('aria-lab
 const sixty = loadPanel(QUESTS, { store: { 'dqc-budget': '60' } });
 assert.equal(sixty.api.budgetPlan().fit, 2);
 assert.equal(sixty.api.budgetPlan().over, 0);
-assert.equal(sixty.document.querySelector('[data-budget-line]').textContent, '2 fit · 0 over · 0 late · 39m of 39m');
+assert.equal(sixty.document.querySelector('[data-budget-line]').textContent, '2 fit · 0 over · 0 late · 39m of 39m · enter applies the 2 that fit');
 assert.equal(sixty.document.querySelector('[data-budget-seg="fit"]').getAttribute('style'), 'width:100%');
 assert.equal(sixty.document.querySelector('[data-budget-seg="over"]').getAttribute('style'), 'width:0%');
 
@@ -121,7 +121,7 @@ assert.equal(latePlan.over, 0);
 assert.equal(latePlan.late, 1);
 assert.equal(latePlan.untimed, 1);
 assert.equal(late.document.querySelector('[data-budget-plan]').getAttribute('data-late'), '1');
-assert.equal(late.document.querySelector('[data-budget-line]').textContent, '1 fit · 0 over · 1 late · 3h of 3h · 1 untimed');
+assert.equal(late.document.querySelector('[data-budget-line]').textContent, '1 fit · 0 over · 1 late · 3h of 3h · 1 untimed · enter applies the 1 that fit');
 assert.match(late.document.querySelector('[data-budget-plan]').getAttribute('aria-label'), /1 late/);
 
 // No timed quest in view still names the budget instead of painting a fake plan.
@@ -149,6 +149,6 @@ const short = loadPanel([{
   },
   userStatus: { progress: {} },
 }], { store: { 'dqc-budget': '30' } });
-assert.equal(short.document.querySelector('[data-budget-line]').textContent, '1 fit · 0 over · 0 late · 30s of 30s');
+assert.equal(short.document.querySelector('[data-budget-line]').textContent, '1 fit · 0 over · 0 late · 30s of 30s · enter applies the 1 that fit');
 
 console.log('budget plan: cycle ladder, saved value, fit/over/late counts, untimed work and hidden quests');
