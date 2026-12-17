@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.10.0 — 2026-12-17
+
+- Copy today: a footer `copy today` control (click, Enter or Space) and a `copy this plan` link on the Time budget card copy the session plan for the active budget: the order the card shows (nearest deadline first), `[fit]` or `[over]` plus the work time on every quest, the fit/over/late totals, and a plain line when no budget is set or no timed quest is in view.
+- The link sits inside the budget card when a budget is on; the plan text comes from the same `budgetPlan()` the card paints, so the list never disagrees with the counts above it.
+- Tests: `tools/copy-day.test.js` covers the no-budget text, the 60m order and copy, keyboard Enter, the 30m fit/over marks and the card link. No new network calls and no change to pacing, enrollment or claims; ToS risk is unchanged.
+
 ## 4.9.0 — 2026-12-17
 
 - Time budget card: press Enter to select the visible supported quests that fit the active budget and clear the unsupported ones that do not; the choice is saved per account under `dqc-budget-apply` and the log names how many were selected.
