@@ -2,7 +2,7 @@
 
 A console script and userscript that finishes supported Discord Quests for you. It uses the session already open in the app, so there is no token.
 
-Release [4.10.0](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.10.0) adds a footer `copy today` control and a `copy this plan` link on the Time budget card: both copy the session plan for the active budget, nearest deadline first, with `[fit]` or `[over]` on every quest, the fit/over/late totals, and a plain message when no budget is set. The release carries `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
+Release [4.11.0](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.11.0) adds a `next deadline` line to the footer next to `copy today`: the soonest deadline among the active quests with the time left (`next: Game Night in 2h 10m`), or `next: none` when no active quest has one. The release carries `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
 
 The panel map is in [docs/PANEL-MAP.md](docs/PANEL-MAP.md): every control, its source line and its line in the built file.
 

@@ -1,8 +1,7 @@
   // ---- client internals -------------------------------------------------
   // The mangled export keys (A, Bo, h, Ay) change between Discord builds, so each module is found by a method that cannot be anything else, and the key is read from the object that actually has it.
   function allModules() {
-    const chunk = window.webpackChunkdiscord_app;
-    if (!chunk) return [];
+    const chunk = window.webpackChunkdiscord_app; if (!chunk) return [];
     const req = chunk.push([[Symbol()], {}, (r) => r]); chunk.pop();
     return Object.values(req.c || {}).map((mod) => mod && mod.exports);
   }
@@ -69,6 +68,8 @@
   }
   function expiryRows(quests, now = Date.now()) { return (quests || []).map((quest) => { const config = (quest && quest.config) || {}; const at = new Date(config.expiresAt || config.expires_at || (quest && quest.expiresAt) || 0).getTime(); return { quest, at, hours: (at - now) / 36e5 }; }).filter((row) => row.at > now && !(row.quest.userStatus && row.quest.userStatus.completedAt)).sort((a, b) => a.at - b.at).slice(0, 4); }
   function deadlineText(rows, now = Date.now()) { if (!rows || !rows.length) return null; const left = Math.max(0, rows[0].at - now), mins = Math.ceil(left / 6e4); const due = rows.filter((row) => row && row.at - rows[0].at <= 600000).length; return { text: left >= 36e5 ? Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm' : mins + 'm', soon: left < 36e5, due }; }
+  // Soonest deadline among active quests, for the footer line.
+  function nextDeadlineText(quests, now = Date.now()) { const rows = expiryRows(quests, now); if (!rows.length) return 'next: none'; const row = rows[0], quest = row.quest || {}, config = quest.config || {}, messages = config.messages || {}, raw = String(messages.questName || messages.quest_name || quest.name || 'quest'), name = raw.length > 34 ? raw.slice(0, 34).replace(/\s+\S*$/, '') + '…' : raw, left = Math.max(0, row.at - now), mins = Math.ceil(left / 6e4); return 'next: ' + name + ' in ' + (left >= 36e5 ? Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm' : mins + 'm'); }
   // A dated quest needs two numbers: time left and work left. The work adds up in deadline order because the video lane is serial.
   function planRows(quests, now = Date.now()) { let queue = 0; return expiryRows(quests, now).map((row) => { const task = taskOf(row.quest); const supported = Boolean(task && isSupported(task, row.quest)); const effort = supported ? Math.max(0, task.target - questValue(row.quest, task.key)) : 0; if (supported) queue += effort; return { ...row, task, effort, queue, state: !supported ? 'manual' : queue <= row.hours * 3600 ? 'fits' : 'late' }; }); }
   // Enrolment being blocked stops new quests; access being suspended stops every task type, video included. Reading only the first hammered a suspended account.

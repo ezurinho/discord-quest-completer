@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.11.0 — 2026-12-17
+
+- Next deadline: the footer now shows `next: <quest name> in 2h 10m` for the soonest deadline among the active quests, right after `copy today`; with no dated active quest it reads `next: none`.
+- The line comes from a pure `nextDeadlineText(quests, now)` that reuses `expiryRows`, so finished, expired and undated quests never drive it. It rises in with a 180 ms transform and opacity animation, disabled under reduce-motion, and updates in place when the quest list changes.
+- Tests: `tools/next-deadline.test.js` covers the soonest choice, short and long form, the none state, a completed or expired soonest, the footer update and the style. No new network calls and no change to pacing, enrollment or claims; ToS risk is unchanged.
+
 ## 4.10.0 — 2026-12-17
 
 - Copy today: a footer `copy today` control (click, Enter or Space) and a `copy this plan` link on the Time budget card copy the session plan for the active budget: the order the card shows (nearest deadline first), `[fit]` or `[over]` plus the work time on every quest, the fit/over/late totals, and a plain line when no budget is set or no timed quest is in view.

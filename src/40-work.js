@@ -102,7 +102,7 @@
       + (wait ? ' · rate limited, ' + mmss + ' left · until ' + coolDownClock(Date.now() + coolDownLeft()) + (coolDownStrike() ? ' · strike ' + coolDownStrike() : '') : '')
       + (suspended ? ' · QUEST ACCESS SUSPENDED' : '')
       + (state.waitingNext ? ' · waiting for quests' + (() => { const left = Math.max(0, Math.ceil(((state.pulseAt || 0) - Date.now()) / 1000)); return state.pulseAt ? ' · next check ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : ''; })() : '')
-      + (journalNote() ? ' · ' + journalNote() : '');
+      + (journalNote() ? ' · ' + journalNote() : ''); const nextBox = state.ui.querySelector('[data-next-deadline]'); if (nextBox) nextBox.textContent = nextDeadlineText(state.quests);
     const laneBox = state.ui.querySelector('[data-lanes]');
     if (laneBox) {
       laneBox.textContent = 'Video ' + (state.video ? 1 : 0) + '/1 · Game ' + activeGames.size + '/' + gameLimit() + (paused.size ? ' · ' + paused.size + ' paused' : '');
