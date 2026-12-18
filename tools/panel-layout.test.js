@@ -37,7 +37,7 @@ assert.match(panelSource, /event\.key === 'Tab'/);
 assert.equal(document.querySelectorAll('#dqc-panel').length, 1);
 assert.equal(document.querySelector('#dqc-title').textContent, 'Quest Completer');
 assert.equal(document.querySelector('#dqc-ver').textContent, 'v' + version);
-assert.equal(document.querySelectorAll('#dqc-actions button').length, 6);
+assert.equal(document.querySelectorAll('#dqc-actions button').length, 7);
 assert.equal(document.querySelector('[data-save]').textContent, 'save report', 'save report writes the completed quest report');
 assert.equal(document.querySelector('[data-save]').getAttribute('aria-label'), 'Save a report of completed quests');
 assert.equal(document.querySelector('#dqc-panel').getAttribute('data-theme'), 'dark', 'the panel starts in the dark theme');

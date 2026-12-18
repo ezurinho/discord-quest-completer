@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.12.0 — 2026-12-18
+
+- Quest detection in three layers: the Discord quest store is found by shape (`getQuest`, `getQuests`, the block fields) instead of one mangled export key, the quest cards on the page are read as a DOM fallback, and `/api/v9/quests/@me` is the last layer. A quest that misses a field is skipped, not fatal, so one odd entry no longer hides the whole list and the panel stops saying `0 quests`.
+- Simple/Advanced toggle in the header: Simple is the default (Start, Stop, status, count and next deadline), Advanced shows the chart, the log, the queue and every footer control; the choice is stored in `dqc-mode` and restored on the next mount. The update link and its changelog popover only show when a newer release really exists; a failed check or an up-to-date version keeps them hidden.
+- Tests: `tools/quest-detect.test.js` covers the store, DOM and API layers and the merge; `tools/mode-update.test.js` covers the toggle, persistence and the three update states; `tools/contract.test.js` now checks the lenient read; `tools/panel-layout.test.js` counts the new header button and the header stays under 100 px at 320-640 px. No new network calls beyond the existing release check and the quests endpoint; ToS risk is unchanged.
+
 ## 4.11.0 — 2026-12-17
 
 - Next deadline: the footer now shows `next: <quest name> in 2h 10m` for the soonest deadline among the active quests, right after `copy today`; with no dated active quest it reads `next: none`.

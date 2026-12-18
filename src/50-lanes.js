@@ -108,7 +108,7 @@
     if (left) {
       state.running = true;
       const parked = modules();
-      if (parked && parked.questStore) state.quests = allQuests(parked);
+      if (parked && parked.questStore) state.quests = refreshQuests(parked);
       if (parked && parked.api) traffic.post = parked.api.post.bind(parked.api);
       render();
       // One timer for its window: Stop cancels it and Start arms it again.
@@ -122,7 +122,7 @@
     for (const [id, entry] of state.journal) {
       if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
     }
-    if (!mods.questStore || !mods.api) {
+    if (!mods.questStore && !mods.api && !domQuests().length) {
       log('modules not found: reload (Ctrl+R) and paste again', 'err');
       stop();
       return;
@@ -139,14 +139,14 @@
     stalls.clear();
     videoClock.clear();
     state.sig = '';
-    traffic.post = mods.api.post.bind(mods.api);
+    if (mods.api) traffic.post = mods.api.post.bind(mods.api);
     state.mods = mods;
     state.key = streamKey(mods); state.chosen = false; // re-evaluate once a call can be keyed
     syncAccount(); pausedLoad(); // a pause belongs to its account
     patchRunStore(mods);
-    state.quests = allQuests(mods);
+    state.quests = await loadQuests(mods);
     render();
-    log(state.quests.length + ' quests on this account');
+    log(state.quests.length + ' quests on this account' + (state.quests.some((q) => q.fromDom) ? ' · read from the page' : ''));
     const resumedNote = journalNote();
     if (resumedNote) log(resumedNote, 'ok');
     // While the block is live every enrolment answers the same: ask once.
@@ -177,7 +177,7 @@
     startVideos();
     function pulse() {
       if (!state.running) return; state.pulseAt = Date.now() + 60000;
-      state.quests = allQuests(mods);
+      const fresh = refreshQuests(mods); if (fresh.length) state.quests = fresh;
       // "Join a voice channel first" is the card's remedy: re-read the key
       // every pulse so joining after Start unlocks activity quests.
       state.key = streamKey(mods);
@@ -258,22 +258,9 @@
   window.__dqcStop = closePanel;
   // The console is the interface here, so the lanes are readable and drivable from it too.
   window.__dqc = {
-    stop,
-    pause: (id) => { if (!paused.has(id)) togglePause(id); },
-    resume: (id) => { if (paused.has(id)) togglePause(id); },
-    lanes: () => ({
-      video: state.video ? 1 : 0,
-      videoLimit: 1,
-      game: activeGames.size,
-      gameLimit: gameLimit(),
-      active: Array.from(activeGames),
-      paused: Array.from(paused)
-    }),
-    // The smoke suite drives the timer without waiting a minute for it.
-    pulse: () => { if (state.pulseFn) state.pulseFn(); },
-    running: () => state.running,
-    waitingNext: () => Boolean(state.waitingNext),
-    selected: () => Array.from(state.selected)
+    stop, pause: (id) => { if (!paused.has(id)) togglePause(id); }, resume: (id) => { if (paused.has(id)) togglePause(id); },
+    lanes: () => ({ video: state.video ? 1 : 0, videoLimit: 1, game: activeGames.size, gameLimit: gameLimit(), active: Array.from(activeGames), paused: Array.from(paused) }),
+    pulse: () => { if (state.pulseFn) state.pulseFn(); }, running: () => state.running, waitingNext: () => Boolean(state.waitingNext), selected: () => Array.from(state.selected)
   };
   pausedLoad();
   mount();
@@ -282,6 +269,6 @@
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
   // The timer test drives the real heartbeat, not a copy of it.
-  if (window.__dqcHarness) window.__dqcTest = {     mount, cardFor, render, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, taskOf, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, toggleHidden, clearHidden, togglePinned, readyClaimable, claimAllReady, summaryText, copySummary, dayText, copyDay, nextDeadlineText, planText, copyPlan, csvText, copyCsv, prefsData, prefsJson, prefsFill, exportPrefs, importPrefsText, importPrefs, togglePrefs, densityMode, cycleDensity, applyDensity, armAudio, beepReady, alertOn, videoDelay, paceMode, cyclePace, gameLimit, setGameLimit, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; }, questType, setQuestType, cycleType, selectableQuests, toggleSelectVisible, questReward, setQuestReward, cycleReward, rewardKind, minOrbs, minOrbsNext, setMinOrbs, cycleMinOrbs, isExpanded, questDetails, toggleDetails, resetFilters, toggleKeys, autoOnly, fitOnly, drivableQuest, fitsDeadline, toggleAuto, toggleFit, workLeft, sortMode, sortLabel, budgetMinutes, budgetNext, budgetLabel, cycleBudget, budgetPlan, applyBudget, budgetApply };
+  if (window.__dqcHarness) window.__dqcTest = {     mount, cardFor, render, modeName, applyMode, cycleMode, domQuests, apiQuests, refreshQuests, loadQuests, allQuests, modules, storeIn, apiIn, questList, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, taskOf, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, toggleHidden, clearHidden, togglePinned, readyClaimable, claimAllReady, summaryText, copySummary, dayText, copyDay, nextDeadlineText, planText, copyPlan, csvText, copyCsv, prefsData, prefsJson, prefsFill, exportPrefs, importPrefsText, importPrefs, togglePrefs, densityMode, cycleDensity, applyDensity, armAudio, beepReady, alertOn, videoDelay, paceMode, cyclePace, gameLimit, setGameLimit, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; }, questType, setQuestType, cycleType, selectableQuests, toggleSelectVisible, questReward, setQuestReward, cycleReward, rewardKind, minOrbs, minOrbsNext, setMinOrbs, cycleMinOrbs, isExpanded, questDetails, toggleDetails, resetFilters, toggleKeys, autoOnly, fitOnly, drivableQuest, fitsDeadline, toggleAuto, toggleFit, workLeft, sortMode, sortLabel, budgetMinutes, budgetNext, budgetLabel, cycleBudget, budgetPlan, applyBudget, budgetApply };
   window.addEventListener('beforeunload', stop);
 })();
