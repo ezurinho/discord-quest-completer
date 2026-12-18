@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.13.0 — 2026-12-18
+
+- Closing-soon line under the daily counter: counts the active quests that end in the next 24 hours and names the first one (for example `closing soon: 2 end in 6h 10m`), amber under one hour, `closing soon: none` otherwise. It reads the quest expiry field `config.expiresAt` or `expires_at`, the field the Discord quest API sends.
+- Tests: `tools/closing-soon.test.js` (17 checks) wired into `npm run check`.
+
 ## 4.12.1 — 2026-12-18
 
 - Header fit on narrow panels: below 380 px the header buttons use a tighter gap, padding and 9 px type, so all seven buttons (including the new Simple/Advanced toggle) stay on one row and the header stays under 100 px tall on Linux and Windows font metrics.

@@ -1,2 +1,2 @@
-da7d9c8fad02a694d532c10d0288a26c0b089042b6a2b95bb05796999fe5d1b2  discord-quest-completer.user.js
-069ed7b48796b107c528d5da348d74412dd84509ce26d8e18639043b09186c89  discord-quest-completer.js
+3fe202e5794354cb94f9378cb3a251aed122a4f6a787d8575ee4443950ddfead  discord-quest-completer.user.js
+3c4d2919fe5ff639844c157cd41a25002c1ffce8f262b2612882d3b3ececd51c  discord-quest-completer.js
