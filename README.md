@@ -2,7 +2,7 @@
 
 A console script and userscript that finishes supported Discord Quests for you. It uses the session already open in the app, so there is no token.
 
-Release [4.12.0](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.12.0) reads quests in three layers: the Discord quest store (found by shape, not by one mangled key), the quest cards on the page and the same-origin `/api/v9/quests/@me` endpoint. A quest with a missing field is skipped instead of hiding the whole list, so the panel no longer says `0 quests` on a page full of them. It also adds a Simple/Advanced toggle (Simple by default, remembered) and shows the update link only when a newer release exists. The release carries `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
+Release [4.12.1](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.12.1) reads quests in three layers: the Discord quest store (found by shape, not by one mangled key), the quest cards on the page and the same-origin `/api/v9/quests/@me` endpoint. A quest with a missing field is skipped instead of hiding the whole list, so the panel no longer says `0 quests` on a page full of them. It also adds a Simple/Advanced toggle (Simple by default, remembered) and shows the update link only when a newer release exists. The release carries `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
 
 The panel map is in [docs/PANEL-MAP.md](docs/PANEL-MAP.md): every control, its source line and its line in the built file.
 

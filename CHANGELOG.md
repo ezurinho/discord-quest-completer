@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.12.1 — 2026-12-18
+
+- Header fit on narrow panels: below 380 px the header buttons use a tighter gap, padding and 9 px type, so all seven buttons (including the new Simple/Advanced toggle) stay on one row and the header stays under 100 px tall on Linux and Windows font metrics.
+- Tests: `tools/panel-layout.test.js` still checks 320, 360, 380, 480 and 640 px; no behaviour change from 4.12.0.
+
 ## 4.12.0 — 2026-12-18
 
 - Quest detection in three layers: the Discord quest store is found by shape (`getQuest`, `getQuests`, the block fields) instead of one mangled export key, the quest cards on the page are read as a DOM fallback, and `/api/v9/quests/@me` is the last layer. A quest that misses a field is skipped, not fatal, so one odd entry no longer hides the whole list and the panel stops saying `0 quests`.
