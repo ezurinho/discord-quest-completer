@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.15.0 — 2026-12-18
+
+- Total time left line in the footer: adds the remaining time of every active quest (for example `time left 1d 4h · 3 quests`). Completed, expired and undated quests stay out; with no active quest the line reads `time left —`. It shares the existing helper line in the build to stay at the 1,300-line wall.
+- Tests: `tools/quest-timeleft.test.js` wired into `npm run check`.
+
 ## 4.14.0 — 2026-12-18
 
 - Pending vs claimed line in the footer: counts the quests still to claim and the quests already claimed (for example `3 pending · 2 claimed`). It sits next to the next-deadline and closing-soon lines, stays visible in Simple mode and reads the `userStatus.claimedAt` field of every quest.
