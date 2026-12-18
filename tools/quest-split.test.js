@@ -64,7 +64,7 @@ assert.equal(holes.pending, 2, 'missing entries and missing userStatus stay safe
 assert.equal(holes.text, '2 pending · 0 claimed', 'missing userStatus counts as pending');
 
 assert.match(source, /<span class="dqc-next" data-split role="status" aria-live="polite" data-pending="0" data-claimed="0"/, 'the panel has the split line in the footer');
-assert.match(source, /:not\(\[data-closing\]\):not\(\[data-split\]\):not\(\[data-timeleft\]\)\{display:none\}/, 'Simple mode keeps the split and time left lines in the footer');
+assert.match(source, /:not\(\[data-closing\]\):not\(\[data-split\]\):not\(\[data-timeleft\]\):not\(\[data-history\]\)\{display:none\}/, 'Simple mode keeps the split and time left lines in the footer');
 assert.match(source, /splitBox\.textContent = split\.text;/, 'the render writes the split text');
 assert.match(source, /splitBox\.setAttribute\('data-pending', String\(split\.pending\)\);/, 'the render marks the pending count');
 assert.match(source, /splitBox\.setAttribute\('data-claimed', String\(split\.claimed\)\);/, 'the render marks the claimed count');

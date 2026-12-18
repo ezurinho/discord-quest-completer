@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.16.0 — 2026-12-18
+
+- Expiring alert: a quest that ends inside 24 hours raises one notice (`<name> ends in 6h 10m`) in the log, once per quest, and the header deadline turns amber.
+- Quest history: claimed quests are kept in a local per-account list and the footer shows `history 12 quests · 3,450 orbs`.
+- Auto-claim: a quest that turns ready while the panel is running is claimed by itself once (the claim-all button still works).
+- Update check: GitHub API first (CORS safe), raw file on main as fallback; the update note now has `download & verify` which downloads with retry and Range resume, checks SHA-256 against `SHA256SUMS.txt` and applies the new script.
+- Tests: `tools/round416.test.js` wired into `npm run check`.
+
 ## 4.15.0 — 2026-12-18
 
 - Total time left line in the footer: adds the remaining time of every active quest (for example `time left 1d 4h · 3 quests`). Completed, expired and undated quests stay out; with no active quest the line reads `time left —`. It shares the existing helper line in the build to stay at the 1,300-line wall.

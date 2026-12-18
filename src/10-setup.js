@@ -1,5 +1,5 @@
   const NAME = 'Quest Completer';
-  const VERSION = '4.15.0';
+  const VERSION = '4.16.0';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000;
   const VIDEO_MAX_MS = 9500;
@@ -30,8 +30,7 @@
   const JOURNAL_STATES = ['done', 'skipped', 'failed'];
   const JOURNAL_TTL_MS = 12 * 60 * 60 * 1000;
   const journalRecent = (list) => list.sort((a, b) => b[1].at - a[1].at).slice(0, SAVED_LIMIT);
-  function journalLoad() {
-    state.journal = new Map();
+  function journalLoad() { state.journal = new Map();
     const key = accountKey(JOURNAL_KEY); if (!key) return;
     let raw = {};
     try { raw = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (err) { raw = {}; }
@@ -50,8 +49,7 @@
     }
     if (imported) journalSave();
   }
-  function journalSave() {
-    const key = accountKey(JOURNAL_KEY); if (!key) return;
+  function journalSave() { const key = accountKey(JOURNAL_KEY); if (!key) return;
     const out = {}; journalRecent(Array.from(state.journal.entries())).forEach(([id, entry]) => { out[id] = { state: entry.state, at: entry.at }; });
     try { localStorage.setItem(key, JSON.stringify(out)); } catch (err) { /* private mode */ }
   }
@@ -61,7 +59,7 @@
     else if (stateName === 'done') state.retries.delete(id);
     journalSave();
   }
-  function journalFresh(entry) { return Boolean(entry) && entry.at <= Date.now() && Date.now() - entry.at < JOURNAL_TTL_MS; }
+  function journalFresh(entry) { return Boolean(entry) && entry.at <= Date.now() && Date.now() - entry.at < JOURNAL_TTL_MS; } const HIST_KEY = 'dqc-history', EXPIRING_KEY = 'dqc-expiring'; function histLoad() { try { const raw = JSON.parse(localStorage.getItem(accountKey(HIST_KEY)) || '[]'); return Array.isArray(raw) ? raw.filter((entry) => entry && entry.id && entry.name) : []; } catch (err) { return []; } } function histSave(list) { const key = accountKey(HIST_KEY); if (!key) return; try { localStorage.setItem(key, JSON.stringify(list.slice(-200))); } catch (err) { /* private mode */ } } function histAdd(id, name, orbs) { const list = histLoad(); if (!id || list.some((entry) => entry.id === String(id))) return list; list.push({ id: String(id), name: String(name || 'quest').slice(0, 60), orbs: Number(orbs) || 0, at: Date.now() }); histSave(list); return list; } function expiringLoad() { try { const raw = JSON.parse(localStorage.getItem(accountKey(EXPIRING_KEY)) || '[]'); return new Set(Array.isArray(raw) ? raw.map(String) : []); } catch (err) { return new Set(); } } function expiringSave(set) { const key = accountKey(EXPIRING_KEY); if (!key) return; try { localStorage.setItem(key, JSON.stringify(Array.from(set).slice(-200))); } catch (err) { /* private mode */ } }
   function journalNote() {
     const live = new Set(state.quests.map((quest) => quest.id));
     const counts = { done: 0, skipped: 0, failed: 0 };
@@ -71,8 +69,7 @@
     const parts = JOURNAL_STATES.filter((name) => counts[name]).map((name) => counts[name] + ' ' + name); return parts.length ? 'saved journal: ' + parts.join(', ') : '';
   }
   // Resolve the account before Start too: the checkbox can be used while the panel is only being configured, and that choice still needs an owner.
-  function resolveAccount() {
-    try {
+  function resolveAccount() { try {
       const mods = state.mods || modules();
       const user = mods.userStore && mods.userStore.getCurrentUser && mods.userStore.getCurrentUser();
       if (user && user.id) return String(user.id);

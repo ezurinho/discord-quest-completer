@@ -113,11 +113,12 @@
     doctor.hidden = false; state.doctorChecking = true; doctor.setAttribute('aria-busy', 'true'); if (close && close.focus) close.focus(); renderDoctor(doctorRows(doctorInfo()));
     fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store', ...(typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(8000) } : {}) }).then((r) => r.ok ? r.json() : null).then((release) => { state.doctorChecking = false; doctor.setAttribute('aria-busy', 'false'); if (!release || !release.tag_name) { renderDoctor(doctorRows(doctorInfo())); return; } state.latestRelease = String(release.tag_name).replace(/^v/, ''); if (state.ui && !state.ui.querySelector('[data-doctor]').hidden) renderDoctor(doctorRows(doctorInfo())); }).catch(() => { state.doctorChecking = false; doctor.setAttribute('aria-busy', 'false'); renderDoctor(doctorRows(doctorInfo())); /* offline: the screen keeps "not checked" */ });
   }
-  // The header version is a release link. One read per paste turns it into an
-  // update notice when the latest tag is newer; a failure leaves it plain.
-  function checkUpdate() { if (typeof fetch !== 'function') return; const link = state.ui && state.ui.querySelector('#dqc-upd'), note = state.ui && state.ui.querySelector('#dqc-upd-note');
-    fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store', ...(typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(8000) } : {}) }).then((r) => r.ok ? r.json() : null).then((release) => { const latest = release && String(release.tag_name || '').replace(/^v/, ''); if (!latest || !link) return; state.latestRelease = latest; if (!newerRelease(latest, VERSION)) return; link.textContent = 'update v' + latest; link.title = 'v' + latest + ' is available. Click to open the release.'; link.hidden = false; if (note) { const raw = String((release && release.body) || '').split('\n').map((line) => line.trim()).filter((line) => line && !/^#/.test(line)); const bullets = raw.filter((line) => /^[-*]/.test(line)).map((line) => line.replace(/^[-*]\s*/, '').replace(/[#*_`>\[\]]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 3); const fallback = raw.filter((line) => !/^[-*]/.test(line))[0] || ''; const short = (bullets.length ? bullets : [fallback || 'open the release page']).map((line) => line.slice(0, 110)); const ver = note.querySelector('[data-upd-ver]'), list = note.querySelector('[data-upd-list]'); if (ver) ver.textContent = 'v' + latest + ' · what changed'; if (list) list.innerHTML = short.map((line) => '<li>' + esc(line) + '</li>').join(''); note.title = short.join(' · '); note.hidden = true; link.setAttribute('aria-expanded', 'false'); }
-    }).catch(() => {}); }
+  // The header version is a release link. One read per paste turns it into an update notice when the latest tag is newer.
+  // The GitHub API is the primary source because it sends CORS headers; the raw file on main is the fallback.
+  function updateNote(release, latest, link, note) { link.textContent = 'update v' + latest; link.title = 'v' + latest + ' is available. Click to see what changed.'; link.hidden = false; const open = note && note.querySelector('#dqc-upd-open'); if (open) open.setAttribute('href', 'https://github.com/ezurinho/discord-quest-completer/releases/tag/v' + latest); const get = note && note.querySelector('#dqc-upd-get'); if (get) get.hidden = false; if (!note) return; const raw = String((release && release.body) || '').split('\n').map((line) => line.trim()).filter((line) => line && !/^#/.test(line)); const bullets = raw.filter((line) => /^[-*]/.test(line)).map((line) => line.replace(/^[-*]\s*/, '').replace(/[#*_`>\[\]]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 3); const fallback = raw.filter((line) => !/^[-*]/.test(line))[0] || ''; const short = (bullets.length ? bullets : [fallback || 'open the release page']).map((line) => line.slice(0, 110)); const ver = note.querySelector('[data-upd-ver]'), list = note.querySelector('[data-upd-list]'); if (ver) ver.textContent = 'v' + latest + ' · what changed'; if (list) list.innerHTML = short.map((line) => '<li>' + esc(line) + '</li>').join(''); note.title = short.join(' · '); note.hidden = true; link.setAttribute('aria-expanded', 'false'); }
+  async function readLatestRelease() { try { const res = await fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store', ...(typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(8000) } : {}) }); if (res && res.ok) { const release = await res.json(); if (release && release.tag_name) return release; } } catch (err) { /* offline or rate limited: try the raw mirror */ } try { const res = await fetch(UPDATE_RAW + UPDATE_USER, { cache: 'no-store' }); if (res && res.ok) { const text = await res.text(), match = /@version\s+([\d.]+)/.exec(text); if (match) return { tag_name: 'v' + match[1], body: '', assets: [] }; } } catch (err) { /* offline */ } return null; }
+  async function applyUpdate() { const release = state.updateRelease || {}; const latest = String(release.tag_name || '').replace(/^v/, ''); if (!latest) return; const asset = ((release.assets || []).find((item) => item && item.name === UPDATE_USER) || {}).browser_download_url || ''; const candidates = [asset, UPDATE_RAW + UPDATE_USER].filter(Boolean); let sums = ''; try { const res = await fetch(UPDATE_RAW + 'SHA256SUMS.txt', { cache: 'no-store' }); if (res && res.ok) sums = await res.text(); } catch (err) { sums = ''; } const want = sumFor(sums, UPDATE_USER); let text = ''; for (const url of candidates) { try { const bytes = await fetchUserScript(url); const hash = await sha256Hex(bytes); if (want && hash !== want) { log('update checksum mismatch · trying next source', 'warn'); continue; } text = new TextDecoder('utf-8').decode(bytes); break; } catch (err) { log('update download failed: ' + errorText(err), 'err'); } } if (!text) { log('update download failed · try the release page', 'err'); return; } log('update v' + latest + ' downloaded · sha256 ' + (want ? 'ok' : 'unchecked') + ' · ' + text.length + ' bytes', 'ok'); try { new Function(text)(); } catch (err) { try { await navigator.clipboard.writeText(text); log('update could not apply · copied the new script to the clipboard', 'warn'); } catch (copyErr) { log('update could not apply: ' + errorText(err), 'err'); } } }
+  function checkUpdate() { if (typeof fetch !== 'function') return; const link = state.ui && state.ui.querySelector('#dqc-upd'), note = state.ui && state.ui.querySelector('#dqc-upd-note'); readLatestRelease().then((release) => { const latest = release && String(release.tag_name || '').replace(/^v/, ''); if (!latest || !link) return; state.latestRelease = latest; if (!newerRelease(latest, VERSION)) return; state.updateRelease = release; updateNote(release, latest, link, note); }).catch(() => {}); }
   // Print what the client holds for these quests.
   function diagnose() {
     const mods = state.mods || modules();
@@ -153,6 +154,7 @@
     try {
       await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest));
       rememberClaimed(quest.id);
+      histAdd(quest.id, name, orbsOf(quest));
       log('claimed ' + name, 'ok');
     } catch (err) {
       // One retry: a claim that lost a race with the completion heartbeat is worth another try, a 404 is not.
@@ -167,6 +169,7 @@
       }
       if (done) {
         rememberClaimed(quest.id);
+        histAdd(quest.id, name, orbsOf(quest));
         log('claimed ' + name + ' (second try)', 'ok');
       } else {
         rememberClaimFailed(quest.id);
@@ -178,7 +181,7 @@
       render();
     }
   }
-  const claimAllBusy = { on: false };
+  const claimAllBusy = { on: false }; const autoClaimTried = new Set();
   function readyClaimable() { return state.quests.filter((quest) => !isHidden(quest.id) && quest.userStatus && quest.userStatus.completedAt && !quest.userStatus.claimedAt && journalState(quest.id) !== 'done' && !claimBusy.has(quest.id)); }
   async function claimAllReady() {
     if (claimAllBusy.on) return;

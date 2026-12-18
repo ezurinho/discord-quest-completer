@@ -104,7 +104,7 @@ test('a newer release shows the update button and opens a short changelog popove
   const items = note.querySelectorAll('[data-upd-list] li').map((node) => node.textContent);
   assert.deepEqual(items, ['keep the panel inside a narrow window', 'name the update', 'third line'], 'up to three short lines');
   assert.doesNotMatch(items.join(' '), /What changed/, 'a heading is not the changelog line');
-  assert.match(note.querySelector('#dqc-upd-open').getAttribute('href'), /releases\/latest$/);
+  assert.match(note.querySelector('#dqc-upd-open').getAttribute('href'), /releases\/tag\/v99\.0\.0$/);
   const panel = document.querySelector('#dqc-panel');
   for (const handler of panel.listeners.get('keydown') || []) handler({ key: 'Escape', preventDefault() {} });
   assert.equal(note.hidden, true, 'Escape closes the popover');
