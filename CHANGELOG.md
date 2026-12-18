@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.14.0 — 2026-12-18
+
+- Pending vs claimed line in the footer: counts the quests still to claim and the quests already claimed (for example `3 pending · 2 claimed`). It sits next to the next-deadline and closing-soon lines, stays visible in Simple mode and reads the `userStatus.claimedAt` field of every quest.
+- Tests: `tools/quest-split.test.js` (11 checks) wired into `npm run check`.
+
 ## 4.13.0 — 2026-12-18
 
 - Closing-soon line under the daily counter: counts the active quests that end in the next 24 hours and names the first one (for example `closing soon: 2 end in 6h 10m`), amber under one hour, `closing soon: none` otherwise. It reads the quest expiry field `config.expiresAt` or `expires_at`, the field the Discord quest API sends.
