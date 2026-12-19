@@ -67,7 +67,8 @@ assert.equal(listed[0].userStatus.completedAt, '2026-12-19T09:00:00Z', 'top-leve
 assert.equal(listed[0].userStatus.assignmentMethod, 'TIERED');
 assert.equal(listed[1].userStatus.completedAt, '2026-12-19T09:00:00Z', 'userStatus still works');
 assert.equal(listed[0].userStatus.claimedAt, null, 'claimed_at null stays null');
-assert.match(client, /questList\(\(body && body\.quests\) \|\| body\)/, 'the { quests } envelope is unwrapped before questList');
+assert.match(client, /parseQuestsEnvelope\(body\)/, 'the { quests } envelope is unwrapped before questList');
+assert.match(client, /Array\.isArray\(body\.quests\)/, 'the envelope parser reads the quests array');
 assert.equal(questList({ q1: videoQuest('q1') }).length, 1, 'object maps still read');
 assert.equal(questList(null).length, 0, 'junk reads empty');
 
@@ -86,17 +87,17 @@ assert.equal(orbsOf({}), 0, 'missing rewards read zero');
 assert.equal(orbsOf(tiered), orbsOf(tiered), 'repeatable');
 
 // ---- the real endpoint is asked before deciding --------------------------
-assert.match(client, /async function loadQuests\(mods\) \{ const local = refreshQuests\(mods\), api = await apiQuests\(mods\); if \(!api\.length\) return local;/, 'loadQuests awaits the real GET /quests/@me before returning');
+assert.match(client, /async function loadQuests\(mods\) \{ const local = refreshQuests\(mods\), read = await apiQuestsState\(mods\), api = read\.quests;/, 'loadQuests awaits the real GET /quests/@me before returning');
 assert.ok(!/async function loadQuests\(mods\) \{ const list = refreshQuests\(mods\); if \(list\.length\) return list;/.test(client), 'no early return before the endpoint');
-assert.match(client, /function apiQuests\(mods\)[\s\S]*?'\/quests\/@me'[\s\S]*?\/api\/v9\/quests\/@me/, 'api.get then fetch of /api/v9/quests/@me');
+assert.match(client, /function apiQuestsState\(mods\)[\s\S]*?'\/quests\/@me'[\s\S]*?\/api\/' \+ ver \+ '\/quests\/@me/, 'api.get then fetch of /api/v9/quests/@me');
 assert.match(client, /return mergeQuests\(api, local\)\.map/, 'endpoint quests win over page cards, page extras stay');
-assert.ok(lanes.includes('state.questsLoading = true; state.quests = await loadQuests(mods); state.questsLoading = false;'), 'loading flag wraps the await');
+assert.ok(lanes.includes('state.questsLoading = true; state.questsRead = null; state.quests = await loadQuests(mods); state.questsRead = questReadInfo(); state.questsLoading = false;'), 'loading flag wraps the await');
 assert.match(work, /state\.questsLoading && !\(state\.quests \|\| \[\]\)\.length \? \{ text: 'loading quests…'/, 'the footer says loading instead of 0 pending while the endpoint answers');
 assert.match(source, /function normStatus\(/, 'the built script carries normStatus');
-assert.match(source, /api = await apiQuests\(mods\); if \(!api\.length\) return local/, 'the built script awaits the endpoint');
+assert.match(source, /read = await apiQuestsState\(mods\), api = read\.quests;/, 'the built script awaits the endpoint');
 
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-assert.equal(pkg.version, '4.19.0');
+assert.ok(/^4\.(19|2\d)\./.test(pkg.version), 'version is 4.19 or newer');
 assert.ok(pkg.scripts.check.includes('tools/round419.test.js'), 'round 419 test is wired into npm run check');
 assert.ok(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8').includes('## 4.19.0'));
 console.log('round 419: endpoint first, quest_user_status shape, TIERED orbs, loading state');

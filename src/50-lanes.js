@@ -144,9 +144,10 @@
     state.key = streamKey(mods); state.chosen = false; // re-evaluate once a call can be keyed
     syncAccount(); pausedLoad(); // a pause belongs to its account
     patchRunStore(mods);
-    state.questsLoading = true; state.quests = await loadQuests(mods); state.questsLoading = false;
+    state.questsLoading = true; state.questsRead = null; state.quests = await loadQuests(mods); state.questsRead = questReadInfo(); state.questsLoading = false;
     render();
     log(state.quests.length + ' quests on this account' + (state.quests.some((q) => q.fromDom) ? ' · read from the page' : ''));
+ if (state.questsRead && state.questsRead.ok === false && !state.quests.length) log('could not read quests · retry', 'err');
     const resumedNote = journalNote();
     if (resumedNote) log(resumedNote, 'ok');
     // While the block is live every enrolment answers the same: ask once.
@@ -269,6 +270,6 @@
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen';
   // The timer test drives the real heartbeat, not a copy of it.
-  if (window.__dqcHarness) window.__dqcTest = {     mount, cardFor, render, modeName, applyMode, cycleMode, domQuests, apiQuests, refreshQuests, loadQuests, allQuests, modules, storeIn, apiIn, questList, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, taskOf, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, toggleHidden, clearHidden, togglePinned, readyClaimable, claimAllReady, summaryText, copySummary, dayText, copyDay, nextDeadlineText, planText, copyPlan, csvText, copyCsv, prefsData, prefsJson, prefsFill, exportPrefs, importPrefsText, importPrefs, togglePrefs, densityMode, cycleDensity, applyDensity, armAudio, beepReady, alertOn, videoDelay, paceMode, cyclePace, gameLimit, setGameLimit, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; }, questType, setQuestType, cycleType, selectableQuests, toggleSelectVisible, questReward, setQuestReward, cycleReward, rewardKind, minOrbs, minOrbsNext, setMinOrbs, cycleMinOrbs, isExpanded, questDetails, toggleDetails, resetFilters, toggleKeys, autoOnly, fitOnly, drivableQuest, fitsDeadline, toggleAuto, toggleFit, workLeft, sortMode, sortLabel, budgetMinutes, budgetNext, budgetLabel, cycleBudget, budgetPlan, applyBudget, budgetApply };
+  if (window.__dqcHarness) window.__dqcTest = {     mount, cardFor, render, modeName, applyMode, cycleMode, domQuests, apiQuests, refreshQuests, loadQuests, questReadInfo, apiQuestsState, allQuests, modules, storeIn, apiIn, questList, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, taskOf, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, toggleHidden, clearHidden, togglePinned, readyClaimable, claimAllReady, summaryText, copySummary, dayText, copyDay, nextDeadlineText, planText, copyPlan, csvText, copyCsv, prefsData, prefsJson, prefsFill, exportPrefs, importPrefsText, importPrefs, togglePrefs, densityMode, cycleDensity, applyDensity, armAudio, beepReady, alertOn, videoDelay, paceMode, cyclePace, gameLimit, setGameLimit, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; }, questType, setQuestType, cycleType, selectableQuests, toggleSelectVisible, questReward, setQuestReward, cycleReward, rewardKind, minOrbs, minOrbsNext, setMinOrbs, cycleMinOrbs, isExpanded, questDetails, toggleDetails, resetFilters, toggleKeys, autoOnly, fitOnly, drivableQuest, fitsDeadline, toggleAuto, toggleFit, workLeft, sortMode, sortLabel, budgetMinutes, budgetNext, budgetLabel, cycleBudget, budgetPlan, applyBudget, budgetApply };
   window.addEventListener('beforeunload', stop);
 })();

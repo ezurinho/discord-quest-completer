@@ -73,7 +73,7 @@
     return store.isQuestAccessSuspended === true ? new Date(0) : null;
   }
   // A quest that misses a field is skipped, not fatal: one odd entry must not hide the whole list.
-  function questList(raw) { if (!raw || typeof raw !== 'object') return []; const list = raw instanceof Map ? Array.from(raw.values()) : Array.isArray(raw) ? raw : Object.values(raw); return list.map((q) => (q && q.quest && q.quest.id ? q.quest : q)).filter((q) => q && typeof q.id === 'string' && q.config && taskKeysOf(configOf(q).tasks).length).map((q) => Object.assign({}, q, { userStatus: normStatus(q.userStatus || q.quest_user_status) })); }
+  function questList(raw) { if (!raw || typeof raw !== 'object') return []; const list = raw instanceof Map ? Array.from(raw.values()) : Array.isArray(raw) ? raw : Object.values(raw); return list.map((q) => (q && q.quest && q.quest.id ? q.quest : q)).filter((q) => q && typeof q.id === 'string' && q.config && taskKeysOf(configOf(q).tasks).length).map((q) => Object.assign({}, q, { userStatus: normStatus(q.userStatus || q.user_status || q.quest_user_status) })); }
   function allQuests(mods) { const store = mods && mods.questStore; let raw = null; try { raw = store && (store.quests || (typeof store.getQuests === 'function' ? store.getQuests() : null)); } catch (err) { raw = null; } return questList(raw).filter((quest) => !isExpired(quest)); }
   // The page itself lists the quests even when the client store is renamed: read the cards as a fallback.
   function domQuests() { const out = [], seen = {};
@@ -87,16 +87,15 @@
     });
     return out;
   }
-  // Last layer: the same-origin quests endpoint of the logged-in session.
-  async function apiQuests(mods) { const api = mods && mods.api;
-    try { if (api && typeof api.get === 'function') { const res = await api.get({ url: '/quests/@me' }), body = res && (res.body || res), list = body && (body.quests || body); if (list) return questList(list); } } catch (err) { /* fall through to fetch */ }
-    try { if (typeof fetch === 'function') { const res = await fetch('/api/v9/quests/@me', { credentials: 'include', cache: 'no-store' }); if (res && res.ok) { const body = await res.json(); return questList((body && body.quests) || body); } } } catch (err) { /* no session */ }
-    return [];
-  }
+  let questRead = { ok: false, done: false, source: '', error: '' }; function questReadInfo() { return Object.assign({}, questRead); } function parseQuestsEnvelope(body) { if (!body || typeof body !== 'object') return null; if (Array.isArray(body)) return questList(body); if (Array.isArray(body.quests) || Array.isArray(body.blocked_quests)) return questList((body.quests || []).concat(body.blocked_quests || [])); if (!body.quests && !body.blocked_quests && !body.error && !body.message) { const vals = Object.values(body); if (vals.length && vals.every((v) => v && typeof v === 'object')) return questList(vals); } return null; }
+  async function apiQuestsState(mods) { const api = mods && mods.api; let error = ''; const out = (ok, quests, source) => ({ ok, quests, source, error: ok ? '' : (error || 'no session') });
+    if (api && typeof api.get === 'function') { try { const res = await api.get({ url: '/quests/@me' }); if (res && (res.ok === false || (res.status && res.status >= 400))) error = 'HTTP ' + (res.status || 'error'); else { const body = res && (res.body !== undefined ? res.body : res); const list = parseQuestsEnvelope(body); if (list) return out(true, list, 'api'); error = 'unexpected response'; } } catch (err) { error = String((err && err.message) || err); } }
+    if (typeof fetch === 'function') { for (const ver of ['v9', 'v10']) { for (let attempt = 0; attempt < 2; attempt += 1) { try { const res = await fetch('/api/' + ver + '/quests/@me', { credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' } }); if (res && res.ok) { const body = await res.json(); const list = parseQuestsEnvelope(body); if (list) return out(true, list, ver); error = 'unexpected response'; } else { error = 'HTTP ' + ((res && res.status) || 'error'); if (res && res.status >= 400 && res.status < 500) break; } } catch (err) { error = String((err && err.message) || err); } if (attempt === 0 && typeof setTimeout === 'function') await new Promise((r) => setTimeout(r, 250)); } } }
+    return out(false, [], ''); } async function apiQuests(mods) { return (await apiQuestsState(mods)).quests; }
   function mergeQuests(base, extra) { const seen = {}, out = []; (base || []).concat(extra || []).forEach((q) => { if (q && q.id && !seen[q.id]) { seen[q.id] = 1; out.push(q); } }); return out; }
   function refreshQuests(mods) { return mergeQuests(allQuests(mods), domQuests()); }
   // Always ask the real GET /quests/@me before deciding: the store and the page cards often lack userStatus, which read as '0 pending' while quests waited.
-  async function loadQuests(mods) { const local = refreshQuests(mods), api = await apiQuests(mods); if (!api.length) return local; return mergeQuests(api, local).map((quest) => { const hit = local.find((row) => row.id === quest.id); return hit ? Object.assign({}, hit, quest, { userStatus: normStatus(Object.assign({}, hit.userStatus, quest.userStatus)) }) : quest; }); }
+  async function loadQuests(mods) { const local = refreshQuests(mods), read = await apiQuestsState(mods), api = read.quests; questRead = { ok: read.ok, done: true, source: read.source, error: read.error }; if (!api.length) return local; return mergeQuests(api, local).map((quest) => { const hit = local.find((row) => row.id === quest.id); return hit ? Object.assign({}, hit, quest, { userStatus: normStatus(Object.assign({}, hit.userStatus, quest.userStatus)) }) : quest; }); }
   function taskKeysOf(tasks) { return tasks instanceof Map ? Array.from(tasks.keys()) : Object.keys(tasks || {}); }
   function taskAt(tasks, key) { return tasks instanceof Map ? tasks.get(key) : tasks && tasks[key]; }
   // Discord hands the same payload back as a Map on some builds; Object.keys on a Map is empty, which read as "quest without tasks" and skipped every one of them.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.20.0 — 2026-12-20
+
+- Real `/quests/@me` envelope: `parseQuestsEnvelope()` accepts `{ quests, excluded_quests, quest_enrollment_blocked_until }` (plus `blocked_quests` when present), rejects error bodies and non-object JSON, and `questList()` now reads each quest's top-level `user_status` in addition to `userStatus` and `quest_user_status`, so completed/claimed state from the endpoint is never dropped.
+- `apiQuestsState()` tries the api module's `get('/quests/@me')`, then same-origin `fetch('/api/v9/quests/@me')` and `/api/v10/quests/@me` with the page session (`credentials: 'include'`), one 250 ms retry per version on network and 5xx errors, no retry on 4xx, and reports `{ ok, quests, source, error }`.
+- Failed reads are no longer shown as `0 pending`: `loadQuests()` records the read state (`questReadInfo()`), and the footer shows `could not read quests · retry` with `data-read="error"` when the endpoint failed and there is no local data, `data-read="ok"` after a real read (even with 0 quests), `data-read="loading"` while waiting.
+- Tests: `tools/round420.test.js` (user_status shape, envelope parsing, v9/v10 fallback, 4xx no retry, offline error, failed-read state, UI wiring), wired into `npm run check`; round 419 source assertions updated to the new reader.
+
 ## 4.19.0 — 2026-12-20
 
 - Real quest detection on https://discord.com/quest-home: `loadQuests()` always awaits the real `GET /quests/@me` (api module, then same-origin fetch of `/api/v9/quests/@me`) before deciding, merges it over the store and page cards (so `userStatus` is never missing and the panel no longer reads `0 pending` while quests wait), and the footer shows `loading quests…` until that answer arrives instead of `0 pending`.
