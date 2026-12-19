@@ -1,3 +1,3 @@
 82196b8f9fbc1b11a997b6b4d7203a7e15be33394253780cec2540d4473cb8d7  discord-quest-completer.js
 8c6f6822528a55614716242f5a20e30815c2f442eb211488a68cc9b856b4a042  discord-quest-completer.user.js
-527c82bb6babc84feff2a42a5e9897aa0a4f45fe606bf652c78c86a8c0d71d49  Discord-Quest-Completer-Launcher.exe
+32ae57e982e9e6e2af4be8b51710920a131fc7b5661d2a99dd1c6eace348fc05  Discord-Quest-Completer-Launcher.exe
