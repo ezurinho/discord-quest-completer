@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.17.0 — 2026-12-20
+
+- Queue lineup line in the footer: `queue N · video a · play b` counts active, unclaimed, supported quests by task type (video 1, play 2, voice 3, game 4 — the three biggest first), `queue empty` when none; `data-helpline` status span with `data-helpline-count`, `data-video-count`, `data-play-count`, shown in Simple mode. Pure `helperLine()` in `src/20-client.js`, updated with the other footer boxes in `src/40-work.js`.
+- Tests: `tools/round417.test.js` wired into `npm run check` (helper buckets, labels, empty and junk input, simple-mode CSS hook, footer span order, paint call).
+
 ## 4.16.0 — 2026-12-18
 
 - Expiring alert: a quest that ends inside 24 hours raises one notice (`<name> ends in 6h 10m`) in the log, once per quest, and the header deadline turns amber.

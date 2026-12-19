@@ -10,7 +10,7 @@ const { buildHtml } = require('./panel-harness');
 
 let playwright = null;
 try {
-  playwright = require('playwright');
+  playwright = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 } catch (err) {
   console.error('panel shot: run npm i --no-save playwright && npx playwright install chromium');
   process.exit(1);
