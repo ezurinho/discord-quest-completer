@@ -59,9 +59,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   assert.equal(exported.prefs['dqc-density'], 'roomy');
   assert.equal(exported.prefs['dqc-pace'], 'normal');
   assert.equal(exported.prefs['dqc-budget'], '0');
+  assert.equal(exported.prefs['dqc-hide-done'], '0');
   assert.equal(exported.global['dqc-theme'], 'dark');
   assert.equal(exported.global['dqc-alert'], '0');
-  assert.equal(Object.keys(exported.prefs).length, 12, 'every scoped pref has a value');
+  assert.equal(Object.keys(exported.prefs).length, 13, 'every scoped pref has a value');
 
   box.querySelector('#dqc-prefs-export').click();
   await sleep(5);

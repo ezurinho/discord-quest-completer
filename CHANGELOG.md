@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.21.0 — 2026-12-20
+
+- `hide done` toggle beside the other list pruners: hides claimed quests from the visible list, the plan text and the CSV while every count stays on the full list; the button turns `show done`, an empty view names the filter and offers `Show done`, and `r`/reset clears it with the other filters.
+- The choice is saved per account under `dqc-hide-done` and included in the prefs export/import snapshot; `prefsData()` defaults it to `0`.
+- Tests: `tools/round421.test.js` wired into `npm run check` (toggle, saved choice, per-account isolation, empty reset, filter reset, prefs, source checks); `tools/plan-csv-prefs.test.js` now counts the new scoped pref.
+
 ## 4.20.0 — 2026-12-20
 
 - Real `/quests/@me` envelope: `parseQuestsEnvelope()` accepts `{ quests, excluded_quests, quest_enrollment_blocked_until }` (plus `blocked_quests` when present), rejects error bodies and non-object JSON, and `questList()` now reads each quest's top-level `user_status` in addition to `userStatus` and `quest_user_status`, so completed/claimed state from the endpoint is never dropped.
