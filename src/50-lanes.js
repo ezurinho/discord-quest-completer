@@ -144,7 +144,7 @@
     state.key = streamKey(mods); state.chosen = false; // re-evaluate once a call can be keyed
     syncAccount(); pausedLoad(); // a pause belongs to its account
     patchRunStore(mods);
-    state.quests = await loadQuests(mods);
+    state.questsLoading = true; state.quests = await loadQuests(mods); state.questsLoading = false;
     render();
     log(state.quests.length + ' quests on this account' + (state.quests.some((q) => q.fromDom) ? ' · read from the page' : ''));
     const resumedNote = journalNote();

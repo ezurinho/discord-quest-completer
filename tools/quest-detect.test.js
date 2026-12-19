@@ -61,9 +61,12 @@ assert.equal(refreshed[0].config.messages.questName, 'Store copy');
   assert.equal(viaFetch.length, 1);
   assert.equal(viaFetch[0].id, 'q-fetch-1');
 
-  // loadQuests: store + DOM first; API only when both are empty.
+  // loadQuests: the endpoint is always asked (the store and the cards lack userStatus), page extras stay.
   const withStore = await loadQuests({ questStore: { quests: [storeQuest] } });
-  assert.equal(withStore.length, 2, 'store and DOM are enough, the API is not called');
+  assert.equal(withStore.length, 3, 'store, DOM and endpoint quests merge');
+  assert.equal(withStore[0].config.messages.questName, 'From fetch', 'endpoint quests win over the store copy');
+  assert.equal(typeof withStore[0].userStatus, 'object', 'endpoint quests carry a normalized userStatus');
+  assert.ok(withStore.some((q) => q.id === 'q-dom-2'), 'page-only quests stay in the list');
   nodes = [];
   const onlyApi = await loadQuests({});
   assert.ok(onlyApi.some((q) => q.id === 'q-fetch-1'), 'the API layer fills in when the page has no cards');

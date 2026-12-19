@@ -1,5 +1,17 @@
 # Changelog
 
+## 4.19.0 — 2026-12-20
+
+- Real quest detection on https://discord.com/quest-home: `loadQuests()` always awaits the real `GET /quests/@me` (api module, then same-origin fetch of `/api/v9/quests/@me`) before deciding, merges it over the store and page cards (so `userStatus` is never missing and the panel no longer reads `0 pending` while quests wait), and the footer shows `loading quests…` until that answer arrives instead of `0 pending`.
+- `quest_user_status` from the endpoint reads the same as the store: `normStatus()` maps `claimed_at`, `completed_at`, `enrolled_at`, `claimed_tier`, `orb_quantity_claimed` and `assignment_method` to the camelCase names, including the top-level shape of each quest.
+- TIERED Orbs quests: `orbsOf()` reads `tiers[].orbQuantity` and shows the top tier instead of zero.
+- Tests: `tools/round419.test.js` (shape mapping, quest list from the endpoint envelope, tiered top tier, endpoint-first source checks, loading state), wired into `npm run check`; legacy simple-mode CSS assertions updated for the ready line.
+
+## 4.18.0 — 2026-12-20
+
+- Ready-to-claim line in the footer: `ready to claim: 2 · 150 orbs` counts finished, unclaimed quests and sums their orbs, `ready to claim: none` when nothing waits; `data-ready` status span with `data-ready-count` and `data-ready-orbs`, shown in Simple mode. Pure `readyLine()` in `src/20-client.js` (reuses `orbsOf`), painted with the other footer boxes in `src/40-work.js`.
+- Tests: `tools/round418.test.js` wired into `npm run check` (count, orb sum, singular, claimed ignored, empty and junk input, simple-mode CSS hook, footer span, paint call).
+
 ## 4.17.0 — 2026-12-20
 
 - Queue lineup line in the footer: `queue N · video a · play b` counts active, unclaimed, supported quests by task type (video 1, play 2, voice 3, game 4 — the three biggest first), `queue empty` when none; `data-helpline` status span with `data-helpline-count`, `data-video-count`, `data-play-count`, shown in Simple mode. Pure `helperLine()` in `src/20-client.js`, updated with the other footer boxes in `src/40-work.js`.

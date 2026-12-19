@@ -62,7 +62,7 @@ assert.ok(panel.includes(':not([data-helpline])'), 'Simple mode keeps the lineup
 assert.match(work, /helperLine\(state\.quests\)/, 'the render paints the lineup line');
 assert.match(work, /querySelector\('\[data-helpline\]'\)/, 'the render looks up the lineup span');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-assert.equal(pkg.version, '4.17.0');
+assert.ok(/^4\.(1[7-9]|[2-9]\d)\.\d+$/.test(pkg.version), 'version stays at 4.17 or newer');
 assert.ok(pkg.scripts.check.includes('tools/round417.test.js'), 'round 417 test is wired into npm run check');
 assert.ok(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8').includes('## 4.17.0'));
 console.log('round 417: queue lineup line, helper buckets, footer hook, simple mode');
