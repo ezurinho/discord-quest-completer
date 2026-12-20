@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.24.0 — 2026-12-20
+
+- Coverage gate fixed: `tools/chromium.js` reads its browser cache from `DQC_PLAYWRIGHT_CACHE` (or `LOCALAPPDATA` / home) and takes an explicit env in `findChromium` and `launchOptions`, so `tools/chromium.test.js` covers every lookup path with temp folders and dummy exe names (100% lines and functions, no browser needed). The 4.23.0 log showed `chromium.js` at 76.32% lines and 50% functions on CI, which is what failed the 97% function floor.
+- `npm run test:coverage` now runs `tools/coverage.js`: same floors (97% lines, 76% branches, 97% functions), same test set, and any helper file a local launcher preloads through `NODE_OPTIONS` is excluded by absolute path (Node matches `--test-coverage-exclude` against full paths, so the earlier `**/node-loopback.cjs` glob did nothing).
+- `node tools/chromium.test.js` added to `npm run check`.
+
+
 ## 4.23.0 — 2026-12-20
 
 - Auto start on the quest page: when the panel is pasted on `/quest-home` (or `/quests...`) it waits for the client modules and starts the run by itself — no Start click — logging `quest page open · starting automatically`; it retries up to 20 times (1.5 s apart) and then says `quest page open but the client is not ready · press Start`. It never starts on other pages.
