@@ -110,7 +110,7 @@ assert.match(workSource, /function hideDone\(\)/);
 assert.match(workSource, /function toggleHideDone\(\)/);
 assert.match(source, /function toggleHideDone\(/, 'the built script carries toggleHideDone');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-assert.equal(pkg.version, '4.21.0');
+assert.ok(Number(pkg.version.split('.')[0]) === 4 && Number(pkg.version.split('.')[1]) >= 21, '4.21.0 features stay in every later build');
 assert.ok(pkg.scripts.check.includes('tools/round421.test.js'), 'round 421 test is wired into npm run check');
 assert.ok(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8').includes('## 4.21.0'));
 console.log('round 421: hide done toggle, per-account save, empty reset, prefs');

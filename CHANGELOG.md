@@ -1,5 +1,19 @@
 # Changelog
 
+## 4.23.0 — 2026-12-20
+
+- Auto start on the quest page: when the panel is pasted on `/quest-home` (or `/quests...`) it waits for the client modules and starts the run by itself — no Start click — logging `quest page open · starting automatically`; it retries up to 20 times (1.5 s apart) and then says `quest page open but the client is not ready · press Start`. It never starts on other pages.
+- Route changes into a quest page start the same way; leaving the page closes the panel and resets the auto start.
+- Completed quests and Orbs tiers are still claimed by the run as soon as they complete; `could not read quests · retry` is a real retry button; a real empty read says `no quests on this account`.
+- Playwright checks find an installed Chromium through `tools/chromium.js` (`DQC_CHROMIUM`, newest `ms-playwright` build, then Playwright default), so `npm run check` passes when Playwright expects a newer browser build than the one installed.
+- Tests: `tools/round423.test.js` and `node tools/smoke.js --auto-start` wired into `npm run check`.
+
+## 4.22.0 — 2026-12-20
+
+- The `could not read quests · retry` footer line is now a real retry button: it gets `role="button"`, `tabindex="0"`, a pointer and amber colour while the read failed; click, Enter or Space call `retryRead()` in `src/50-lanes.js`, which shows `loading quests…`, reads `/quests/@me` again, records the new read state and starts the work lanes when quests arrive.
+- A real read with zero quests now says `no quests on this account` with `data-read="empty"` instead of looking like a failure or `0 pending`.
+- Tests: `tools/round422.test.js` wired into `npm run check`.
+
 ## 4.21.0 — 2026-12-20
 
 - `hide done` toggle beside the other list pruners: hides claimed quests from the visible list, the plan text and the CSV while every count stays on the full list; the button turns `show done`, an empty view names the filter and offers `Show done`, and `r`/reset clears it with the other filters.

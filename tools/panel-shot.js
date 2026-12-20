@@ -22,7 +22,7 @@ const OUT = path.resolve(__dirname, '..', 'artifacts');
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const browser = await playwright.chromium.launch(
-    process.env.DQC_CHROMIUM ? { executablePath: process.env.DQC_CHROMIUM } : {});
+    require('./chromium').launchOptions());
   const failures = [];
   const html = buildHtml();
 

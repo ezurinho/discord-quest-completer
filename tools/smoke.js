@@ -218,6 +218,8 @@ const resumeMode = process.argv.indexOf('--resume') >= 0;
 // Every quest done: the run must stay armed and pick up the next batch on the
 // same pulse instead of stopping and needing a second paste.
 const waitingNextMode = process.argv.indexOf('--waiting-next') >= 0;
+// The quest page starts the run by itself: no Start click.
+const autoStartMode = process.argv.indexOf('--auto-start') >= 0;
 let releaseHang = null;
 let hung = false;
 const questStore = useName
@@ -345,7 +347,7 @@ window.webpackChunkdiscord_app = {
 window.addEventListener = () => {};
 window.removeEventListener = () => {};
 // The panel watches its channel; the client always has these two globals.
-window.location = { pathname: '/channels/@me/1' };
+window.location = { pathname: autoStartMode ? '/quest-home' : '/channels/@me/1' };
 window.history = { pushState() {}, replaceState() {} };
 
 // The harness clock runs faster than real time so proving a cadence does not cost
@@ -484,6 +486,15 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
     if (loggedNow().indexOf('journal') < 0) failures.push('Copy did not report the journal');
   }
 
+  if (autoStartMode) {
+    await new Promise((r) => setTimeout(r, 600));
+    const logged = loggedNow();
+    if (!window.__dqc || !window.__dqc.running()) failures.push('the run did not start by itself on the quest page');
+    if (logged.indexOf('starting automatically') < 0) failures.push('the auto start was not logged');
+    if (!calls.filter((c) => String((c && (c.url || c.path)) || '').indexOf('/video-progress') >= 0).length) failures.push('no request was sent after the auto start');
+    finish('auto-start', 'started alone on the quest page, ' + calls.length + ' requests');
+  }
+  if (!autoStartMode && window.__dqc && window.__dqc.running()) failures.push('the run started by itself outside the quest page');
   if (suspendedMode) {
     press(start);
     await new Promise((r) => setTimeout(r, 700));

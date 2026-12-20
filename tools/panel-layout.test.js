@@ -237,7 +237,7 @@ if (!playwright) {
 }
 
 (async () => {
-  const browser = await playwright.chromium.launch(process.env.DQC_CHROMIUM ? { executablePath: process.env.DQC_CHROMIUM } : {});
+  const browser = await playwright.chromium.launch(require('./chromium').launchOptions());
   const failures = [];
   for (const width of [320, 360, 380, 480, 640]) {
     const page = await browser.newPage({ viewport: { width, height: 720 } });

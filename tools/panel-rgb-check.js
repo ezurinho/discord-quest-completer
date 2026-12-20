@@ -7,7 +7,7 @@ const { buildHtml } = require('./panel-harness');
 const { chromium } = require('playwright');
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(require('./chromium').launchOptions());
   const docsOut = process.env.DQC_RGB_RENDERS === '1';
   const out = docsOut
     ? path.resolve(__dirname, '..', 'docs', 'renders')

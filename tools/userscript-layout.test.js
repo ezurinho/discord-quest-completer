@@ -27,7 +27,7 @@ const shell = fs.readFileSync(path.join(__dirname, 'userscript-shell.js'), 'utf8
 (async () => {
   // CI installs its own Chromium. A local run can name one with DQC_CHROMIUM,
   // the same way panel-layout.test.js does.
-  const browser = await playwright.chromium.launch(process.env.DQC_CHROMIUM ? { executablePath: process.env.DQC_CHROMIUM } : {});
+  const browser = await playwright.chromium.launch(require('./chromium').launchOptions());
   const failures = [];
   for (const [width, height] of [[1280, 800], [900, 520], [360, 640]]) {
     const page = await browser.newPage({ viewport: { width, height } });

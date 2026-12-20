@@ -33,7 +33,7 @@ const BUDGET_SIZES = [
   const out = path.resolve(__dirname, '..', 'docs', 'renders');
   fs.mkdirSync(out, { recursive: true });
   const browser = await playwright.chromium.launch(
-    process.env.DQC_CHROMIUM ? { executablePath: process.env.DQC_CHROMIUM } : {});
+    require('./chromium').launchOptions());
   try {
     const render = async (sizes, html, budget) => {
       for (const size of sizes) {
