@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.30.1: claim streak — the footer names the local days in a row with at
+// 4.30.2: claim streak — the footer names the local days in a row with at
 // least one claimed quest, from the local claim history only.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -64,6 +64,6 @@ assert.match(source, /data-streak role="status"/);
 assert.ok(source.includes('function claimStreak('));
 assert.ok(source.includes("querySelector('[data-streak]')"));
 assert.ok(!/token|cookie|Authorization/i.test(grab('claimStreak')), 'the helper reads history only');
-assert.equal(version, '4.30.1');
+assert.equal(version, '4.30.2');
 
 console.log('round429 ok');

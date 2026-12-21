@@ -111,7 +111,7 @@ const sha = (text) => crypto.createHash('sha256').update(text).digest('hex');
   assert.match(boot, /300000/, 'a fresh check is not repeated inside five minutes');
   assert.ok(built.includes('update checksum missing · not applied'), 'the paste file carries the fail-closed check');
   assert.ok(built.includes("window.addEventListener('focus'"), 'the paste file carries the re-check');
-  assert.equal(version, '4.30.1');
+  assert.equal(version, '4.30.2');
 
   console.log('round428 ok');
 })().catch((err) => { console.error(err); process.exit(1); });

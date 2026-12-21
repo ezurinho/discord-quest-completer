@@ -97,7 +97,7 @@ assert.match(source, /function normStatus\(/, 'the built script carries normStat
 assert.match(source, /read = await apiQuestsState\(mods\), api = read\.quests;/, 'the built script awaits the endpoint');
 
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
-assert.ok(/^4\.(19|2\d)\./.test(pkg.version), 'version is 4.19 or newer');
+assert.ok(/^4\.(19|[2-9]\d)\./.test(pkg.version), 'version is 4.19 or newer');
 assert.ok(pkg.scripts.check.includes('tools/round419.test.js'), 'round 419 test is wired into npm run check');
 assert.ok(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8').includes('## 4.19.0'));
 console.log('round 419: endpoint first, quest_user_status shape, TIERED orbs, loading state');

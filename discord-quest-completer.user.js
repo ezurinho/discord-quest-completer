@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         quest completer
 // @namespace    https://github.com/ezurinho/discord-quest-completer
-// @version      4.30.1
+// @version      4.30.2
 // @description  run discord quests from the discord web app with your own session
 // @author       ezurinho
 // @homepageURL  https://github.com/ezurinho/discord-quest-completer
@@ -14,13 +14,13 @@
 // @noframes
 // ==/UserScript==
 
-/* Discord Quest Completer 4.30.1 — Tampermonkey userscript for discord.com/app.
+/* Discord Quest Completer 4.30.2 — Tampermonkey userscript for discord.com/app.
  * Uses the session already open in the browser; it never asks for a token.
  * Automating your account against Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.30.1';
+  const VERSION = '4.30.2';
   const VIDEO_MIN_MS = 7000, VIDEO_MAX_MS = 9500;
   const VIDEO_SLACK_S = 3;
   const PACE_KEY = 'dqc-pace', PACE_MODES = { normal: [VIDEO_MIN_MS, VIDEO_MAX_MS], slow: [11000, 15000], quick: [5000, 7000] };

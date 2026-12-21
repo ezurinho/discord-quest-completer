@@ -1,6 +1,6 @@
 # Changelog
 
-## 4.30.1
+## 4.30.2
 
 - New `orbs open` line in the panel footer: the orbs still on the board, meaning the rewards of every quest you have not claimed yet (`openOrbs(quests, orbsOf)` in `src/20-client.js`, painted in `src/40-work.js`). Claimed quests drop out, quests without a reward do not add anything, and junk never turns into a number. The span is `data-orbsleft` with `role="status"`, visible in Simple and Advanced.
 - Tests: `tools/round430.test.js` (helper, wiring, artifact and version pins).
