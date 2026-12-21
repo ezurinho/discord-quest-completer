@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.28.0 — 2026-12-21
+
+- **Update notice stays current**: `checkUpdate()` now returns its result, stamps `state.updateCheckedAt`, and hides the link, the popover and any armed release when the answer is offline, equal or older. The panel re-checks on `visibilitychange` and on window `focus` when the last check is five minutes old, so a release published while the panel is open appears without pasting again.
+- **Download fails closed**: `applyUpdate()` refuses to apply without a SHA-256 row for the user script (`update checksum missing · not applied`) and when no source matches the sum (`update checksum mismatch · not applied · try the release page`); the old unchecked path is gone. A verified file still runs in place, so settings, history and the queue stay.
+- Tests: `tools/round428.test.js` (offline/equal/older hidden, newer link and three-line changelog, hide again when up to date, missing sum, mismatched hash, verified apply; source and artifact pins), wired into `npm run check`. Paste build stays at 1300 lines.
+
 ## 4.27.0 — 2026-12-21
 
 - **Orbs today** in the footer: a new status span names the quests claimed today (local day) and the orbs they paid, read from the local claim history only: `today 2 quests · 1,500 orbs` or `today: 0 orbs`. New pure helper `todayOrbs(list, now)` in `src/20-client.js`; painted next to the history line in `src/40-work.js`; `data-orbs` carries the number for styling and tests. No token, no network.
