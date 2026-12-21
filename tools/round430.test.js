@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.30.2: orbs open — the footer names the orbs still on the board: the rewards
+// 4.30.3: orbs open — the footer names the orbs still on the board: the rewards
 // of every quest that has not been claimed yet, from the quest list only.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -40,6 +40,6 @@ assert.match(source, /data-orbsleft role="status"/);
 assert.ok(source.includes('function openOrbs('));
 assert.ok(source.includes("querySelector('[data-orbsleft]')"));
 assert.ok(!/token|cookie|Authorization/i.test(grab('openOrbs')), 'the helper reads the quest list only');
-assert.equal(version, '4.30.2');
+assert.equal(version, '4.30.3');
 
 console.log('round430 ok');

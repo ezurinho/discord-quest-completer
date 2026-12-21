@@ -2,9 +2,9 @@
 
 A console script and userscript that finishes supported Discord Quests for you. It uses the session already open in the app, so there is no token.
 
-Release [4.30.2](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.30.2) adds a **claim streak** to the footer: `streak 3 days` counts the local days in a row with at least one claimed quest, from the local claim history only; an empty or stale history reads `no claim streak`. Release 4.28.0 keeps the update notice current and the download fail-closed: `update vX.Y.Z` and the short changelog show only for a newer tag, and the download applies only a file whose SHA-256 matches `SHA256SUMS.txt`. Release 4.27.0 adds **orbs today** (`today 2 quests · 1,500 orbs`). Release 4.26.0 adds **copy debug** to the footer: one click copies a plain-text block for a bug report. The release carries `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
+Release [4.30.3](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.30.3) adds a **claim streak** to the footer: `streak 3 days` counts the local days in a row with at least one claimed quest, from the local claim history only; an empty or stale history reads `no claim streak`. Release 4.28.0 keeps the update notice current and the download fail-closed: `update vX.Y.Z` and the short changelog show only for a newer tag, and the download applies only a file whose SHA-256 matches `SHA256SUMS.txt`. Release 4.27.0 adds **orbs today** (`today 2 quests · 1,500 orbs`). Release 4.26.0 adds **copy debug** to the footer: one click copies a plain-text block for a bug report. The release carries `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
 
-[![Download the latest release](https://img.shields.io/badge/Download-v4.30.2-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/discord-quest-completer/releases/latest)
+[![Download the latest release](https://img.shields.io/badge/Download-v4.30.3-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/discord-quest-completer/releases/latest)
 
 The panel map is in [docs/PANEL-MAP.md](docs/PANEL-MAP.md): every control, its source line and its line in the built file.
 
