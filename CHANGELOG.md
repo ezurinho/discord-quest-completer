@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.29.0 — 2026-12-21
+
+- **Claim streak in the footer**: a new status span `data-streak` shows `streak N days` for the local days in a row with at least one claimed quest (today or yesterday starts the count; an empty or stale history reads `no claim streak`). New pure helper `claimStreak(list, now)` in `src/20-client.js` reads the local claim history only: no token, no network. Visible in Simple and Advanced.
+- Tests: `tools/round429.test.js` (pure helper: empty, junk, single day, yesterday anchor, gap breaks, month edge; panel harness for the footer span; simple-mode CSS; wiring; source and artifact pins), wired into `npm run check`. Paste build stays at 1300 lines.
+
 ## 4.28.0 — 2026-12-21
 
 - **Update notice stays current**: `checkUpdate()` now returns its result, stamps `state.updateCheckedAt`, and hides the link, the popover and any armed release when the answer is offline, equal or older. The panel re-checks on `visibilitychange` and on window `focus` when the last check is five minutes old, so a release published while the panel is open appears without pasting again.

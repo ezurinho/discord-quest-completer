@@ -66,7 +66,7 @@ assert.equal(skipped.text, 'time left 3h 0m · 1 quest', 'only the active quest 
 
 const panel = fs.readFileSync(path.join(root, 'src', '30-panel.js'), 'utf8');
 assert.match(panel, /data-timeleft role="status"/, 'the footer carries the time left span');
-assert.match(panel, /:not\(\[data-split\]\):not\(\[data-timeleft\]\):not\(\[data-history\]\):not\(\[data-orbtoday\]\):not\(\[data-helpline\]\):not\(\[data-ready\]\)\{display:none\}/, 'Simple mode keeps the time left span');
+assert.match(panel, /:not\(\[data-split\]\):not\(\[data-timeleft\]\):not\(\[data-history\]\):not\(\[data-orbtoday\]\):not\(\[data-streak\]\):not\(\[data-helpline\]\):not\(\[data-ready\]\)\{display:none\}/, 'Simple mode keeps the time left span');
 const work = fs.readFileSync(path.join(root, 'src', '40-work.js'), 'utf8');
 assert.match(work, /querySelector\('\[data-timeleft\]'\)/, 'the paint writes the time left span');
 assert.match(work, /questTimeTotal\(state\.quests, Date\.now\(\)\)/, 'the paint calls the helper');
