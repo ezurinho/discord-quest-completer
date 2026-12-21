@@ -101,7 +101,7 @@
     try { await runOnce(); } catch (err) { log('crash: ' + errorText(err), 'err'); console.error('[dqc]', err); stop(); }
   }
   async function runOnce() {
-    if (state.running) return;
+    if (state.running) return; state.runAt = Date.now(); state.lastSession = '';
     const panel = mount();
     panel.querySelector('#dqc-start').disabled = true;
     panel.querySelector('#dqc-stop').disabled = false;
@@ -252,7 +252,7 @@
       panel.querySelector('#dqc-stop').disabled = true;
       render();
     }
-    log('stopped');
+    { const startedAt = state.runAt; state.runAt = 0; if (startedAt) { const line = sessionSummary(startedAt, Date.now(), histLoad(), state.journal); if (line) { state.lastSession = line; log(line, 'ok'); } } } log('stopped');
   }
   window.addEventListener('unhandledrejection', (event) => {
     log('unhandled: ' + errorText(event.reason), 'err');

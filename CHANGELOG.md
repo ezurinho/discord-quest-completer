@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.25.0 — 2026-12-20
+
+- Session summary: Start stamps the run clock (`state.runAt`) and clears the previous line; Stop computes `sessionSummary(startedAt, now, histLoad(), journal)` and, when the run claimed or failed something, logs `session · 2 claimed · 15 Orbs · 4m` (also `1 failed`, `nothing claimed`, thousands commas) and keeps it in `state.lastSession`. `copy summary` appends `last session · …` while a finished session is in memory.
+- Claims and Orbs come from the local claim history inside the window; failed claims come from the journal; skipped entries and claims outside the window are ignored; a run that did nothing logs no summary line.
+- Tests: `tools/round425.test.js` (the pure function in a VM, the panel harness for `copy summary`, and wiring checks), wired into `npm run check`. Paste build stays at 1300 lines.
+
 ## 4.24.0 — 2026-12-20
 
 - Coverage gate fixed: `tools/chromium.js` reads its browser cache from `DQC_PLAYWRIGHT_CACHE` (or `LOCALAPPDATA` / home) and takes an explicit env in `findChromium` and `launchOptions`, so `tools/chromium.test.js` covers every lookup path with temp folders and dummy exe names (100% lines and functions, no browser needed). The 4.23.0 log showed `chromium.js` at 76.32% lines and 50% functions on CI, which is what failed the 97% function floor.

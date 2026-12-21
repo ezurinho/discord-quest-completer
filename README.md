@@ -2,9 +2,9 @@
 
 A console script and userscript that finishes supported Discord Quests for you. It uses the session already open in the app, so there is no token.
 
-Release [4.24.0](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.24.0) carries the same panel as 4.23.0 (auto start on the quest page, real retry button, no quests state, Playwright checks that use the installed Chromium) and fixes the coverage gate: the browser lookup in `tools/chromium.js` is fully tested by `tools/chromium.test.js` (Windows, Linux or macOS, no browser needed), and `npm run test:coverage` excludes helpers that a local launcher preloads through `NODE_OPTIONS` by full path. The release carries `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
+Release [4.25.0](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.25.0) logs a session summary when a run stops: how many quests were claimed, the Orbs they paid and any failed claims, plus how long the run lasted (`session · 2 claimed · 15 Orbs · 4m`). The line lands in the activity log and in `copy summary` as `last session`, so you can tell at a glance what a run did. Everything from 4.24.0 stays (auto start on the quest page, real retry button, no quests state, the fully tested browser lookup and the coverage gate). The release carries `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
 
-[![Download the latest release](https://img.shields.io/badge/Download-v4.24.0-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/discord-quest-completer/releases/latest)
+[![Download the latest release](https://img.shields.io/badge/Download-v4.25.0-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/discord-quest-completer/releases/latest)
 
 The panel map is in [docs/PANEL-MAP.md](docs/PANEL-MAP.md): every control, its source line and its line in the built file.
 
@@ -29,6 +29,7 @@ The launcher is optional and unsigned, so SmartScreen may warn. `--no-open` writ
 
 ## Features
 
+- Session summary: when a run stops, the activity log gets one line such as `session · 2 claimed · 15 Orbs · 4m` (or `session · nothing claimed · 1 failed · 2m`); `copy summary` adds it as `last session`. Claimed quests and Orbs come from the local claim history, failed claims from the journal, and the run is timed from Start to Stop; a run that finished nothing logs no line.
 - Status filters: Claimed, Ready, Running and Waiting, with All and a saved choice per device.
 - Pin a quest with `pin` on its card: it sorts to the top of every sort mode, turns `unpin`, and the `pinned (N)` chip filters to pinned quests. Pinned ids are saved per account under `dqc-pinned`; hiding a pinned quest still keeps it out of the list.
 - **By progress**, **By value**, **By deadline**, **By orbs**, **By shortest** or **By name**: value orders the list by Orbs per minute; deadline puts the nearest expiry first, then quests without one; orbs puts the richest reward first; shortest puts the fewest seconds of work left first and count targets after the timed work; name orders ready and active quests alphabetically, ignoring case; finished quests stay last in every mode and a pinned quest stays on top. The choice is saved per account.
