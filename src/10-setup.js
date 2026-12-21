@@ -1,8 +1,7 @@
   const NAME = 'Quest Completer';
-  const VERSION = '4.25.0';
+  const VERSION = '4.26.0';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
-  const VIDEO_MIN_MS = 7000;
-  const VIDEO_MAX_MS = 9500;
+  const VIDEO_MIN_MS = 7000, VIDEO_MAX_MS = 9500;
   // Progress may never outrun the clock. A store that lags a climbing `sent` is how a timestamp ends up ahead of the player it claims to be, which is what the endpoint answers with "not accepting progress".
   const VIDEO_SLACK_S = 3;
   // The video tick gap is a saved choice: normal matches the real player, slow
@@ -11,8 +10,7 @@
   function paceMode() { const saved = prefRead(PACE_KEY); return PACE_MODES[saved] ? saved : 'normal'; } function videoDelay() { const range = PACE_MODES[paceMode()]; return range[0] + Math.random() * (range[1] - range[0]); }
   function cyclePace() { prefWrite(PACE_KEY, { normal: 'slow', slow: 'quick', quick: 'normal' }[paceMode()]); state.sig = ''; render(); }
   // Pasted twice? The old panel goes, not a second one: two copies would double every progress request and its timers (two video loops, two queues).
-  const previous = document.getElementById('dqc-panel');
-  if (previous) previous.remove();
+  const previous = document.getElementById('dqc-panel'); if (previous) previous.remove();
   // The old stylesheet and chip go with the old panel: a second paste must not leave two copies of either.
   for (const old of ['dqc-style', 'dqc-bubble']) { const node = document.getElementById(old); if (node) node.remove(); }
   if (typeof window.__dqcStop === 'function') {
@@ -23,8 +21,7 @@
   function resetRetryState() { state.retries.clear(); state.retryUntil.clear(); state.retryLog = []; } function isHidden(id) { return Boolean(state.hidden && state.hidden.has(id)); } function isPinned(id) { return Boolean(state.pinned && state.pinned.has(id)); }
   function clampPanelPos(left, top, width, height, panelWidth, panelHeight) { const x = Number(left) || 0, y = Number(top) || 0; if (!(Number(width) > 0) || !(Number(height) > 0)) return { left: x, top: y }; return { left: Math.min(Math.max(0, x), Math.max(0, width - (Number(panelWidth) || 0))), top: Math.min(Math.max(0, y), Math.max(0, height - (Number(panelHeight) || 0))) }; }
   // Saved ids are scoped to the account and capped; a new account inherits none.
-  const SAVED_LIMIT = 200;
-  function loadIds(key) { if (!key) return new Set(); try { const raw = JSON.parse(localStorage.getItem(key) || '[]'); return new Set(Array.isArray(raw) ? raw.slice(-SAVED_LIMIT).map(String) : []); } catch (err) { return new Set(); } } function saveIds(key, ids) { if (!key) return; try { localStorage.setItem(key, JSON.stringify(Array.from(ids).slice(-SAVED_LIMIT))); } catch (err) { /* private mode */ } }
+  const SAVED_LIMIT = 200; function loadIds(key) { if (!key) return new Set(); try { const raw = JSON.parse(localStorage.getItem(key) || '[]'); return new Set(Array.isArray(raw) ? raw.slice(-SAVED_LIMIT).map(String) : []); } catch (err) { return new Set(); } } function saveIds(key, ids) { if (!key) return; try { localStorage.setItem(key, JSON.stringify(Array.from(ids).slice(-SAVED_LIMIT))); } catch (err) { /* private mode */ } }
   // One journal per account owns done/failed/skipped and keeps the 200 newest.
   const JOURNAL_KEY = 'dqc-journal';
   const JOURNAL_STATES = ['done', 'skipped', 'failed'];

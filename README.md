@@ -2,9 +2,9 @@
 
 A console script and userscript that finishes supported Discord Quests for you. It uses the session already open in the app, so there is no token.
 
-Release [4.25.0](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.25.0) logs a session summary when a run stops: how many quests were claimed, the Orbs they paid and any failed claims, plus how long the run lasted (`session · 2 claimed · 15 Orbs · 4m`). The line lands in the activity log and in `copy summary` as `last session`, so you can tell at a glance what a run did. Everything from 4.24.0 stays (auto start on the quest page, real retry button, no quests state, the fully tested browser lookup and the coverage gate). The release carries `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
+Release [4.26.0](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.26.0) adds **copy debug** to the footer: one click copies a plain-text block for a bug report (version, page, mode, theme, run state, quest counts, lanes, journal counts and the last 20 log lines). Release 4.25.0 logs a session summary when a run stops: how many quests were claimed, the Orbs they paid and any failed claims, plus how long the run lasted (`session · 2 claimed · 15 Orbs · 4m`). The line lands in the activity log and in `copy summary` as `last session`, so you can tell at a glance what a run did. Everything from 4.24.0 stays (auto start on the quest page, real retry button, no quests state, the fully tested browser lookup and the coverage gate). The release carries `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
 
-[![Download the latest release](https://img.shields.io/badge/Download-v4.25.0-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/discord-quest-completer/releases/latest)
+[![Download the latest release](https://img.shields.io/badge/Download-v4.26.0-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/discord-quest-completer/releases/latest)
 
 The panel map is in [docs/PANEL-MAP.md](docs/PANEL-MAP.md): every control, its source line and its line in the built file.
 

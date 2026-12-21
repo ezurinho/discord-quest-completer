@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.26.0 — 2026-12-21
+
+- **Copy debug** in the footer: one click (or Enter) copies a plain-text block for a bug report — version, page, mode, theme, density, pace, run state, quest counts by lane, lanes in use, read state, journal counts and the last 20 log lines. New `api.debugText()`; the block never contains token, cookie or Authorization fields. The footer copy logs `Debug info copied to the clipboard: v4.26.0 · N log lines`.
+- Tests: `tools/round426.test.js` (pure debug block, clipboard copy, keyboard Enter, 20-line cap and no private fields), wired into `npm run check`. Paste build stays at 1300 lines.
+
 ## 4.25.0 — 2026-12-20
 
 - Session summary: Start stamps the run clock (`state.runAt`) and clears the previous line; Stop computes `sessionSummary(startedAt, now, histLoad(), journal)` and, when the run claimed or failed something, logs `session · 2 claimed · 15 Orbs · 4m` (also `1 failed`, `nothing claimed`, thousands commas) and keeps it in `state.lastSession`. `copy summary` appends `last session · …` while a finished session is in memory.
