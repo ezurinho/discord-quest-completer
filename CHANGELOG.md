@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.27.0 — 2026-12-21
+
+- **Orbs today** in the footer: a new status span names the quests claimed today (local day) and the orbs they paid, read from the local claim history only: `today 2 quests · 1,500 orbs` or `today: 0 orbs`. New pure helper `todayOrbs(list, now)` in `src/20-client.js`; painted next to the history line in `src/40-work.js`; `data-orbs` carries the number for styling and tests. No token, no network.
+- Tests: `tools/round427.test.js` (pure helper: empty, yesterday, thousands, singular, junk; panel harness for the footer span; wiring), wired into `npm run check`. Paste build stays at 1300 lines.
+
 ## 4.26.0 — 2026-12-21
 
 - **Copy debug** in the footer: one click (or Enter) copies a plain-text block for a bug report — version, page, mode, theme, density, pace, run state, quest counts by lane, lanes in use, read state, journal counts and the last 20 log lines. New `api.debugText()`; the block never contains token, cookie or Authorization fields. The footer copy logs `Debug info copied to the clipboard: v4.26.0 · N log lines`.
