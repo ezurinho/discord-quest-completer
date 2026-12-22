@@ -81,18 +81,18 @@ function commit(cwd, message, env) {
   }
   const clean = mergeCheckout(owner);
   const foreign = mergeCheckout(fake);
+  const real = process.env.GITHUB_BASE_REF;
   try {
+    delete process.env.GITHUB_BASE_REF;
     assert.ok(inspectLog(gitLog(clean)).some((line) => line.indexOf('ezur <olaesteban9@gmail.com>') >= 0),
       'the synthetic merge is audited outside a pull request');
     process.env.GITHUB_BASE_REF = 'master';
-    try {
-      assert.deepEqual(inspectLog(gitLog(clean)), [], 'the synthetic merge is skipped on a pull request');
-      assert.ok(inspectLog(gitLog(foreign)).some((line) => line.indexOf('a commit author is not') >= 0),
-        'a foreign commit on the proposal branch still fails');
-    } finally {
-      delete process.env.GITHUB_BASE_REF;
-    }
+    assert.deepEqual(inspectLog(gitLog(clean)), [], 'the synthetic merge is skipped on a pull request');
+    assert.ok(inspectLog(gitLog(foreign)).some((line) => line.indexOf('a commit author is not') >= 0),
+      'a foreign commit on the proposal branch still fails');
   } finally {
+    if (real === undefined) delete process.env.GITHUB_BASE_REF;
+    else process.env.GITHUB_BASE_REF = real;
     fs.rmSync(clean, { recursive: true, force: true });
     fs.rmSync(foreign, { recursive: true, force: true });
   }
