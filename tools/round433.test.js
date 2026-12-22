@@ -73,7 +73,7 @@ function fakeNotification(permission = 'granted', requestResult = 'granted', mod
   assert.match(balance.getAttribute('aria-label'), /not read/i);
   assert.equal(balance.parentNode, document.querySelector('#dqc-foot'), 'the balance sits in the footer');
   const sheet = document.querySelector('#dqc-panel').ownerDocument.head.children.find((node) => node.tagName === 'STYLE').textContent;
-  assert.ok(sheet.includes(':not([data-balance])'), 'simple mode keeps the balance visible');
+  assert.ok(sheet.includes('#dqc-panel[data-mode=simple] #dqc-foot [data-balance]'), 'simple mode hides the balance');
   assert.match(sheet, /#dqc-foot \[data-balance\]\{cursor:pointer\}/);
 
   api.state.mods = { userStore: { getCurrentUser: () => ({ id: 'u1' }) }, currencyStore: { getCurrentBalance: () => 1250 } };
@@ -426,7 +426,7 @@ function fakeNotification(permission = 'granted', requestResult = 'granted', mod
   assert.match(workSrc, /notifyReady\('Quest ends soon'/, 'the expiring alert notifies');
   assert.match(lanesSrc, /notifyReady\('All quests done'/, 'all done notifies');
   assert.match(lanesSrc, /checkUpdate\(\); refreshBalance\(false\);/, 'boot reads the balance once');
-  assert.match(panelSrc, /:not\(\[data-balance\]\)/, 'simple mode keeps the balance');
+  assert.match(panelSrc, /#dqc-panel\[data-mode=simple\] #dqc-foot \[data-balance\]/, 'simple mode hides the balance');
   assert.match(panelSrc, /#dqc-history\{position:absolute/, 'the history dialog covers the panel');
   assert.match(read('package.json'), /tools\/round433\.test\.js/, 'the new test is wired into npm run check');
   assert.match(read('CHANGELOG.md'), /## 4\.33\.0/, 'the changelog names 4.33.0');

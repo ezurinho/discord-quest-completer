@@ -62,6 +62,7 @@ The launcher is optional and unsigned, so SmartScreen may warn. `--no-open` writ
 - Quest mix, Orbs by state, an Orb goal and a **Deadline runway**.
 - Header countdown to the next deadline (`next deadline 2h 14m`); when two or more quests end within ten minutes of the soonest it adds ` · N due`. It turns amber under one hour and refreshes on its own.
 - Daily count, seven-day summary, streak and a four-week chart.
+- Simple and Advanced: Simple is the default and shows only the basics: Start, Stop, theme, the mode toggle, Hide, the quest cards and a short footer (count, next deadline, closing soon, pending/claimed, ready to claim). Advanced adds the chart, queue, log, Copy, Info, the extra stats and the tool row. The header toggle names the next mode and the choice is saved per device under `dqc-mode`.
 - Quest Log skin at 360 px: deep ink, teal accent, gold Orbs, a serif title, rounded cards with a state rail and round status pills. No gradients. One soft panel shadow.
 - The header and footer stay fixed. The chart, queue, quest list and log scroll together in the middle.
 - Footer stats sit in two columns. In Advanced, the tool buttons sit in one row that scrolls sideways.

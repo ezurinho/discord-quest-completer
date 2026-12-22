@@ -7,7 +7,8 @@
 5. Press Focus on the Next up card. The card gets a short teal ring.
 6. While quests load, the footer line has a pulsing teal dot. When the read fails, it has a red dot and stays clickable.
 7. Switch dark -> light -> rgb. All three themes keep the same layout and contrast. Reduce motion stops the pulse, the ring and the hue.
-8. Check the widths: 320, 360, 380, 480 and 640 px do not overflow. The header stays under 100 px tall.
+8. Simple is the default: the header shows Start, Stop, Light, Advanced and Hide; the footer shows the count, next deadline, closing soon, pending/claimed and ready to claim. Press Advanced: the chart, queue, log, Copy, Info, the extra stats and the tool row appear. Reload: the choice is kept.
+9. Check the widths: 320, 360, 380, 480 and 640 px do not overflow. The header stays under 100 px tall.
 
 Pass: `node tools/panel-layout.test.js`, `node tools/panel-shot.js`, `node tools/panel-rgb-check.js` and `node tools/panel-renders.js` pass. Run `npm run check`.
 

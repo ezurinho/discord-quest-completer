@@ -54,7 +54,7 @@ assert.equal(box.getAttribute('aria-live'), 'polite');
 assert.match(box.getAttribute('title'), /streak|days in a row/i);
 assert.equal(box.textContent, 'no claim streak');
 const cssText = panel.document.head.children.find((node) => node.tagName === 'STYLE').textContent;
-assert.ok(cssText.includes(':not([data-orbtoday]):not([data-streak])'), 'simple mode keeps the streak span visible');
+assert.ok(cssText.includes('#dqc-panel[data-mode=simple] #dqc-foot [data-streak]'), 'simple mode hides the streak span');
 const work = fs.readFileSync(path.join(__dirname, '..', 'src', '40-work.js'), 'utf8');
 assert.ok(work.includes("state.ui.querySelector('[data-streak]')"), 'the render paints the span');
 assert.ok(work.includes('claimStreak(histLoad(), Date.now())'), 'the paint reads the local history');

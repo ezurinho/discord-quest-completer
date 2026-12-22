@@ -30,7 +30,7 @@ assert.equal(box.getAttribute('role'), 'status');
 assert.equal(box.getAttribute('aria-live'), 'polite');
 assert.match(box.getAttribute('title'), /not claimed/i);
 const cssText = panel.document.head.children.find((node) => node.tagName === 'STYLE').textContent;
-assert.ok(cssText.includes(':not([data-orbtoday]):not([data-streak]):not([data-orbsleft])'), 'simple mode keeps the span visible');
+assert.ok(cssText.includes('#dqc-panel[data-mode=simple] #dqc-foot [data-orbsleft]'), 'simple mode hides the orbs open span');
 const work = fs.readFileSync(path.join(__dirname, '..', 'src', '40-work.js'), 'utf8');
 assert.ok(work.includes("state.ui.querySelector('[data-orbsleft]')"), 'the render paints the span');
 assert.ok(work.includes('openOrbs(state.quests, orbsOf)'), 'the paint sums the open quests');

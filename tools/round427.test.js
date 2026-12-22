@@ -42,7 +42,7 @@ assert.equal(box.getAttribute('role'), 'status');
 assert.equal(box.getAttribute('aria-live'), 'polite');
 assert.match(box.getAttribute('title'), /today/i);
 const cssText = panel.document.head.children.find((node) => node.tagName === 'STYLE').textContent;
-assert.ok(cssText.includes(':not([data-orbtoday])'), 'simple mode keeps the orbs today span visible like the history line');
+assert.ok(cssText.includes('#dqc-panel[data-mode=simple] #dqc-foot [data-orbtoday]'), 'simple mode hides the orbs today span');
 const work = fs.readFileSync(path.join(__dirname, '..', 'src', '40-work.js'), 'utf8');
 assert.ok(work.includes("state.ui.querySelector('[data-orbtoday]')"), 'the render paints the span');
 assert.ok(work.includes('todayOrbs(histLoad(), Date.now())'), 'the paint reads the local history');

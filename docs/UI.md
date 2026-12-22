@@ -60,10 +60,11 @@ do not jump.
 
 ## Layout
 
-- Header: logo mark, title, version chip, deadline chip and one row of seven
+- Header: logo mark, title, version chip, deadline chip and one row of
   buttons. Start is the filled accent button with a play mark. Stop turns red
   and gets a stop mark when a run is live. Copy, Info and Hide are quiet
-  buttons. Light and Advanced are toggle chips.
+  buttons. Light and Advanced are toggle chips. In Simple, Copy and Info are
+  hidden, so the row is Start, Stop, Light, Advanced and Hide.
 - Cards: a rounded box with a 1 px border and a 3 px state rail. The checkbox
   is a rounded square drawn by the panel; the check mark follows the theme.
   The icon tile and the round status pill use the same colour. The progress
@@ -73,14 +74,23 @@ do not jump.
   The four state tiles are filters with a colour edge that matches the bar.
   The filter row, name box (with a search mark) and More stats block follow.
 - Footer: the count line spans the full width and starts with a teal dot. The
-  next deadline and closing soon lines span the full width. The other stats
-  sit in two columns, including the Orb balance. In Advanced, the tool
-  buttons sit in `#dqc-tools`, one row that scrolls sideways.
+  next deadline and closing soon lines span the full width. In Simple, the
+  footer stops there plus the pending/claimed and ready-to-claim lines. In
+  Advanced, the other stats sit in two columns (time left, history, today
+  Orbs, streak, Orbs open, queue line, balance) and the tool buttons sit in
+  `#dqc-tools`, one row that scrolls sideways.
 - Dialogs: Check my setup, panel prefs and claim history cover the panel with
   a full-height sheet. The close button is easy to hit.
 - History rows: each row is a card with the quest name and a mono line for
   the local date, time and Orbs. The clear button turns red after the first
   click and waits for the second.
+
+## Simple and Advanced
+
+Simple is the default. It hides the chart, the queue, the log, the Copy and
+Info buttons and the extra footer stats. Advanced shows every control and
+stat. The header toggle names the next mode, keeps its `aria-pressed` state
+and saves the choice under `dqc-mode`.
 
 ## States and feedback
 
