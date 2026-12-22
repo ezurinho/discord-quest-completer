@@ -64,6 +64,10 @@ assert.equal(done.count, 0, 'a completed quest is not closing soon');
 const past = closingSoon([quest(-2 * HOUR)], now);
 assert.equal(past.count, 0, 'an expired quest is ignored');
 
+const many = closingSoon([1, 2, 3, 4, 5, 6].map((n) => quest(n * HOUR)), now);
+assert.equal(many.count, 6, 'every quest inside 24 hours counts, not only the first four');
+assert.equal(many.text, 'closing soon: 6 end in 1h 0m', 'the count and the first deadline agree');
+
 assert.match(source, /data-closing role="status"/, 'the panel has the closing line in the footer');
 assert.match(source, /\.dqc-next\[data-soon=\\"1\\"\]\{color:#e0a54a\}/, 'the closing line turns amber under one hour');
 assert.match(source, /closingBox\.textContent = closing\.text;/, 'the render writes the closing text');

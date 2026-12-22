@@ -53,6 +53,51 @@ function commit(cwd, message, env) {
   }
 })();
 
+// GitHub checks out a pull request as a synthetic merge commit authored by the
+// PR account and committed by GitHub. The guard audits the proposal branch,
+// not that test merge, while a foreign commit on the branch still fails.
+(() => {
+  const synthetic = {
+    GIT_AUTHOR_NAME: 'ezur',
+    GIT_AUTHOR_EMAIL: 'olaesteban9@gmail.com',
+    GIT_COMMITTER_NAME: 'GitHub',
+    GIT_COMMITTER_EMAIL: 'noreply@github.com'
+  };
+  function mergeCheckout(proposalEnv) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dqc-merge-'));
+    const git = (...args) => execFileSync('git', ['-C', dir, ...args], { encoding: 'utf8', stdio: 'pipe' });
+    const run = (args, env) => execFileSync('git', ['-C', dir, ...args], {
+      encoding: 'utf8', stdio: 'pipe', env: { ...process.env, ...env }
+    });
+    git('init', '-q');
+    run(['commit', '--allow-empty', '-m', 'base'], owner);
+    const base = git('rev-parse', 'HEAD').trim();
+    git('checkout', '-q', '-b', 'proposal');
+    run(['commit', '--allow-empty', '-m', 'proposal'], proposalEnv);
+    const head = git('rev-parse', 'HEAD').trim();
+    git('checkout', '-q', '-');
+    run(['merge', '--no-ff', 'proposal', '-m', `Merge ${head} into ${base}`], synthetic);
+    return dir;
+  }
+  const clean = mergeCheckout(owner);
+  const foreign = mergeCheckout(fake);
+  const real = process.env.GITHUB_BASE_REF;
+  try {
+    delete process.env.GITHUB_BASE_REF;
+    assert.ok(inspectLog(gitLog(clean)).some((line) => line.indexOf('ezur <olaesteban9@gmail.com>') >= 0),
+      'the synthetic merge is audited outside a pull request');
+    process.env.GITHUB_BASE_REF = 'master';
+    assert.deepEqual(inspectLog(gitLog(clean)), [], 'the synthetic merge is skipped on a pull request');
+    assert.ok(inspectLog(gitLog(foreign)).some((line) => line.indexOf('a commit author is not') >= 0),
+      'a foreign commit on the proposal branch still fails');
+  } finally {
+    if (real === undefined) delete process.env.GITHUB_BASE_REF;
+    else process.env.GITHUB_BASE_REF = real;
+    fs.rmSync(clean, { recursive: true, force: true });
+    fs.rmSync(foreign, { recursive: true, force: true });
+  }
+})();
+
 function check(cwd) {
   try {
     execFileSync(process.execPath, [path.join(cwd, 'tools', 'check.js')], { cwd, stdio: 'pipe' });

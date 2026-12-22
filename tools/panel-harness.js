@@ -137,6 +137,7 @@ function loadPanel(quests = QUESTS, options = {}) {
     __dqcHarness: true,
     setTimeout: trackTimeout, clearTimeout: untrackTimeout,
     setInterval: trackInterval, clearInterval: untrackInterval,
+    requestAnimationFrame: (fn) => { fn(); return 0; }, cancelAnimationFrame: () => {},
     Date, JSON, Math, Map, Set, Number, String, Array, Object, Boolean, Promise,
   };
   context.window = context;

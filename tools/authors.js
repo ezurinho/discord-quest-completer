@@ -58,11 +58,35 @@ function inspectLog(text) {
 
 const { execFileSync } = require('node:child_process');
 
+// GitHub checks out a pull request as a synthetic merge commit: the base and
+// the proposal as parents, the PR account as author, and GitHub as committer.
+// That commit is a test artifact, not part of the proposal, so audit its
+// second parent (the proposal branch) instead.
+function proposalRef(cwd) {
+  if (!isProposal()) return '';
+  try {
+    const parents = execFileSync('git', ['rev-list', '--parents', '-n', '1', 'HEAD'],
+      { cwd, encoding: 'utf8', stdio: 'pipe' }).trim().split(/\s+/);
+    if (parents.length < 3) return '';
+    const [committer, email] = execFileSync('git', ['show', '-s', '--format=%cn%x1f%ce', 'HEAD'],
+      { cwd, encoding: 'utf8', stdio: 'pipe' }).trim().split('\x1f');
+    const subject = execFileSync('git', ['show', '-s', '--format=%s', 'HEAD'],
+      { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
+    if (isGitHub(committer, email) && /^Merge [0-9a-f]{40} into [0-9a-f]{40}$/.test(subject)) {
+      return 'HEAD^2';
+    }
+  } catch {
+    /* not a merge checkout */
+  }
+  return '';
+}
+
 function gitLog(cwd) {
+  const ref = proposalRef(cwd);
   return execFileSync(
     'git',
     // The branch under test, not someone's unmerged proposal branches.
-    ['log', '--format=%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e'],
+    ['log', ...(ref ? [ref] : []), '--format=%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e'],
     { cwd, encoding: 'utf8', stdio: 'pipe' }
   );
 }

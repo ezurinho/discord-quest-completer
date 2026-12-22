@@ -39,7 +39,6 @@
     const current = Math.max(questValue(quest, task.key), sent.get(quest.id) || 0);
     if (current >= task.target) {
       log('done ' + task.name, 'ok');
-      stopVideo(quest.id);
       return;
     }
     const step = videoDelay() / 1000;
@@ -66,7 +65,6 @@
       if (err && err.status === 404) {
         blocked.add(quest.id);
         journalMark(quest.id, 'skipped');
-        stopVideo(quest.id);
         log(task.name + ': not available on this account', 'err');
       } else log('video error: ' + errorText(err), 'err');
     }
@@ -105,7 +103,6 @@
   function renderDoctor(rows) {
     const box = state.ui && state.ui.querySelector('[data-doctor]'); if (!box) return;
     box.textContent = ''; for (const row of rows) { const line = document.createElement('div'); line.className = 'dqc-doctor-row'; line.innerHTML = '<span>' + esc(row.label) + '</span><b>' + esc(row.value) + '</b>'; box.appendChild(line); }
-    box.hidden = false;
   }
   function closeDoctor(restore) { const panel = state.ui, doctor = panel && panel.querySelector('#dqc-doctor'); if (!doctor || doctor.hidden) return; doctor.hidden = true; const opener = panel.querySelector('#dqc-doctor-open'); if (restore && opener && opener.focus) opener.focus(); }
   function openDoctor() {
@@ -117,7 +114,7 @@
   // The GitHub API is the primary source because it sends CORS headers; the raw file on main is the fallback.
   function updateNote(release, latest, link, note) { link.textContent = 'update v' + latest; link.title = 'v' + latest + ' is available. Click to see what changed.'; link.hidden = false; const open = note && note.querySelector('#dqc-upd-open'); if (open) open.setAttribute('href', 'https://github.com/ezurinho/discord-quest-completer/releases/tag/v' + latest); const get = note && note.querySelector('#dqc-upd-get'); if (get) get.hidden = false; if (!note) return; const raw = String((release && release.body) || '').split('\n').map((line) => line.trim()).filter((line) => line && !/^#/.test(line)); const bullets = raw.filter((line) => /^[-*]/.test(line)).map((line) => line.replace(/^[-*]\s*/, '').replace(/[#*_`>\[\]]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 3); const fallback = raw.filter((line) => !/^[-*]/.test(line))[0] || ''; const short = (bullets.length ? bullets : [fallback || 'open the release page']).map((line) => line.slice(0, 110)); const ver = note.querySelector('[data-upd-ver]'), list = note.querySelector('[data-upd-list]'); if (ver) ver.textContent = 'v' + latest + ' · what changed'; if (list) list.innerHTML = short.map((line) => '<li>' + esc(line) + '</li>').join(''); note.title = short.join(' · '); note.hidden = true; link.setAttribute('aria-expanded', 'false'); }
   async function readLatestRelease() { try { const res = await fetch('https://api.github.com/repos/ezurinho/discord-quest-completer/releases/latest', { cache: 'no-store', ...(typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? { signal: AbortSignal.timeout(8000) } : {}) }); if (res && res.ok) { const release = await res.json(); if (release && release.tag_name) return release; } } catch (err) { /* offline or rate limited: try the raw mirror */ } try { const res = await fetch(UPDATE_RAW + UPDATE_USER, { cache: 'no-store' }); if (res && res.ok) { const text = await res.text(), match = /@version\s+([\d.]+)/.exec(text); if (match) return { tag_name: 'v' + match[1], body: '', assets: [] }; } } catch (err) { /* offline */ } return null; }
-  async function applyUpdate() { const release = state.updateRelease || {}; const latest = String(release.tag_name || '').replace(/^v/, ''); if (!latest) return; const asset = ((release.assets || []).find((item) => item && item.name === UPDATE_USER) || {}).browser_download_url || ''; const candidates = [asset, UPDATE_RAW + UPDATE_USER].filter(Boolean); let sums = ''; try { const res = await fetch(UPDATE_RAW + 'SHA256SUMS.txt', { cache: 'no-store' }); if (res && res.ok) sums = await res.text(); } catch (err) { sums = ''; } const want = sumFor(sums, UPDATE_USER); if (!want) { log('update checksum missing · not applied', 'err'); return; } let text = ''; for (const url of candidates) { try { const bytes = await fetchUserScript(url); const hash = await sha256Hex(bytes); if (hash !== want) { log('update checksum mismatch · trying next source', 'warn'); continue; } text = new TextDecoder('utf-8').decode(bytes); break; } catch (err) { log('update download failed: ' + errorText(err), 'err'); } } if (!text) { log('update checksum mismatch · not applied · try the release page', 'err'); return; } log('update v' + latest + ' downloaded · sha256 ok · ' + text.length + ' bytes', 'ok'); try { new Function(text)(); } catch (err) { try { await navigator.clipboard.writeText(text); log('update could not apply · copied the new script to the clipboard', 'warn'); } catch (copyErr) { log('update could not apply: ' + errorText(err), 'err'); } } }
+  async function applyUpdate() { const release = state.updateRelease || {}; const latest = String(release.tag_name || '').replace(/^v/, ''); if (!latest) return; const assetInfo = (release.assets || []).find((item) => item && item.name === UPDATE_USER) || {}; const asset = assetInfo.browser_download_url || ''; const candidates = [asset, UPDATE_RAW + UPDATE_USER].filter(Boolean); let want = String(assetInfo.digest || '').replace(/^sha256:/i, '').toLowerCase(); if (!/^[0-9a-f]{64}$/.test(want)) { want = ''; let sums = ''; try { const res = await fetch(UPDATE_RAW + 'SHA256SUMS.txt', { cache: 'no-store' }); if (res && res.ok) sums = await res.text(); } catch (err) { sums = ''; } want = sumFor(sums, UPDATE_USER); } if (!want) { log('update checksum missing · not applied', 'err'); return; } let text = ''; for (const url of candidates) { try { const bytes = await fetchUserScript(url); const hash = await sha256Hex(bytes); if (hash !== want) { log('update checksum mismatch · trying next source', 'warn'); continue; } text = new TextDecoder('utf-8').decode(bytes); break; } catch (err) { log('update download failed: ' + errorText(err), 'err'); } } if (!text) { log('update checksum mismatch · not applied · try the release page', 'err'); return; } log('update v' + latest + ' downloaded · sha256 ok · ' + text.length + ' bytes', 'ok'); try { await navigator.clipboard.writeText(text); log('update copied to the clipboard · paste it in the console to apply', 'ok'); } catch (err) { log('update verified · clipboard unavailable · open the release page and copy it by hand', 'err'); } }
   function checkUpdate() { if (typeof fetch !== 'function') return Promise.resolve(false); const link = state.ui && state.ui.querySelector('#dqc-upd'), note = state.ui && state.ui.querySelector('#dqc-upd-note'); if (!link) return Promise.resolve(false); const hide = () => { link.hidden = true; link.setAttribute('aria-expanded', 'false'); if (note) note.hidden = true; state.updateRelease = null; }; return readLatestRelease().then((release) => { state.updateCheckedAt = Date.now(); const latest = release && String(release.tag_name || '').replace(/^v/, ''); if (!latest) { hide(); return false; } state.latestRelease = latest; if (!newerRelease(latest, VERSION)) { hide(); return false; } state.updateRelease = release; updateNote(release, latest, link, note); return true; }).catch(() => { hide(); return false; }); }
   // Print what the client holds for these quests.
   function diagnose() {
@@ -192,11 +189,6 @@
     try { for (const quest of list) { if (!state.running) break; await claim(quest, true); if (journalState(quest.id) === 'done') ok += 1; } } finally { claimAllBusy.on = false; state.sig = ''; render(); }
     log('claimed ' + ok + ' of ' + list.length + (ok < list.length ? ' · press CLAIM on what is left' : ''), ok === list.length ? 'ok' : 'err');
   }
-  function stopVideo(id) {
-    const timer = state.timers.get(id);
-    if (timer) clearInterval(timer);
-    state.timers.delete(id);
-  }
   // One cadence for the whole account, not one per quest: five parallel loops are five times the request rate against the same bucket, which is exactly what earns a 34-minute 429.
   const sent = new Map();
   // Per quest: the stored value and the moment this run started driving it. The ceiling for every timestamp is that base plus the wall clock.
@@ -220,7 +212,7 @@
     const loop = async () => {
       if (!state.running) return;
       if (!coolDownLeft()) {
-        state.quests = allQuests(state.mods);
+        const fresh = refreshQuests(state.mods); if (fresh.length) state.quests = fresh;
         const quest = nextVideoQuest();
         render(); if (quest) await videoTick(quest, taskOf(quest));
       } else { render(); }
@@ -229,7 +221,7 @@
     state.video = ownedTimeout(loop, 500);
   }
   // The client believes a game is running when the store says so and the running games event fired; both are needed, the event alone gets ignored by some quests. One stand-in per app, kept alive: Discord's own heartbeat reports progress every 60 s once the process is in RunningGameStore, so churning the pid only breaks it.
-  const standIns = new Map();
+  const standIns = new Map(); let nextPid = 2000000000;
   // Canary derives quest eligibility from the visible and candidate views, not only from getRunningGames: a game missing from those never gets a heartbeat scheduled, which is why patching two methods parked every play quest at 0 %.
   const PATCHED = ['getRunningGames', 'getGameForPID', 'getVisibleGame', 'getVisibleRunningGames', 'getRunningDiscordApplicationIds', 'getCandidateGames'];
   function fakeGame(appId) {
@@ -239,7 +231,7 @@
     const safe = String(id).replace(/[^0-9]/g, '') || '0';
     const exe = 'quest-' + safe + '.exe';
     const game = {
-      pid: 1000 + Math.floor(Math.random() * 8000),
+      pid: nextPid++,
       id,
       name: 'Quest Activity',
       start: now,
@@ -316,8 +308,7 @@
       const user = mods.userStore && mods.userStore.getCurrentUser && mods.userStore.getCurrentUser();
       const ownerId = user && user.id;
       if (!ownerId) return null;
-      const dm = mods.chanStore && mods.chanStore.getSortedPrivateChannels && mods.chanStore.getSortedPrivateChannels()[0];
-      if (dm && dm.id) return 'call:' + dm.id + ':' + ownerId;
+      try { const dms = mods.chanStore && mods.chanStore.getSortedPrivateChannels && mods.chanStore.getSortedPrivateChannels(); const dm = dms && dms[0]; if (dm && dm.id) return 'call:' + dm.id + ':' + ownerId; } catch (err) { /* no dm store */ }
       const guilds = (mods.guildChanStore && mods.guildChanStore.getAllGuilds && mods.guildChanStore.getAllGuilds()) || {};
       for (const id of Object.keys(guilds)) {
         const vocal = guilds[id] && guilds[id].VOCAL && guilds[id].VOCAL[0];
@@ -338,7 +329,7 @@
     const key = streamKey(mods);
     if (!key) { log(task.name + ': needs a voice channel to heartbeat', 'err'); return; }
     beating.add(quest.id);
-    let idle = 0;
+    let idle = 0, stalled = false;
     let last = questValue(quest, task.key);
     try {
       // Unticking or pausing a card stops its heartbeat too, not only the next tick.
@@ -353,13 +344,13 @@
           quest.userStatus.progress[task.key] = { value };
         }
         if (Number.isFinite(value) && value > last) { last = value; idle = 0; } else idle++;
-        if (idle >= 4) { log(task.name + ': Discord is not accepting activity beats', 'err'); break; }
+        if (idle >= 4) { log(task.name + ': Discord is not accepting activity beats', 'err'); stalled = true; break; }
         if (Number.isFinite(value) && value >= task.target) break;
         if (!(await sleep(15000))) break;
-        state.quests = allQuests(mods);
+        const fresh = refreshQuests(mods); if (fresh.length) state.quests = fresh;
         quest = state.quests.find((q) => q.id === quest.id) || quest;
       }
-      if (state.running) await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: true });
+      if (state.running && !stalled) await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: true });
     } catch (err) {
       log('activity heartbeat failed: ' + errorText(err), 'err');
     } finally { beating.delete(quest.id); }

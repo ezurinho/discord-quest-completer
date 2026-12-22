@@ -64,7 +64,7 @@ assert.deepEqual(
   ['CLAIM', 'DONE', 'NEEDS VOICE', 'QUEUE', 'RUNNING'],
 );
 assert.match(document.querySelector('[data-count]').textContent, /^1 \/ 5 claimed/);
-assert.match(document.querySelector('[data-daily]').textContent, /Daily 1 completed · teen cap 3/);
+assert.match(document.querySelector('[data-daily]').textContent, /Daily 1 completed · cap 3 \(est\.\)/);
 assert.match(document.querySelector('[data-week]').textContent, /Last 7 days: 1 completed · best 1 in a day · streak 1 day · avg 1\/day/);
 assert.match(document.querySelector('[data-week]').getAttribute('aria-label'), /consecutive days with at least one completed quest/);
 assert.equal(document.querySelectorAll('[data-week-bars] i').length, 7);
@@ -139,7 +139,7 @@ api.state.selected.add('play');
 api.togglePause('play');
 api.coolDown(60000);
 const copied = api.journalText();
-assert.match(copied, /^quest journal: 3 entries · 1 paused · Daily 2 completed · teen cap 3 · 1 left/);
+assert.match(copied, /^quest journal: 3 entries · 1 paused · Daily 2 completed · cap 3 \(est\.\) · 1 left/);
 assert.match(copied, / · cooldown 1 min left · ends \d{2}:\d{2}( tomorrow| on [A-Z][a-z]{2})? · strike 1/, 'a pasted journal says a rate limit is why nothing runs, when it ends and its strike');
 assert.match(copied, / · lanes video 0\/1 · game 0\/1/, 'a pasted journal says which lanes are occupied');
 assert.match(copied, /· v\d+\.\d+\.\d+$/m, 'the copied journal names the build');

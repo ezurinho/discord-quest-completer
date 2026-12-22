@@ -121,6 +121,8 @@ class Element extends Node {
   }
 
   focus() { this.ownerDocument.activeElement = this; }
+  setPointerCapture() {}
+  releasePointerCapture() {}
 
   click() {
     const event = { target: this, preventDefault() {}, key: '' };

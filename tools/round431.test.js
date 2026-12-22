@@ -25,7 +25,7 @@ const sandbox = {
   console, Map, Date, Object, Array, Number, String, Error, RegExp
 };
 vm.createContext(sandbox);
-vm.runInContext(`${client}\nthis.__t = { domQuests, apiQuests, loadQuests, refreshQuests, taskOf, orbsOf, configOf, normStatus, questList };`, sandbox);
+vm.runInContext(`${client}\nthis.__t = { domQuests, apiQuests, loadQuests, refreshQuests, taskOf, orbsOf, configOf, normStatus, questList, isExpired, expiryRows, startsAt, questTimeTotal, parseQuestsEnvelope };`, sandbox);
 const t = sandbox.__t;
 
 const snakeQuest = {
@@ -56,6 +56,16 @@ fetchBody = { quests: [snakeQuest] };
   const camel = { id: 'c', config: { rewards: { rewards: [{ orbQuantity: 75 }] }, taskConfigV2: { tasks: { WATCH_VIDEO: { target: 5 } } }, messages: { questName: 'Legacy' } } };
   assert.equal(t.orbsOf(camel), 75, 'camelCase rewards still count');
   assert.equal(t.taskOf(camel).name, 'Legacy', 'camelCase messages still name the quest');
+
+  const emptyRewards = { id: 'e', config: { rewards: [], rewards_config: { rewards: [{ orb_quantity: 40 }] }, task_config_v2: { tasks: { WATCH_VIDEO: { target: 5 } } } } };
+  assert.equal(t.orbsOf(emptyRewards), 40, 'an empty camelCase rewards array does not hide rewards_config');
+
+  const snakeExpiry = { id: 's', config: { expires_at: '2099-01-01T00:00:00Z', task_config_v2: { tasks: { WATCH_VIDEO: { target: 5 } } } }, userStatus: {} };
+  assert.equal(t.isExpired(snakeExpiry), false, 'snake_case expires_at is read');
+  assert.equal(t.expiryRows([snakeExpiry], Date.now()).length, 1, 'snake_case expires_at enters the deadline rows');
+  assert.equal(t.questTimeTotal([snakeExpiry], Date.now()).count, 1, 'snake_case expires_at enters the time left');
+  assert.ok(t.startsAt({ config: {}, starts_at: '2099-01-01T00:00:00Z' }) > 0, 'top-level starts_at is read');
+  assert.equal(t.parseQuestsEnvelope({ quests: {}, blocked_quests: [] }).length, 0, 'a non-array quests field does not throw');
 
   const merged = await t.loadQuests({ questStore: { quests: [snakeQuest] } });
   assert.equal(merged.length, 3, 'store, endpoint and DOM quests merge');

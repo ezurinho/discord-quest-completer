@@ -3,9 +3,10 @@
 // 4.28.0: the update notice stays current and the download fails closed.
 // The link and the changelog popover only show for a newer GitHub release.
 // An offline check, the installed version or an older tag keeps both hidden,
-// and a check that runs later hides them again. The download applies only a
-// file whose SHA-256 matches SHA256SUMS.txt; a missing sum or a mismatch
-// leaves the script untouched.
+// and a check that runs later hides them again. The download verifies the
+// release asset digest (or SHA256SUMS.txt when the digest is absent), copies
+// the verified script to the clipboard and never executes it; a missing sum
+// or a mismatch leaves the script untouched.
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -89,21 +90,67 @@ const sha = (text) => crypto.createHash('sha256').update(text).digest('hex');
   assert.ok(apply.api.state.lines.some((line) => line.text === 'update checksum mismatch · not applied · try the release page'));
   assert.ok(!apply.api.state.lines.some((line) => / downloaded /.test(line.text)), 'no download is announced as good');
 
-  // The matching hash applies the file.
+  // The matching hash copies the file to the clipboard; it is never executed in place.
   const good = 'globalThis.__applied = true;';
   apply.api.state.lines.length = 0;
+  apply.clipboard.length = 0;
   apply.context.fetch = async (url) => {
     if (String(url).includes('SHA256SUMS')) return { ok: true, text: async () => sha(good) + '  ' + USER + '\n' };
     return { ok: true, arrayBuffer: async () => Buffer.from(good) };
   };
   await apply.api.applyUpdate();
-  assert.equal(apply.context.__applied, true, 'a verified download is applied');
+  assert.equal(apply.context.__applied, undefined, 'a verified download is not executed in place');
+  assert.deepEqual(apply.clipboard, [good], 'a verified download is copied to the clipboard');
   assert.ok(apply.api.state.lines.some((line) => line.text === 'update v99.0.0 downloaded · sha256 ok · ' + good.length + ' bytes'));
+  assert.ok(apply.api.state.lines.some((line) => line.text === 'update copied to the clipboard · paste it in the console to apply'));
+
+  // The release asset digest is the first checksum source; SHA256SUMS is not needed.
+  const digestPanel = loadPanel();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  digestPanel.context.crypto = crypto.webcrypto;
+  digestPanel.context.TextDecoder = TextDecoder;
+  digestPanel.api.state.updateRelease = { tag_name: 'v99.0.0', body: '', assets: [{ name: USER, browser_download_url: 'https://example.test/user.js', digest: 'sha256:' + sha(good) }] };
+  let sumsAsked = 0;
+  digestPanel.context.fetch = async (url) => {
+    if (String(url).includes('SHA256SUMS')) { sumsAsked += 1; return { ok: false }; }
+    return { ok: true, arrayBuffer: async () => Buffer.from(good) };
+  };
+  await digestPanel.api.applyUpdate();
+  assert.equal(sumsAsked, 0, 'the asset digest replaces the raw sum file');
+  assert.deepEqual(digestPanel.clipboard, [good], 'the digest-verified file is copied');
+  assert.equal(digestPanel.context.__applied, undefined, 'the digest-verified file is not executed');
+
+  // A mismatched asset digest fails closed even when SHA256SUMS would match.
+  const badDigest = loadPanel();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  badDigest.context.crypto = crypto.webcrypto;
+  badDigest.context.TextDecoder = TextDecoder;
+  badDigest.api.state.updateRelease = { tag_name: 'v99.0.0', body: '', assets: [{ name: USER, browser_download_url: 'https://example.test/user.js', digest: 'sha256:' + '00'.repeat(32) }] };
+  badDigest.context.fetch = async (url) => {
+    if (String(url).includes('SHA256SUMS')) return { ok: true, text: async () => sha(good) + '  ' + USER + '\n' };
+    return { ok: true, arrayBuffer: async () => Buffer.from(good) };
+  };
+  await badDigest.api.applyUpdate();
+  assert.deepEqual(badDigest.clipboard, [], 'a mismatched digest is not copied');
+  assert.ok(badDigest.api.state.lines.some((line) => line.text === 'update checksum mismatch · not applied · try the release page'));
+
+  // A verified download still reports when the clipboard refuses the copy.
+  const noClip = loadPanel();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  noClip.context.crypto = crypto.webcrypto;
+  noClip.context.TextDecoder = TextDecoder;
+  noClip.context.navigator.clipboard.writeText = async () => { throw new Error('denied'); };
+  noClip.api.state.updateRelease = { tag_name: 'v99.0.0', body: '', assets: [{ name: USER, browser_download_url: 'https://example.test/user.js', digest: 'sha256:' + sha(good) }] };
+  noClip.context.fetch = async () => ({ ok: true, arrayBuffer: async () => Buffer.from(good) });
+  await noClip.api.applyUpdate();
+  assert.ok(noClip.api.state.lines.some((line) => line.text === 'update verified · clipboard unavailable · open the release page and copy it by hand'));
+  assert.equal(noClip.context.__applied, undefined, 'a clipboard failure never executes the file');
 
   // Source and artifact contract.
   assert.match(lanes, /if \(!want\) \{ log\('update checksum missing · not applied', 'err'\); return; \}/, 'a missing sum stops the apply');
   assert.match(lanes, /if \(hash !== want\) \{ log\('update checksum mismatch · trying next source', 'warn'\); continue; \}/, 'only a matching hash is used');
   assert.ok(!lanes.includes("'unchecked'"), 'no unchecked apply path is left');
+  assert.ok(!lanes.includes('new Function'), 'the updater never executes downloaded code');
   assert.match(lanes, /state\.updateCheckedAt = Date\.now\(\);/, 'each check stamps its time');
   assert.match(lanes, /const hide = \(\) => \{ link\.hidden = true;/, 'the link hides when there is no newer release');
   assert.match(boot, /visibilitychange/, 'returning to the tab re-checks');
