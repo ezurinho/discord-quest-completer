@@ -2,6 +2,9 @@
   // Two lanes, the way the client itself splits these tasks. Video is a single cadence for the whole account and stays at one: five parallel loops are five times the request rate against the same bucket, which is what earns a 34-minute 429. Game is bounded by how many stand-ins are alive at once, because the client schedules a heartbeat per process.
   const activeGames = new Set();
   const gameApp = new Map();
+  // A finished game quest keeps its process for a random tail: real play overshoots, and closing on the exact second the quest completes is a pattern.
+  const gameTail = new Map();
+  function gameTailMs(rand = Math.random) { const r = Math.min(1, Math.max(0, Number(rand()) || 0)); return 48000 + Math.round(r * 72000); }
   const paused = new Set(), pauseAllKept = new Set();
   const GAME_LIMIT_KEY = 'dqc-game-limit';
 
@@ -54,6 +57,7 @@
     const appId = gameApp.get(id);
     gameApp.delete(id);
     activeGames.delete(id);
+    gameTail.delete(id);
     if (!appId || !mods) return;
     // Two quests can name the same application; the process stays while another quest on this lane still wants it.
     if (Array.from(gameApp.values()).indexOf(appId) >= 0) return;
@@ -67,6 +71,8 @@
     const game = fakeGame(task.appId);
     gameApp.set(quest.id, task.appId);
     activeGames.add(quest.id);
+    gameTail.delete(quest.id);
+    log('game started: ' + task.name, 'ok');
     if (game.__dqcLive) return;
     game.__dqcLive = true;
     dispatchGames(mods, [game], []);
@@ -74,13 +80,15 @@
   // Retire what no longer belongs on the lane, then fill the free slots up to the limit.
   function pumpGames(mods) {
     if (!mods) return;
+    if (suspendedStop(mods)) return;
     for (const id of Array.from(activeGames)) {
       const quest = state.quests.find((q) => q.id === id);
       const task = quest && taskOf(quest);
-      const alive = Boolean(quest) && !(quest.userStatus && quest.userStatus.completedAt)
-        && !blocked.has(id) && !paused.has(id) && !isHidden(id) && state.selected.has(id)
-        && task && isSupported(task, quest);
-      if (!alive) releaseGame(mods, id);
+      const done = Boolean(quest && quest.userStatus && quest.userStatus.completedAt);
+      if (done && !gameTail.has(id)) { const tail = gameTailMs(); gameTail.set(id, Date.now() + tail); log((task ? task.name : id) + ' done · keeping the game open for ' + Math.round(tail / 1000) + 's', 'ok'); }
+      const holding = done && state.selected.has(id) && !isHidden(id) && Date.now() < (gameTail.get(id) || 0);
+      const alive = Boolean(quest) && (holding || (!done && !blocked.has(id) && !paused.has(id) && !isHidden(id) && state.selected.has(id) && task && isSupported(task, quest)));
+      if (!alive) { if (done) log((task ? task.name : id) + ' · game closed', 'ok'); releaseGame(mods, id); }
     }
     if (!state.running) return;
     const limit = gameLimit();
@@ -180,6 +188,7 @@
     startVideos();
     function pulse() {
       if (!state.running) return; state.pulseAt = Date.now() + 60000;
+      if (suspendedStop(mods)) return;
       const fresh = refreshQuests(mods); if (fresh.length) state.quests = fresh;
       // "Join a voice channel first" is the card's remedy: re-read the key
       // every pulse so joining after Start unlocks activity quests.
@@ -240,7 +249,7 @@
     traffic.queue.splice(0).forEach((queued) => queued.reject({ status: 0, message: 'stopped' }));
     // Stand-ins are removed before restoring the store: nobody beats for a dead process.
     if (state.mods && standIns.size) dispatchGames(state.mods, [], Array.from(standIns.values()));
-    activeGames.clear(); gameApp.clear(); unpatchRunStore(state.mods);
+    activeGames.clear(); gameApp.clear(); gameTail.clear(); unpatchRunStore(state.mods);
     if (state.video) cancelOwned(state.video); state.video = null;
     if (state.pulse) cancelOwned(state.pulse); state.pulse = null; state.pulseFn = null;
     // Waits inside the lanes (heartbeat, retry, queue gap) are timers too.
@@ -271,6 +280,6 @@
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen'; questPageAuto();
   // The timer test drives the real heartbeat, not a copy of it.
-  if (window.__dqcHarness) window.__dqcTest = {     debugText, copyDebug, mount, cardFor, render, modeName, applyMode, cycleMode, domQuests, apiQuests, refreshQuests, loadQuests, questReadInfo, streamKey, apiQuestsState, allQuests, modules, storeIn, apiIn, questList, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, taskOf, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, toggleHidden, clearHidden, togglePinned, readyClaimable, claimAllReady, summaryText, copySummary, dayText, copyDay, nextDeadlineText, planText, copyPlan, csvText, copyCsv, prefsData, prefsJson, prefsFill, exportPrefs, importPrefsText, importPrefs, togglePrefs, densityMode, cycleDensity, applyDensity, armAudio, beepReady, alertOn, videoDelay, paceMode, cyclePace, gameLimit, setGameLimit, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; }, questType, setQuestType, cycleType, selectableQuests, toggleSelectVisible, questReward, setQuestReward, cycleReward, rewardKind, minOrbs, minOrbsNext, setMinOrbs, cycleMinOrbs, isExpanded, questDetails, toggleDetails, resetFilters, toggleKeys, autoOnly, fitOnly, drivableQuest, fitsDeadline, toggleAuto, toggleFit, hideDone, toggleHideDone, workLeft, sortMode, sortLabel, budgetMinutes, budgetNext, budgetLabel, cycleBudget, budgetPlan, applyBudget, budgetApply, checkUpdate, applyUpdate, notifyOn, notifyReady, toggleNotify, paintNotify, historyWhen, historyRows, historyText, paintHistory, toggleHistory, copyHistory, clearHistory, armClearHistory, orbBalanceValue, orbBalanceOf, orbsText, paintBalance, refreshBalance };
+  if (window.__dqcHarness) window.__dqcTest = {     debugText, copyDebug, mount, cardFor, render, modeName, applyMode, cycleMode, domQuests, apiQuests, refreshQuests, loadQuests, questReadInfo, streamKey, apiQuestsState, allQuests, modules, storeIn, apiIn, questList, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, desktopAccepted, suspendedStop, gameTail, gameTailMs, taskOf, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, toggleHidden, clearHidden, togglePinned, readyClaimable, claimAllReady, summaryText, copySummary, dayText, copyDay, nextDeadlineText, planText, copyPlan, csvText, copyCsv, prefsData, prefsJson, prefsFill, exportPrefs, importPrefsText, importPrefs, togglePrefs, densityMode, cycleDensity, applyDensity, armAudio, beepReady, alertOn, videoDelay, paceMode, cyclePace, gameLimit, setGameLimit, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; }, questType, setQuestType, cycleType, selectableQuests, toggleSelectVisible, questReward, setQuestReward, cycleReward, rewardKind, minOrbs, minOrbsNext, setMinOrbs, cycleMinOrbs, isExpanded, questDetails, toggleDetails, resetFilters, toggleKeys, autoOnly, fitOnly, drivableQuest, fitsDeadline, toggleAuto, toggleFit, hideDone, toggleHideDone, workLeft, sortMode, sortLabel, budgetMinutes, budgetNext, budgetLabel, cycleBudget, budgetPlan, applyBudget, budgetApply, checkUpdate, applyUpdate, notifyOn, notifyReady, toggleNotify, paintNotify, historyWhen, historyRows, historyText, paintHistory, toggleHistory, copyHistory, clearHistory, armClearHistory, orbBalanceValue, orbBalanceOf, orbsText, paintBalance, refreshBalance };
   window.addEventListener('beforeunload', stop);
 })();

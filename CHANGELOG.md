@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.35.0 — 2026-12-22
+
+- **Quest read fix**: Discord's i18n message modules export a Proxy that answers every property with a function, so the shape checks matched it and the panel read 0 quests (`could not read quests · retry`). The module scan now only accepts plain objects, so the real REST client and quest store are found again.
+- **Suspension stops the run at once**: the panel now checks `questAccessSuspendedUntil` and `isQuestAccessSuspended` on every pulse, video tick, activity beat, game pump and enrol. If Discord suspends quest access mid-run, the run stops and the log says the date. Before, only Start checked it, so a flagged account kept sending heartbeats.
+- **Game session tail**: a finished game quest keeps its stand-in process for a random 48 to 120 seconds (40% to 100% of two minutes) before it is released. Real play overshoots, and closing the process on the exact second the quest completes is a pattern. Stop releases it at once; a quest paused, hidden or unticked before it finishes gets no tail.
+- **Accepted flag**: the game lane reads Discord's own `QuestStore.isProgressingOnDesktop(questId)` flag when the client has it and shows `1/1 accepted` or `0/1 accepted` beside the lane count. `Info` prints the same flag. Older builds without the method show no count.
+- **Game lane log**: the log now says `game started: <name>`, `done · keeping the game open for Ns` and `game closed`.
+- **Docs**: `docs/ROUND66.md` lists the research sources (Discord Quests FAQ, Discord Userdoccers quests docs, the Orion README and issue #59, Discord Quest Phantom) and the safety notes. The README has a short note about Discord's 2026 quest automation enforcement.
+- Tests: `tools/round435.test.js` (tail range, accepted flag, suspension stop in the beat and game pump, tail hold and release, Stop release, pause release, source pins), wired into `npm run check`.
+
 ## 4.34.0 — 2026-12-22
 
 - **Real voice stream key**: the activity heartbeat now reads the voice channel the user is in (`SelectedChannelStore.getVoiceChannelId()`). A guild voice channel builds `guild:<guild>:<channel>:<user>`, a DM call builds `call:<channel>:<user>`, and with no call it falls back to the first DM and then the first guild voice channel. The module is found by shape, so the mangled key does not matter.

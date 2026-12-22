@@ -181,7 +181,7 @@ function panelForApply() {
   assert.ok(built.includes('update checksum missing · not applied'), 'the paste file carries the fail-closed check');
   assert.ok(built.includes('update version mismatch · not applied · try the release page'), 'the paste file carries the version check');
   assert.ok(built.includes("window.addEventListener('focus'"), 'the paste file carries the re-check');
-  assert.equal(version, '4.34.0');
+  assert.equal(version, '4.35.0');
 
   console.log('round428 ok');
 })().catch((err) => { console.error(err); process.exit(1); });
