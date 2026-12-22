@@ -4,20 +4,11 @@
     if (quest.userStatus && quest.userStatus.enrolledAt) return true;
     if (enrollClosed) return false;
     if (!isSupported(taskOf(quest), quest)) return true;
-    try {
-      await enqueue('/quests/' + quest.id + '/enroll', enrollBody(quest));
-      log('joined ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'ok');
-      return true;
-    } catch (err) {
+    try { await enqueue('/quests/' + quest.id + '/enroll', enrollBody(quest)); log('joined ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'ok'); return true; }
+    catch (err) {
       // 404 here means the account cannot join it at all: expired, region-locked, or already claimed elsewhere. Retrying would only burn the queue.
-      if (err && err.status === 404) {
-        blocked.add(quest.id);
-        journalMark(quest.id, 'skipped');
-        log('cannot join: ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'err');
-        return true;
-      }
-      log('enroll failed: ' + errorText(err), 'err');
-      return false;
+      if (err && err.status === 404) { blocked.add(quest.id); journalMark(quest.id, 'skipped'); log('cannot join: ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'err'); return true; }
+      log('enroll failed: ' + errorText(err), 'err'); return false;
     }
   }
   // A quest is marked seen before the request settles, so a timeout or an exhausted 5xx must undo that mark; otherwise every later pulse skips it and the quest stays NOT JOINED until a reload.
@@ -288,37 +279,37 @@
   function patchRunStore(mods) {
     const store = mods.runStore;
     if (!store || store.__dqcPatched || typeof store.getRunningGames !== 'function') return;
-    const real = {};
-    for (const name of PATCHED) if (typeof store[name] === 'function') real[name] = store[name];
+    const real = {}; for (const name of PATCHED) if (typeof store[name] === 'function') real[name] = store[name];
     const all = () => Array.from(standIns.values());
     store.getRunningGames = function () { return real.getRunningGames.call(store).concat(all()); };
     if (real.getGameForPID) store.getGameForPID = function (pid) { return all().find((g) => g.pid === pid) || real.getGameForPID.call(store, pid); };
     if (real.getVisibleGame) store.getVisibleGame = function () { return all()[0] || real.getVisibleGame.call(store); };
     if (real.getVisibleRunningGames) store.getVisibleRunningGames = function () { return real.getVisibleRunningGames.call(store).concat(all()); };
     if (real.getCandidateGames) store.getCandidateGames = function () { return real.getCandidateGames.call(store).concat(all()); };
-    if (real.getRunningDiscordApplicationIds) store.getRunningDiscordApplicationIds = function () {
-      const ids = real.getRunningDiscordApplicationIds.call(store);
-      const ours = all().map((game) => String(game.id));
-      return ids instanceof Set ? new Set(Array.from(ids).concat(ours)) : (ids || []).concat(ours);
-    };
-    store.__dqcReal = real;
-    store.__dqcPatched = true;
+    if (real.getRunningDiscordApplicationIds) store.getRunningDiscordApplicationIds = function () { const ids = real.getRunningDiscordApplicationIds.call(store), ours = all().map((game) => String(game.id)); return ids instanceof Set ? new Set(Array.from(ids).concat(ours)) : (ids || []).concat(ours); };
+    store.__dqcReal = real; store.__dqcPatched = true;
   }
   // PLAY_ACTIVITY is credited by heartbeat, not by a store: the request needs the call stream key the client itself builds (`call:` for a DM, `guild:` for a channel).
+  function guildVoiceKey(guilds, wantId, ownerId) {
+    for (const id of Object.keys(guilds || {})) {
+      const vocal = guilds[id] && guilds[id].VOCAL && guilds[id].VOCAL[0], chan = vocal && vocal.channel;
+      if (chan && chan.id && (!wantId || chan.id === wantId)) return 'guild:' + (chan.guild_id || id) + ':' + chan.id + ':' + ownerId;
+    }
+    return '';
+  }
   function streamKey(mods) {
     try {
-      const user = mods.userStore && mods.userStore.getCurrentUser && mods.userStore.getCurrentUser();
-      const ownerId = user && user.id;
+      const user = mods.userStore && mods.userStore.getCurrentUser && mods.userStore.getCurrentUser(), ownerId = user && user.id;
       if (!ownerId) return null;
-      try { const dms = mods.chanStore && mods.chanStore.getSortedPrivateChannels && mods.chanStore.getSortedPrivateChannels(); const dm = dms && dms[0]; if (dm && dm.id) return 'call:' + dm.id + ':' + ownerId; } catch (err) { /* no dm store */ }
       const guilds = (mods.guildChanStore && mods.guildChanStore.getAllGuilds && mods.guildChanStore.getAllGuilds()) || {};
-      for (const id of Object.keys(guilds)) {
-        const vocal = guilds[id] && guilds[id].VOCAL && guilds[id].VOCAL[0];
-        const chan = vocal && vocal.channel;
-        if (chan && chan.id) return 'guild:' + (chan.guild_id || id) + ':' + chan.id + ':' + ownerId;
-      }
-    } catch (err) { /* a build without the voice stores */ }
-    return null;
+      // The voice channel the user is in right now wins over a DM: a guild call needs the guild key, and a DM call needs the DM channel id.
+      try {
+        const voiceId = mods.selectedChanStore && mods.selectedChanStore.getVoiceChannelId && mods.selectedChanStore.getVoiceChannelId();
+        if (voiceId) { const chan = mods.chanStore && mods.chanStore.getChannel && mods.chanStore.getChannel(voiceId); if (chan && chan.guild_id) return 'guild:' + chan.guild_id + ':' + voiceId + ':' + ownerId; return guildVoiceKey(guilds, voiceId, ownerId) || 'call:' + voiceId + ':' + ownerId; }
+      } catch (err) { /* no selected channel store */ }
+      try { const dms = mods.chanStore && mods.chanStore.getSortedPrivateChannels && mods.chanStore.getSortedPrivateChannels(); const dm = dms && dms[0]; if (dm && dm.id) return 'call:' + dm.id + ':' + ownerId; } catch (err) { /* no dm store */ }
+      return guildVoiceKey(guilds, '', ownerId) || null;
+    } catch (err) { return null; }
   }
   const beating = new Set();
   const activityDriven = (quest, task) => task && state.running && state.selected.has(quest.id) && !isHidden(quest.id) && !paused.has(quest.id) && !blocked.has(quest.id) && questValue(quest, task.key) < task.target;
@@ -331,20 +322,13 @@
     const key = streamKey(mods);
     if (!key) { log(task.name + ': needs a voice channel to heartbeat', 'err'); return; }
     beating.add(quest.id);
-    let idle = 0, stalled = false;
-    let last = questValue(quest, task.key);
+    let idle = 0, stalled = false, last = questValue(quest, task.key);
     try {
       // Unticking or pausing a card stops its heartbeat too, not only the next tick.
       while (activityDriven(quest, task)) {
         const res = await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: false });
-        const progress = (res && res.body && res.body.progress) || {};
-        const reported = progress[task.key] || progress.PLAY_ACTIVITY;
-        const value = Number(reported && reported.value);
-        if (Number.isFinite(value)) {
-          quest.userStatus = quest.userStatus || {};
-          quest.userStatus.progress = quest.userStatus.progress || {};
-          quest.userStatus.progress[task.key] = { value };
-        }
+        const progress = (res && res.body && res.body.progress) || {}, reported = progress[task.key] || progress.PLAY_ACTIVITY, value = Number(reported && reported.value);
+        if (Number.isFinite(value)) { quest.userStatus = quest.userStatus || {}; quest.userStatus.progress = quest.userStatus.progress || {}; quest.userStatus.progress[task.key] = { value }; }
         if (Number.isFinite(value) && value > last) { last = value; idle = 0; } else idle++;
         if (idle >= 4) { log(task.name + ': Discord is not accepting activity beats', 'err'); stalled = true; break; }
         if (Number.isFinite(value) && value >= task.target) break;
@@ -353,7 +337,5 @@
         quest = state.quests.find((q) => q.id === quest.id) || quest;
       }
       if (state.running && !stalled) await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: true });
-    } catch (err) {
-      log('activity heartbeat failed: ' + errorText(err), 'err');
-    } finally { beating.delete(quest.id); }
+    } catch (err) { log('activity heartbeat failed: ' + errorText(err), 'err'); } finally { beating.delete(quest.id); }
   }

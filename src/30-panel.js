@@ -27,15 +27,10 @@
     const box = state.ui && state.ui.querySelector('[data-log]'); if (!box) return;
     const row = document.createElement('div'), time = document.createElement('span'); row.className = kind || ''; time.className = 'time';
     time.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '  '; row.appendChild(time); row.appendChild(document.createTextNode(text)); box.appendChild(row);
-    while (box.childElementCount > 140) box.removeChild(box.firstChild);
-    box.scrollTop = box.scrollHeight;
+    while (box.childElementCount > 140) box.removeChild(box.firstChild); box.scrollTop = box.scrollHeight;
   }
   // A per-account journal keeps done/skipped/failed and the latest 200; copying it is what makes the panel useful when something fails.
-  function journalRows() {
-    return Array.from(state.journal.entries())
-      .sort((a, b) => b[1].at - a[1].at)
-      .slice(0, SAVED_LIMIT);
-  }
+  function journalRows() { return Array.from(state.journal.entries()).sort((a, b) => b[1].at - a[1].at).slice(0, SAVED_LIMIT); }
   function journalText() {
     const rows = journalRows().map(([id, entry]) => new Date(entry.at).toISOString() + ' ' + entry.state + ' ' + id);
     // The queue line answers "was there work left?" in a pasted report.
@@ -44,20 +39,9 @@
     return ['quest journal: ' + rows.length + ' entries · ' + paused.size + ' paused · ' + dailyCapText(state.quests, Date.now(), journalDoneRows()) + cool + (queue ? ' ' + queue : '') + ' · v' + VERSION].concat(rows).join('\n');
   }
   async function copyJournal() {
-    const text = journalText();
-    const rows = journalRows().length;
-    let copied = false;
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        // writeText returns a promise: without await it logged "copied"
-        // even when the clipboard refused.
-        await navigator.clipboard.writeText(text);
-        copied = true;
-      }
-    } catch (err) { copied = false; }
-    log(copied
-      ? 'Journal copied to the clipboard: ' + rows + ' entries'
-      : 'Clipboard unavailable; the journal has ' + rows + ' entries');
+    const text = journalText(), rows = journalRows().length; let copied = false;
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); copied = true; } } catch (err) { copied = false; }
+    log(copied ? 'Journal copied to the clipboard: ' + rows + ' entries' : 'Clipboard unavailable; the journal has ' + rows + ' entries');
   }
   function alertOn() { try { return localStorage.getItem('dqc-alert') === '1'; } catch (err) { return false; } }
   function armAudio() { if (!alertOn() || state.audio) return state.audio; try { const Ctor = window.AudioContext || window.webkitAudioContext; if (Ctor) state.audio = new Ctor(); } catch (err) { state.audio = null; } return state.audio; }
@@ -82,7 +66,7 @@
   function debugText() { const counts = { done: 0, ready: 0, running: 0, waiting: 0 }; state.quests.forEach((quest) => { const lane = laneOf(quest); if (counts[lane] !== undefined) counts[lane] += 1; }); const j = { done: 0, skipped: 0, failed: 0 }; state.journal.forEach((entry) => { if (entry && j[entry.state] !== undefined) j[entry.state] += 1; }); const page = (window.location && window.location.pathname) || ''; const lines = ['quest completer v' + VERSION + ' · debug', 'page: ' + page + ' · mode: ' + modeName() + ' · theme: ' + panelTheme() + ' · density: ' + densityMode() + ' · pace: ' + paceMode(), 'run: ' + (state.running ? 'on' : 'off') + ' · quests: ' + state.quests.length + ' · done ' + counts.done + ' · ready ' + counts.ready + ' · running ' + counts.running + ' · waiting ' + counts.waiting, 'lanes: video ' + (state.video ? 1 : 0) + '/1 · game ' + activeGames.size + '/' + gameLimit() + ' · paused ' + paused.size, 'read: ' + (state.loadError ? 'error' : 'ok') + ' · journal: done ' + j.done + ' · skipped ' + j.skipped + ' · failed ' + j.failed, 'log (' + state.lines.length + '):']; state.lines.slice(-20).forEach((row) => lines.push('  ' + (row.kind ? '[' + row.kind + '] ' : '') + row.text)); return lines.join('\n'); }
   async function copyDebug() { const text = debugText(), count = state.lines.length; let copied = false; try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); copied = true; } } catch (err) { copied = false; } log((copied ? 'Debug info copied to the clipboard: v' + VERSION : 'Clipboard unavailable; the debug block is v' + VERSION) + ' · ' + count + ' log line' + (count === 1 ? '' : 's')); return copied; }
   function prefBases() { return { scoped: ['dqc-sort', 'dqc-orb-goal', 'dqc-filter', 'dqc-type', 'dqc-reward', 'dqc-min-orbs', 'dqc-auto', 'dqc-fit', 'dqc-hide-done', 'dqc-budget', 'dqc-density', 'dqc-pace', 'dqc-game-limit'], global: ['dqc-theme', 'dqc-alert', 'dqc-notify'], lists: ['dqc-hidden', 'dqc-pinned', 'dqc-expanded', 'dqc-opted-out'] }; }
-  function prefsData() { const bases = prefBases(), scoped = {}, lists = {}, global = {}, fallback = { 'dqc-sort': sortMode(), 'dqc-orb-goal': orbGoal(), 'dqc-filter': questFilter(), 'dqc-type': questType(), 'dqc-reward': questReward(), 'dqc-min-orbs': minOrbs(), 'dqc-auto': autoOnly() ? '1' : '0', 'dqc-fit': fitOnly() ? '1' : '0', 'dqc-hide-done': hideDone() ? '1' : '0', 'dqc-budget': budgetMinutes(), 'dqc-density': densityMode(), 'dqc-pace': paceMode(), 'dqc-game-limit': gameLimit() }; bases.scoped.forEach((base) => { const value = prefRead(base); scoped[base] = value !== null ? value : String(fallback[base]); }); bases.lists.forEach((base) => { const ids = loadIds(accountKey(base)); if (ids.size) lists[base] = Array.from(ids); }); bases.global.forEach((key) => { try { const value = localStorage.getItem(key); global[key] = value !== null ? value : key === 'dqc-theme' ? panelTheme() : key === 'dqc-notify' ? (notifyOn() ? '1' : '0') : (alertOn() ? '1' : '0'); } catch (err) { global[key] = key === 'dqc-theme' ? panelTheme() : key === 'dqc-notify' ? (notifyOn() ? '1' : '0') : (alertOn() ? '1' : '0'); } }); return { schema: 'dqc-prefs', version: 1, account: resolveAccount() || null, prefs: scoped, lists, global }; }
+  function prefsData() { const bases = prefBases(), scoped = {}, lists = {}, global = {}, fallback = { 'dqc-sort': sortMode(), 'dqc-orb-goal': orbGoal(), 'dqc-filter': questFilter(), 'dqc-type': questType(), 'dqc-reward': questReward(), 'dqc-min-orbs': minOrbs(), 'dqc-auto': autoOnly() ? '1' : '0', 'dqc-fit': fitOnly() ? '1' : '0', 'dqc-hide-done': hideDone() ? '1' : '0', 'dqc-budget': budgetMinutes(), 'dqc-density': densityMode(), 'dqc-pace': paceMode(), 'dqc-game-limit': gameLimit() }; bases.scoped.forEach((base) => { const value = prefRead(base); scoped[base] = value !== null ? value : String(fallback[base]); }); bases.lists.forEach((base) => { const ids = loadIds(accountKey(base)); if (ids.size) lists[base] = Array.from(ids); }); bases.global.forEach((key) => { try { const value = localStorage.getItem(key); global[key] = value !== null ? value : key === 'dqc-theme' ? panelTheme() : key === 'dqc-notify' ? (notifyOn() ? '1' : '0') : (alertOn() ? '1' : '0'); } catch (err) { global[key] = key === 'dqc-theme' ? panelTheme() : key === 'dqc-notify' ? (notifyOn() ? '1' : '0') : (alertOn() ? '1' : '0'); } }); return { schema: 'dqc-prefs', version: 1, prefs: scoped, lists, global }; }
   function prefsJson() { const data = prefsData(), count = Object.keys(data.prefs).length + Object.keys(data.lists).length + Object.keys(data.global).length; return { data, count, text: JSON.stringify(data, null, 2) }; }
   function prefsFill() { const box = state.ui && state.ui.querySelector('#dqc-prefs-text'), json = prefsJson(); if (box) { box.value = json.text; if (box.select) box.select(); } return json; }
   async function exportPrefs() { const json = prefsFill(); let copied = false; try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(json.text); copied = true; } } catch (err) { copied = false; } log((copied ? 'Prefs copied to the clipboard: ' : 'Prefs ready in the box: ') + json.count + ' field' + (json.count === 1 ? '' : 's')); return copied; }

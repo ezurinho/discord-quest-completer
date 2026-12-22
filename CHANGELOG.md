@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.34.0 — 2026-12-22
+
+- **Real voice stream key**: the activity heartbeat now reads the voice channel the user is in (`SelectedChannelStore.getVoiceChannelId()`). A guild voice channel builds `guild:<guild>:<channel>:<user>`, a DM call builds `call:<channel>:<user>`, and with no call it falls back to the first DM and then the first guild voice channel. The module is found by shape, so the mangled key does not matter.
+- **Safer REST client detection**: the fallback only accepts a module with `get`, `post`, `put`, `patch` and `del` (the real Discord REST client). A module with only `get` and `post` (an analytics wrapper) is ignored. The known `Bo` and `tn` keys still work.
+- **Quest id validation**: quest ids from the store, the API and the page DOM must be letters, digits, `_` or `-` (at most 64 chars). A quote, slash or space never enters the list. The attribute escaper stays in place.
+- **Prefs export**: the `dqc-prefs` snapshot no longer carries the account id.
+- **Paste budget room**: multi-line blocks were compacted to match the long-line style. The build keeps 126 free lines under the 1,300-line wall, and `tools/build.test.js` fails if fewer than 25 free lines are left.
+- Tests: `tools/round434.test.js` (voice key, DM call key, guild lookup fallback, beat key, REST shape, module scan, quest id validation, prefs export, budget headroom and source pins), wired into `npm run check`.
+
 ## 4.33.0 — 2026-12-22
 
 - **Orb balance in the footer**: `balance N orbs` reads the account balance from Discord's `VirtualCurrencyStore` (`getCurrentBalance()` or `balance`) and falls back to one read-only `GET /users/@me/virtual-currency/balance` through the client API module or same-origin fetch. The account is checked before and after the request, a changed account discards the answer, and a bad or missing number reads `balance —`. A click reads it again; a claim refreshes it when a balance was already read. Nothing spends or redeems Orbs.
