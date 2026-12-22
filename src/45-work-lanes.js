@@ -1,6 +1,7 @@
   function sealedFor(quest) { return (quest && quest.trafficMetadataSealed) || null; }
   function enrollBody(quest) { return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) }; }
   async function enroll(quest) {
+    if (suspendedStop(state.mods)) return false;
     if (quest.userStatus && quest.userStatus.enrolledAt) return true;
     if (enrollClosed) return false;
     if (!isSupported(taskOf(quest), quest)) return true;
@@ -126,6 +127,7 @@
       if (quest.userStatus && quest.userStatus.completedAt) counts.done += 1;
     }
     log('diagnose: ' + list.length + ' quests · ' + counts.video + ' video · ' + counts.game + ' game · ' + counts.other + ' other · ' + counts.joined + ' joined · ' + counts.done + ' done');
+    for (const id of activeGames) { const ok = desktopAccepted(mods, id); if (ok !== null) log('diagnose: game ' + id + ' accepted: ' + (ok ? 'yes' : 'no')); }
     const soon = list.filter((q) => startsAt(q)).length;
     if (soon) log('diagnose: ' + soon + ' quest(s) have not started yet');
     const sample = list.find((q) => { const t = taskOf(q); return t && t.type === 'VIDEO'; });
@@ -204,6 +206,7 @@
     if (state.video) return;
     const loop = async () => {
       if (!state.running) return;
+      if (suspendedStop(state.mods)) return;
       if (!coolDownLeft()) {
         const fresh = refreshQuests(state.mods); if (fresh.length) state.quests = fresh;
         const quest = nextVideoQuest();
@@ -326,6 +329,7 @@
     try {
       // Unticking or pausing a card stops its heartbeat too, not only the next tick.
       while (activityDriven(quest, task)) {
+        if (suspendedStop(mods)) break;
         const res = await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: false });
         const progress = (res && res.body && res.body.progress) || {}, reported = progress[task.key] || progress.PLAY_ACTIVITY, value = Number(reported && reported.value);
         if (Number.isFinite(value)) { quest.userStatus = quest.userStatus || {}; quest.userStatus.progress = quest.userStatus.progress || {}; quest.userStatus.progress[task.key] = { value }; }

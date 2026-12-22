@@ -1,3 +1,13 @@
+## Suspension stop, game tail and accepted flag (4.35.0)
+
+1. Start a run with a game quest. The log says `game started: <name>` and the footer lane line says `Game 1/1`. When the client has `QuestStore.isProgressingOnDesktop`, the line also says `1/1 accepted` or `0/1 accepted`; `Info` prints `diagnose: game <id> accepted: yes` or `no`.
+2. Let the game quest complete. The log says `done · keeping the game open for Ns` (N is 48 to 120) and the stand-in stays in the game lane for that time. After the tail the log says `game closed` and the lane count drops.
+3. Press Stop during the tail. The stand-in is removed at once.
+4. Pause or untick a game quest. The stand-in is removed at once and no tail is logged.
+5. Set `questAccessSuspendedUntil` in the future (or `isQuestAccessSuspended = true`) on the quest store while a run is live. The next pulse, video tick, activity beat or game pump stops the run and the log says `Discord suspended quest access ... · stopping`. No request goes out after that.
+
+Pass: `tools/round435.test.js` passes. Run `npm run check`.
+
 ## Voice stream key, REST detection and paste budget room (4.34.0)
 
 1. Join a Discord voice channel, then paste `discord-quest-completer.js` and press Start on an activity quest. The heartbeat must use `guild:<guild>:<channel>:<user>`; a DM call must use `call:<channel>:<user>`. With no call, the first DM is the fallback and then the first guild voice channel.
