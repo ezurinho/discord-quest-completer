@@ -1,5 +1,5 @@
   const NAME = 'Quest Completer';
-  const VERSION = '4.32.0';
+  const VERSION = '4.33.0';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000, VIDEO_MAX_MS = 9500;
   // Progress may never outrun the clock. A store that lags a climbing `sent` is how a timestamp ends up ahead of the player it claims to be, which is what the endpoint answers with "not accepting progress".
@@ -16,7 +16,7 @@
   if (typeof window.__dqcStop === 'function') {
     try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ }
   }
-  const state = { key: null, account: null, running: false, quests: [], lines: [], pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), retryUntil: new Map(), retryLog: [], chosen: false, park: null, loadError: false, focusSig: '', focusTimer: null, nameFilter: '', hidden: new Set(), pinned: new Set(), expanded: new Set(), risen: new Set([-1]), lastReady: null, titleBase: null, armAt: 0, audio: null, runAt: 0, lastSession: '' };
+  const state = { key: null, account: null, running: false, quests: [], lines: [], pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), retryUntil: new Map(), retryLog: [], chosen: false, park: null, loadError: false, focusSig: '', focusTimer: null, nameFilter: '', hidden: new Set(), pinned: new Set(), expanded: new Set(), risen: new Set([-1]), lastReady: null, titleBase: null, armAt: 0, audio: null, runAt: 0, lastSession: '', balance: null, balanceFor: null, balanceBusy: false, historyArm: 0 };
   // A new run gets a fresh retry budget; a saved position from a wider screen is clamped to this viewport.
   function resetRetryState() { state.retries.clear(); state.retryUntil.clear(); state.retryLog = []; } function isHidden(id) { return Boolean(state.hidden && state.hidden.has(id)); } function isPinned(id) { return Boolean(state.pinned && state.pinned.has(id)); }
   function clampPanelPos(left, top, width, height, panelWidth, panelHeight) { const x = Number(left) || 0, y = Number(top) || 0; if (!(Number(width) > 0) || !(Number(height) > 0)) return { left: x, top: y }; return { left: Math.min(Math.max(0, x), Math.max(0, width - (Number(panelWidth) || 0))), top: Math.min(Math.max(0, y), Math.max(0, height - (Number(panelHeight) || 0))) }; }
@@ -27,29 +27,12 @@
   const JOURNAL_STATES = ['done', 'skipped', 'failed'];
   const JOURNAL_TTL_MS = 12 * 60 * 60 * 1000;
   const journalRecent = (list) => list.sort((a, b) => b[1].at - a[1].at).slice(0, SAVED_LIMIT);
-  function journalLoad() { state.journal = new Map();
-    const key = accountKey(JOURNAL_KEY); if (!key) return;
-    let raw = {};
-    try { raw = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (err) { raw = {}; }
-    const saved = journalRecent(Object.keys(raw).map((id) => [id, raw[id]]).filter(([, entry]) => entry && JOURNAL_STATES.indexOf(entry.state) >= 0 && Number(entry.at) > 0 && Number(entry.at) <= 8.64e15));
-    saved.forEach(([id, entry]) => state.journal.set(id, { state: entry.state, at: Number(entry.at) }));
-    // The old done/failed lists are imported once and retired.
-    let imported = false;
-    for (const [base, stateName] of [['dqc-claimed', 'done'], ['dqc-claim-failed', 'failed']]) {
-      const legacy = accountKey(base), ids = loadIds(legacy); if (!ids.size) continue;
-      imported = true;
-      // An old list must not overwrite a newer journal result.
-      ids.forEach((id) => {
-        if (!state.journal.has(id)) state.journal.set(id, { state: stateName, at: Date.now() });
-      });
-      saveIds(legacy, new Set());
-    }
-    if (imported) journalSave();
-  }
-  function journalSave() { const key = accountKey(JOURNAL_KEY); if (!key) return;
-    const out = {}; journalRecent(Array.from(state.journal.entries())).forEach(([id, entry]) => { out[id] = { state: entry.state, at: entry.at }; });
-    try { localStorage.setItem(key, JSON.stringify(out)); } catch (err) { /* private mode */ }
-  }
+  function journalLoad() { state.journal = new Map(); const key = accountKey(JOURNAL_KEY); if (!key) return; let raw = {}; try { raw = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (err) { raw = {}; }
+    journalRecent(Object.keys(raw).map((id) => [id, raw[id]]).filter(([, entry]) => entry && JOURNAL_STATES.indexOf(entry.state) >= 0 && Number(entry.at) > 0 && Number(entry.at) <= 8.64e15)).forEach(([id, entry]) => state.journal.set(id, { state: entry.state, at: Number(entry.at) }));
+    // The old done/failed lists are imported once and retired; an old list never overwrites a newer journal result.
+    let imported = false; for (const [base, stateName] of [['dqc-claimed', 'done'], ['dqc-claim-failed', 'failed']]) { const legacy = accountKey(base), ids = loadIds(legacy); if (!ids.size) continue; imported = true; ids.forEach((id) => { if (!state.journal.has(id)) state.journal.set(id, { state: stateName, at: Date.now() }); }); saveIds(legacy, new Set()); }
+    if (imported) journalSave(); }
+  function journalSave() { const key = accountKey(JOURNAL_KEY); if (!key) return; const out = {}; journalRecent(Array.from(state.journal.entries())).forEach(([id, entry]) => { out[id] = { state: entry.state, at: entry.at }; }); try { localStorage.setItem(key, JSON.stringify(out)); } catch (err) { /* private mode */ } }
   function journalMark(id, stateName) {
     if (!id || JOURNAL_STATES.indexOf(stateName) < 0) return; state.journal.set(id, { state: stateName, at: Date.now() });
     if (stateName === 'failed') state.retries.set(id, (state.retries.get(id) || 0) + 1);

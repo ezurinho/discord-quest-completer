@@ -34,13 +34,13 @@ assert.match(sheet, /#dqc-panel :focus-visible,#dqc-bubble:focus-visible\{outlin
 
 // Footer structure: stats are direct children, tools sit in one row, reopen is last.
 const foot = document.querySelector('#dqc-foot');
-for (const name of ['data-count', 'data-next-deadline', 'data-closing', 'data-split', 'data-timeleft', 'data-history', 'data-orbtoday', 'data-streak', 'data-orbsleft', 'data-helpline', 'data-ready']) {
+for (const name of ['data-count', 'data-next-deadline', 'data-closing', 'data-split', 'data-timeleft', 'data-history', 'data-orbtoday', 'data-streak', 'data-orbsleft', 'data-helpline', 'data-ready', 'data-balance']) {
   const node = foot.children.find((child) => child.hasAttribute(name));
   assert.ok(node, name + ' is a direct child of the footer');
 }
 const tools = document.querySelector('#dqc-tools');
 assert.equal(tools.parentNode, foot, 'the tools row is a direct child of the footer');
-assert.equal(tools.querySelectorAll('[role="button"]').length, 12, 'twelve role=button tools sit in the row');
+assert.equal(tools.querySelectorAll('[role="button"]').length, 13, 'thirteen role=button tools sit in the row');
 assert.equal(tools.querySelector('[data-prefs]').tagName, 'BUTTON', 'prefs is a native button');
 assert.equal(foot.children[foot.children.length - 1].textContent, 'Ctrl+Shift+I to reopen', 'the reopen hint is the last footer child');
 assert.equal(document.querySelector('[data-keys]').textContent, 'keys', 'the keys control keeps its label');

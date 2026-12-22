@@ -153,6 +153,7 @@
       rememberClaimed(quest.id);
       histAdd(quest.id, name, orbsOf(quest));
       log('claimed ' + name, 'ok');
+      if (state.balance !== null) refreshBalance(false);
     } catch (err) {
       // One retry: a claim that lost a race with the completion heartbeat is worth another try, a 404 is not.
       let done = false;
@@ -168,6 +169,7 @@
         rememberClaimed(quest.id);
         histAdd(quest.id, name, orbsOf(quest));
         log('claimed ' + name + ' (second try)', 'ok');
+        if (state.balance !== null) refreshBalance(false);
       } else {
         rememberClaimFailed(quest.id);
         log('claim failed' + (manual ? ' again' : '') + ' for ' + name + ': ' + errorText(err) + ' · press CLAIM on the card', 'err');
