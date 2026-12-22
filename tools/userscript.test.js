@@ -29,6 +29,9 @@ test('the userscript carries the discord match and no token', () => {
   assert.match(head, /^\/\/ @name\s+quest completer$/m);
   assert.equal((/^\/\/ @version\s+(\S+)$/m.exec(head) || [])[1], pkg.version);
   assert.match(head, /^\/\/ @author\s+ezurinho$/m);
+  // Tampermonkey checks the release asset and updates the script by itself.
+  assert.match(head, /^\/\/ @updateURL\s+https:\/\/github\.com\/ezurinho\/discord-quest-completer\/releases\/latest\/download\/discord-quest-completer\.user\.js$/m);
+  assert.match(head, /^\/\/ @downloadURL\s+https:\/\/github\.com\/ezurinho\/discord-quest-completer\/releases\/latest\/download\/discord-quest-completer\.user\.js$/m);
   // `/app*` also matched `/application...`: the app page and its children are
   // two exact globs, and `/channels/*` stays the second entry point.
   assert.match(head, /^\/\/ @match\s+https:\/\/discord\.com\/app$/m);

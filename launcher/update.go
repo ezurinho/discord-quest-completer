@@ -5,7 +5,8 @@ package main
 // beside the current one, checks its SHA-256 against the digest in the API
 // response, then hands over. Windows can rename a running exe but cannot
 // overwrite it: the old file becomes `.old`, the new file takes its name, and
-// the new process deletes `.old` on start.
+// the new process deletes `.old` on start. If the new process fails to start
+// or exits with an error right away, the old file goes back and runs again.
 
 import (
 	"crypto/sha256"
@@ -29,9 +30,16 @@ const (
 )
 
 var (
-	updateURL    = releasesAPI
-	updateClient = &http.Client{Timeout: 20 * time.Second}
+	updateURL          = releasesAPI
+	updateClient       = &http.Client{Timeout: 20 * time.Second}
+	maxLauncherBytes   = int64(64 << 20)
+	updateHealthWindow = 2 * time.Second
+	startProcess       = startLauncher
 )
+
+type process interface {
+	Wait() error
+}
 
 type releaseAsset struct {
 	Name   string `json:"name"`
@@ -78,13 +86,25 @@ func newerVersion(latest, current string) bool {
 	return false
 }
 
+func validDigest(digest string) bool {
+	if !strings.HasPrefix(digest, "sha256:") {
+		return false
+	}
+	hexPart := strings.TrimPrefix(digest, "sha256:")
+	if len(hexPart) != 64 {
+		return false
+	}
+	_, err := hex.DecodeString(hexPart)
+	return err == nil
+}
+
 func launcherAsset(release releaseInfo) (releaseAsset, error) {
 	for _, asset := range release.Assets {
 		if asset.Name == launcherExe {
 			if asset.URL == "" {
 				return releaseAsset{}, errors.New("the launcher asset has no download URL")
 			}
-			if !strings.HasPrefix(asset.Digest, "sha256:") {
+			if !validDigest(asset.Digest) {
 				return releaseAsset{}, errors.New("the launcher asset has no sha256 digest")
 			}
 			return asset, nil
@@ -124,13 +144,19 @@ func downloadVerified(client *http.Client, url, expected, path string) error {
 	if response.StatusCode != http.StatusOK {
 		return fmt.Errorf("download returned HTTP %d", response.StatusCode)
 	}
+	if response.ContentLength > maxLauncherBytes {
+		return errors.New("the launcher download is too large")
+	}
 	file, err := os.Create(path)
 	if err != nil {
 		return err
 	}
 	hash := sha256.New()
-	_, copyErr := io.Copy(io.MultiWriter(file, hash), response.Body)
+	written, copyErr := io.Copy(io.MultiWriter(file, hash), io.LimitReader(response.Body, maxLauncherBytes+1))
 	closeErr := file.Close()
+	if copyErr == nil && written > maxLauncherBytes {
+		copyErr = errors.New("the launcher download is too large")
+	}
 	if copyErr != nil {
 		os.Remove(path)
 		return copyErr
@@ -148,28 +174,41 @@ func downloadVerified(client *http.Client, url, expected, path string) error {
 	return nil
 }
 
-// selfUpdate returns true when a new launcher started and this process must
-// exit. Any error leaves the current launcher running.
-func selfUpdate(current string) (bool, error) {
-	exe, err := os.Executable()
+// prepareUpdate checks the release and downloads a verified launcher next to
+// exe. It returns an empty path when the running build is current.
+func prepareUpdate(client *http.Client, url, current, exe string) (string, error) {
+	release, err := fetchRelease(client, url)
 	if err != nil {
-		return false, err
-	}
-	release, err := fetchRelease(updateClient, updateURL)
-	if err != nil {
-		return false, err
+		return "", err
 	}
 	if !newerVersion(release.Tag, current) {
-		return false, nil
+		return "", nil
 	}
 	asset, err := launcherAsset(release)
 	if err != nil {
-		return false, err
+		return "", err
 	}
 	next := exe + ".new"
-	if err := downloadVerified(updateClient, asset.URL, asset.Digest, next); err != nil {
-		return false, err
+	if err := downloadVerified(client, asset.URL, asset.Digest, next); err != nil {
+		return "", err
 	}
+	return next, nil
+}
+
+func startLauncher(exe string, env []string) (process, error) {
+	command := exec.Command(exe)
+	command.Env = append(os.Environ(), env...)
+	command.Stdout = os.Stdout
+	command.Stderr = os.Stderr
+	if err := command.Start(); err != nil {
+		return nil, err
+	}
+	return command, nil
+}
+
+// installUpdate swaps the verified file into place and starts it. A failed
+// start or an early non-zero exit puts the old file back and starts it again.
+func installUpdate(exe, next string) (bool, error) {
 	old := exe + ".old"
 	_ = os.Remove(old)
 	if err := os.Rename(exe, old); err != nil {
@@ -181,16 +220,50 @@ func selfUpdate(current string) (bool, error) {
 		os.Remove(next)
 		return false, err
 	}
-	command := exec.Command(exe)
-	command.Env = append(os.Environ(), "DQC_UPDATED=1")
-	command.Stdout = os.Stdout
-	command.Stderr = os.Stderr
-	if err := command.Start(); err != nil {
-		_ = os.Rename(exe, next)
-		_ = os.Rename(old, exe)
+	proc, err := startProcess(exe, []string{"DQC_UPDATED=1"})
+	if err != nil {
+		restoreErr := restoreOld(exe, old)
+		if restoreErr != nil {
+			return false, fmt.Errorf("start the new launcher: %v; restore the old launcher: %v", err, restoreErr)
+		}
+		return false, fmt.Errorf("start the new launcher: %w", err)
+	}
+	done := make(chan error, 1)
+	go func() { done <- proc.Wait() }()
+	select {
+	case waitErr := <-done:
+		if waitErr == nil {
+			return true, nil
+		}
+		if restoreErr := restoreOld(exe, old); restoreErr != nil {
+			return false, fmt.Errorf("the new launcher exited: %v; restore the old launcher: %v", waitErr, restoreErr)
+		}
+		if _, startErr := startProcess(exe, []string{"DQC_UPDATED=1"}); startErr != nil {
+			return false, fmt.Errorf("the new launcher exited: %v; the old launcher was restored but did not start: %v", waitErr, startErr)
+		}
+		return false, fmt.Errorf("the new launcher exited: %v; restored the old launcher", waitErr)
+	case <-time.After(updateHealthWindow):
+		return true, nil
+	}
+}
+
+func restoreOld(exe, old string) error {
+	_ = os.Remove(exe)
+	return os.Rename(old, exe)
+}
+
+// selfUpdate returns true when a new launcher started and this process must
+// exit. Any error leaves the current launcher running.
+func selfUpdate(current string) (bool, error) {
+	exe, err := os.Executable()
+	if err != nil {
 		return false, err
 	}
-	return true, nil
+	next, err := prepareUpdate(updateClient, updateURL, current, exe)
+	if err != nil || next == "" {
+		return false, err
+	}
+	return installUpdate(exe, next)
 }
 
 // cleanOld removes the previous launcher once the new process is running.
@@ -201,6 +274,10 @@ func cleanOld() {
 	if err != nil {
 		return
 	}
+	removeOld(exe)
+}
+
+func removeOld(exe string) {
 	old := filepath.Clean(exe + ".old")
 	go func() {
 		for attempt := 0; attempt < 20; attempt++ {

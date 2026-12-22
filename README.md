@@ -2,9 +2,9 @@
 
 A console script and userscript that finishes supported Discord Quests for you. It uses the session already open in the app, so there is no token.
 
-Release [4.31.0](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.31.0) (2026-12-22): **the Quest Log skin**. New dark, light and rgb colours, a serif title, a fixed header and footer, and one scroll area for the chart, queue, quest list and log. Footer stats sit in two columns and the Advanced tools sit in one row that scrolls sideways. Ready quests are gold, live quests are teal with a pulse, claimed quests are green and errors are red. Tests: `tools/ui-pass.test.js`. Release [4.30.4](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.30.4) reads the Discord Orbs Quest Home snake_case payloads and new DOM cards. Release [4.30.3](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.30.3) adds **orbs open** to the footer: `orbs open: N` is the orbs still on the board, the rewards of every quest you have not claimed yet, from the quest list only. Release 4.29.0 adds a **claim streak** to the footer: `streak 3 days` counts the local days in a row with at least one claimed quest, from the local claim history only; an empty or stale history reads `no claim streak`. Release 4.28.0 keeps the update notice current and the download fail-closed: `update vX.Y.Z` and the short changelog show only for a newer tag, and the download applies only a file whose SHA-256 matches `SHA256SUMS.txt`. Release 4.27.0 adds **orbs today** (`today 2 quests · 1,500 orbs`). Release 4.26.0 adds **copy debug** to the footer: one click copies a plain-text block for a bug report. The release carries `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
+Release [4.32.0](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.32.0) (2026-12-22): **auto-update on GitHub releases**. The panel checks the latest release, shows `update vX.Y.Z`, downloads the release file, checks its SHA-256 digest from the GitHub release API and checks that the script version matches the tag before it copies the verified script to the clipboard. The userscript has `@updateURL` and `@downloadURL`, so Tampermonkey updates it by itself. The launcher checks the `sha256:` digest, caps the download size, swaps the exe and rolls back if the new exe fails to start. Tests: `tools/round432.test.js` and `launcher/update_test.go`. Release [4.31.0](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.31.0) is **the Quest Log skin**: new dark, light and rgb colours, a serif title, a fixed header and footer, and one scroll area for the chart, queue, quest list and log. Release [4.30.4](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.30.4) reads the Discord Orbs Quest Home snake_case payloads and new DOM cards. Release [4.30.3](https://github.com/ezurinho/discord-quest-completer/releases/tag/v4.30.3) adds **orbs open** to the footer. Release 4.29.0 adds a **claim streak** to the footer. Release 4.28.0 keeps the update notice current and the download fail-closed. Release 4.27.0 adds **orbs today**. Release 4.26.0 adds **copy debug** to the footer. The release carries `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
 
-[![Download the latest release](https://img.shields.io/badge/Download-v4.31.0-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/discord-quest-completer/releases/latest)
+[![Download the latest release](https://img.shields.io/badge/Download-v4.32.0-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/discord-quest-completer/releases/latest)
 
 The panel map is in [docs/PANEL-MAP.md](docs/PANEL-MAP.md): every control, its source line and its line in the built file.
 
@@ -15,7 +15,14 @@ The panel map is in [docs/PANEL-MAP.md](docs/PANEL-MAP.md): every control, its s
 3. Copy all of `discord-quest-completer.js`, paste it and press Enter.
 4. Or run `Discord-Quest-Completer-Launcher.exe`: it copies the current release and asks before it opens Discord.
 
-The launcher is optional and unsigned, so SmartScreen may warn. `--no-open` writes the script without a dialog, and `--status-file <path>` writes a JSON report. `--help` lists both.
+The launcher is optional and unsigned, so SmartScreen may warn. `--no-open` writes the script without a dialog, and `--status-file <path>` writes a JSON report. `--help` lists both. On start, the launcher checks the latest GitHub release, downloads the new exe, checks its SHA-256 digest from the release API, swaps the file and starts the new build. If the new exe fails to start, the old exe comes back.
+
+## Updates
+
+- **Launcher**: checks the latest GitHub release on start, downloads `Discord-Quest-Completer-Launcher.exe`, checks the `sha256:` digest from the release API, swaps the exe and restarts. A missing digest, a bad digest or a failed start keeps the old exe.
+- **Userscript**: the metadata has `@updateURL` and `@downloadURL` pointing at `releases/latest/download/discord-quest-completer.user.js`. Tampermonkey checks the release asset and updates the script by itself when `@version` is higher.
+- **Panel**: checks the latest GitHub release once and again on focus after five minutes. When a newer tag exists, the header shows `update vX.Y.Z`. `download & verify` downloads the release file (the tag mirror or the release asset), checks its SHA-256 digest from the release API, checks that the script version matches the tag, and copies the verified script to the clipboard. The panel never runs downloaded code.
+- **Release**: every update is a GitHub tag and release with `discord-quest-completer.js`, `discord-quest-completer.user.js`, `Discord-Quest-Completer-Launcher.exe` and `SHA256SUMS.txt`.
 
 ## Use
 
@@ -25,7 +32,7 @@ The launcher is optional and unsigned, so SmartScreen may warn. `--no-open` writ
 
 ## Tampermonkey
 
-`discord-quest-completer.user.js` is the same panel as a userscript. Install Tampermonkey, drag the file into the browser and confirm. It starts on `https://discord.com/quest-home` and needs no token.
+`discord-quest-completer.user.js` is the same panel as a userscript. Install Tampermonkey, drag the file into the browser and confirm. It starts on `https://discord.com/quest-home` and needs no token. Tampermonkey checks `@updateURL` and updates the script by itself from the latest release asset.
 
 ## Features
 
@@ -52,7 +59,7 @@ The launcher is optional and unsigned, so SmartScreen may warn. `--no-open` writ
 - Status colours: teal for running, gold for ready, green for claimed, red for errors. The running pill and the Start button pulse while a run is live; reduce motion stops the pulse.
 - The `qc` chip after Hide uses the same dark, light and rgb colours as the panel.
 - Theme button: dark first, then light, then rgb. The rgb skin animates one hue across title, accent and frame; reduce motion freezes it. The choice is saved per device.
-- Update button opens a short changelog popover (up to three lines) with a link to the release.
+- Update button opens a short changelog popover (up to three lines) with a link to the release and `download & verify`, which checks the release asset digest and the script version, then copies the verified script to the clipboard.
 - `save report` writes a text file of completed quests to Downloads; Copy still copies the journal.
 - `claim all (N)` beside the ready Orbs strip arms on the first click, claims every ready unclaimed visible quest on the second, and logs `claimed X of N`.
 - Hide a quest from its card: it leaves the list, the queue and the time left, while the counts stay on the full list. The `hidden (N)` chip filters hidden quests and `N hidden · show` brings them back; the set is saved per account.

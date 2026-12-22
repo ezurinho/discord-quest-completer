@@ -40,7 +40,7 @@ try {
   const statusFile = path.join(folder, 'status.json');
   const status = spawnSync(LAUNCHER, ['--no-open', '--status-file', statusFile], {
     encoding: 'utf8',
-    env: { ...process.env, XDG_CONFIG_HOME: folder, LOCALAPPDATA: folder }
+    env: { ...process.env, XDG_CONFIG_HOME: folder, LOCALAPPDATA: folder, DQC_NO_UPDATE: '1' }
   });
   if (status.status !== 0) {
     fail('launcher status run exited ' + status.status + ': ' + (status.stderr || status.stdout).trim());

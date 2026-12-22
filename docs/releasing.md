@@ -55,6 +55,20 @@ gh workflow run launcher.yml
 That workflow uses `github.token`. It adds assets only. The release author
 stays `ezurinho`.
 
+## Auto-update checks
+
+The release workflow checks that the tag matches `package.json`, runs
+`npm run check` and `go test ./...`, builds the launcher, and uploads the
+script, the userscript, the launcher and `SHA256SUMS.txt`. After the upload
+it checks that all four assets are on the release.
+
+The launcher and the panel read the `digest` field of the release asset from
+the GitHub release API. That digest is the SHA-256 of the uploaded asset.
+A release without the digest cannot be applied by the launcher or the panel.
+The userscript metadata points `@updateURL` and `@downloadURL` at
+`releases/latest/download/discord-quest-completer.user.js`, so Tampermonkey
+updates the script from the latest release asset.
+
 ## Why other repos show a bot
 
 A workflow with `permissions: contents: write` creates a release with

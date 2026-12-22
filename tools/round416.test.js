@@ -1,7 +1,7 @@
 'use strict';
 
 // 4.16.0: expiring-quest alert, local quest history, auto-claim, and a robust
-// update download (API first, raw fallback, resume/retry, SHA-256 check).
+// update download (release asset, resume/retry, SHA-256 check).
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -10,6 +10,7 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const source = fs.readFileSync(path.join(root, 'discord-quest-completer.js'), 'utf8');
+const client = fs.readFileSync(path.join(root, 'src', '20-client.js'), 'utf8');
 const panel = fs.readFileSync(path.join(root, 'src', '30-panel.js'), 'utf8');
 const lanes = fs.readFileSync(path.join(root, 'src', '45-work-lanes.js'), 'utf8');
 const work = fs.readFileSync(path.join(root, 'src', '40-work.js'), 'utf8');
@@ -73,14 +74,6 @@ assert.equal(
   'orbs add up with thousands separators and junk entries stay in with zero',
 );
 
-// ---- sumFor ----
-const { sumFor } = vm.runInNewContext(grab('sumFor') + '\n;({ sumFor });', {});
-const SUMS = '3e9f2984cd0df5be029cc9d66a99e6be8db1f3cf750ffe58d0d7053e2b22abef  discord-quest-completer.js\nec0e8bf258b82577388c3d2528e0bbd083f9b5b7b8b2d9a10099010786e1d113  discord-quest-completer.user.js\n';
-assert.equal(sumFor(SUMS, 'discord-quest-completer.user.js'), 'ec0e8bf258b82577388c3d2528e0bbd083f9b5b7b8b2d9a10099010786e1d113', 'reads the two-space format');
-assert.equal(sumFor('abc  *discord-quest-completer.user.js\n', 'discord-quest-completer.user.js'), 'abc', 'reads the star format');
-assert.equal(sumFor(SUMS, 'missing.js'), '', 'a missing file gives an empty hash');
-assert.equal(sumFor('', 'x'), '', 'empty sums give an empty hash');
-
 // ---- fetchUserScript: retries, resume, final failure ----
 function makeFetcher(responses) {
   const calls = [];
@@ -135,14 +128,13 @@ const textOf = (bytes) => Buffer.from(bytes).toString('utf8');
   assert.equal(await hashApi.sha256Hex(Buffer.from(payload)), digest, 'sha256Hex matches node crypto');
 
   // ---- source contract ----
-  assert.match(lanes, /api\.github\.com\/repos\/ezurinho\/discord-quest-completer\/releases\/latest/, 'the update check reads the GitHub API first');
-  assert.match(lanes, /UPDATE_RAW \+ UPDATE_USER/, 'the raw file on main is the fallback');
+  assert.match(client, /api\.github\.com\/repos\/ezurinho\/discord-quest-completer\/releases\/latest/, 'the update check reads the GitHub release API');
   assert.match(lanes, /fetchUserScript\(url\)/, 'the download uses the retry/resume helper');
-  assert.match(lanes, /SHA256SUMS\.txt/, 'the sum file is read before applying');
+  assert.match(lanes, /UPDATE_RAW \+ 'v' \+ latest \+ '\/' \+ UPDATE_USER/, 'the tag mirror is pinned to the release tag');
   assert.match(lanes, /sha256Hex\(bytes\)/, 'the hash is checked before applying');
   assert.ok(!lanes.includes('new Function'), 'a verified download is never executed in place');
   assert.match(lanes, /navigator\.clipboard\.writeText\(text\)/, 'a verified download is copied to the clipboard');
-  assert.match(lanes, /assetInfo\.digest/, 'the release asset digest is the first checksum source');
+  assert.match(lanes, /assetInfo\.digest/, 'the release asset digest is the checksum source');
   assert.match(lanes, /histAdd\(quest\.id, name, orbsOf\(quest\)\)/, 'a claimed quest lands in the history');
   assert.match(lanes, /const autoClaimTried = new Set\(\);/, 'auto-claim remembers what it tried');
   assert.match(panel, /id="dqc-upd-get"[^>]*>download &amp; verify<\/a>/, 'the update note carries the download link');
@@ -154,5 +146,5 @@ const textOf = (bytes) => Buffer.from(bytes).toString('utf8');
   assert.match(work, /state\.autoClaimPrimed/, 'auto-claim only fires for quests that turn ready during the run');
   assert.ok(panel.includes(':not([data-history])'), 'Simple mode keeps the history line in the footer');
 
-  console.log('round 416: expiring alert, history line, sum parser, resume/retry download, source contract');
+  console.log('round 416: expiring alert, history line, resume/retry download, source contract');
 })().catch((err) => { console.error(err); process.exit(1); });

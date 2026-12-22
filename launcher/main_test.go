@@ -66,7 +66,7 @@ func TestLauncherAssetNeedsARealDigest(t *testing.T) {
 		t.Fatal("an asset without a digest was accepted")
 	}
 	asset, err := launcherAsset(releaseInfo{Assets: []releaseAsset{{
-		Name: launcherExe, URL: "https://example.test/x", Digest: "sha256:abc",
+		Name: launcherExe, URL: "https://example.test/x", Digest: "sha256:" + strings.Repeat("a", 64),
 	}}})
 	if err != nil || asset.Name != launcherExe {
 		t.Fatalf("launcher asset not found: %v", err)
