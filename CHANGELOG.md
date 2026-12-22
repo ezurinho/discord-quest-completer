@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.30.4 — 2026-12-22
+
+- **Discord Orbs Quest Home**: the Quests page is now `https://discord.com/quest-home` ("Introducing Discord Orbs / Reward Your Play"). Its quest payload is snake_case (`task_config_v2`, `rewards_config`, `orb_quantity`, `messages.quest_name`, `user_status`), and `configOf`, `taskOf`, `orbsOf` and `questList` now read both spellings, so the panel lists the quests again and shows their real progress, state and Orbs instead of `0 quests`.
+- **DOM layer**: `domQuests` also reads the new Quest Home cards (`data-list-item-id="quests_<id>"`, `questHomeCard` / `quest-home-card` classes) next to `/quests/<id>` links.
+- Tests: `tools/round431.test.js` (snake_case REST envelope, store merge, Orbs and task fields, new DOM selectors, built artifact and version pins), wired into `npm run check`.
+
 ## 4.30.3
 
 - New `orbs open` line in the panel footer: the orbs still on the board, meaning the rewards of every quest you have not claimed yet (`openOrbs(quests, orbsOf)` in `src/20-client.js`, painted in `src/40-work.js`). Claimed quests drop out, quests without a reward do not add anything, and junk never turns into a number. The span is `data-orbsleft` with `role="status"`, visible in Simple and Advanced.

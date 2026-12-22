@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         quest completer
 // @namespace    https://github.com/ezurinho/discord-quest-completer
-// @version      4.30.3
+// @version      4.30.4
 // @description  run discord quests from the discord web app with your own session
 // @author       ezurinho
 // @homepageURL  https://github.com/ezurinho/discord-quest-completer
@@ -14,13 +14,13 @@
 // @noframes
 // ==/UserScript==
 
-/* Discord Quest Completer 4.30.3 — Tampermonkey userscript for discord.com/app.
+/* Discord Quest Completer 4.30.4 — Tampermonkey userscript for discord.com/app.
  * Uses the session already open in the browser; it never asks for a token.
  * Automating your account against Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.30.3';
+  const VERSION = '4.30.4';
   const VIDEO_MIN_MS = 7000, VIDEO_MAX_MS = 9500;
   const VIDEO_SLACK_S = 3;
   const PACE_KEY = 'dqc-pace', PACE_MODES = { normal: [VIDEO_MIN_MS, VIDEO_MAX_MS], slow: [11000, 15000], quick: [5000, 7000] };
@@ -177,7 +177,7 @@
     const at = raw ? new Date(raw).getTime() : 0;
     return Number.isFinite(at) && at > Date.now() ? at : 0;
   }
-  function orbsOf(quest) { const config = (quest && quest.config) || {}, rewards = config.rewards, list = Array.isArray(rewards) ? rewards : (rewards && rewards.rewards) || []; return list.reduce((sum, reward) => { const tiers = reward && (reward.tiers || reward.orbTiers); if (Array.isArray(tiers) && tiers.length) return sum + tiers.reduce((top, tier) => Math.max(top, Number(tier && (tier.orbQuantity || tier.orb_quantity)) || 0), 0); return sum + (Number(reward && (reward.orbQuantity || reward.orb_quantity)) || 0); }, 0); } /* 4.30.0 orbs open */ function openOrbs(quests, orbs) { return (quests || []).reduce((sum, quest) => { const s = (quest && quest.userStatus) || {}; if (s.claimedAt) return sum; return sum + (Number(orbs(quest)) || 0); }, 0); }
+  function orbsOf(quest) { const config = (quest && quest.config) || {}, rewards = config.rewards || config.rewards_config || (config.rewards_config && config.rewards_config.rewards), list = Array.isArray(rewards) ? rewards : (rewards && rewards.rewards) || []; return list.reduce((sum, reward) => { const tiers = reward && (reward.tiers || reward.orbTiers); if (Array.isArray(tiers) && tiers.length) return sum + tiers.reduce((top, tier) => Math.max(top, Number(tier && (tier.orbQuantity || tier.orb_quantity)) || 0), 0); return sum + (Number(reward && (reward.orbQuantity || reward.orb_quantity || reward.premiumOrbQuantity || reward.premium_orb_quantity)) || 0); }, 0); } /* 4.30.0 orbs open */ function openOrbs(quests, orbs) { return (quests || []).reduce((sum, quest) => { const s = (quest && quest.userStatus) || {}; if (s.claimedAt) return sum; return sum + (Number(orbs(quest)) || 0); }, 0); }
   function normStatus(raw) { const s = raw && typeof raw === 'object' ? raw : {}, out = Object.assign({}, s), pairs = { claimedAt: 'claimed_at', completedAt: 'completed_at', enrolledAt: 'enrolled_at', claimedTier: 'claimed_tier', orbQuantityClaimed: 'orb_quantity_claimed', assignmentMethod: 'assignment_method' }; Object.keys(pairs).forEach((key) => { if (out[key] === undefined && s[pairs[key]] !== undefined) out[key] = s[pairs[key]]; }); return out; }
   function expiryRows(quests, now = Date.now()) { return (quests || []).map((quest) => { const config = (quest && quest.config) || {}; const at = new Date(config.expiresAt || config.expires_at || (quest && quest.expiresAt) || 0).getTime(); return { quest, at, hours: (at - now) / 36e5 }; }).filter((row) => row.at > now && !(row.quest.userStatus && row.quest.userStatus.completedAt)).sort((a, b) => a.at - b.at).slice(0, 4); }
   function deadlineText(rows, now = Date.now()) { if (!rows || !rows.length) return null; const left = Math.max(0, rows[0].at - now), mins = Math.ceil(left / 6e4); const due = rows.filter((row) => row && row.at - rows[0].at <= 600000).length; return { text: left >= 36e5 ? Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm' : mins + 'm', soon: left < 36e5, due }; }
@@ -194,8 +194,8 @@
   function allQuests(mods) { const store = mods && mods.questStore; let raw = null; try { raw = store && (store.quests || (typeof store.getQuests === 'function' ? store.getQuests() : null)); } catch (err) { raw = null; } return questList(raw).filter((quest) => !isExpired(quest)); }
   function domQuests() { const out = [], seen = {};
     if (typeof document === 'undefined' || !document.querySelectorAll) return out;
-    document.querySelectorAll('a[href*="/quests/"], [data-quest-id], [class*="questCard"], [class*="quest-card"]').forEach((node) => {
-      const href = (node.getAttribute && node.getAttribute('href')) || '', m = /\/quests\/([^/?#]+)/.exec(href), id = (node.getAttribute && node.getAttribute('data-quest-id')) || (m && m[1]);
+    document.querySelectorAll('a[href*="/quests/"], [data-quest-id], [data-list-item-id^="quests_"], [class*="questCard"], [class*="quest-card"], [class*="questHomeCard"], [class*="quest-home-card"]').forEach((node) => {
+      const attr = (name) => (node.getAttribute && node.getAttribute(name)) || '', href = attr('href'), m = /\/quests\/([^/?#]+)/.exec(href), listItem = /^quests?[_:-](\d{10,})$/.exec(attr('data-list-item-id')), id = attr('data-quest-id') || (m && m[1]) || (listItem && listItem[1]);
       if (!id || seen[id]) return; seen[id] = 1;
       const titleNode = node.querySelector && node.querySelector('[class*="title"], h2, h3, strong');
       const title = ((titleNode && titleNode.textContent) || node.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 90);
@@ -215,11 +215,10 @@
   function taskAt(tasks, key) { return tasks instanceof Map ? tasks.get(key) : tasks && tasks[key]; }
   function configOf(quest) {
     const config = (quest && quest.config) || {};
-    const current = config.taskConfigV2;
+    const current = config.taskConfigV2 || config.task_config_v2 || config.taskConfig || config.task_config;
     if (current && taskKeysOf(current.tasks).length) return current;
-    const legacy = config.taskConfig;
-    if (legacy && taskKeysOf(legacy.tasks).length) return legacy;
-    return current || legacy || {};
+    const legacy = config.taskConfig || config.task_config || config.taskConfigV2 || config.task_config_v2;
+    return legacy || {};
   }
   const taskCache = new WeakMap();
   function taskOf(quest) {
@@ -240,7 +239,7 @@
     const task = taskAt(tasks, key) || {};
     const firstApp = (task.applications && task.applications[0]) || {};
     const appId = firstApp.id || app.id || null;
-    const name = messages.questName || app.name || task.name || quest.id;
+    const name = messages.questName || messages.quest_name || app.name || task.name || quest.id;
     const out = { key, name, type, appId, target: Number(task.target) || 0 }; if (config) taskCache.set(config, out); return out;
   }
   function questValue(quest, key) {

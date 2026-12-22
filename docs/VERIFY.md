@@ -1,3 +1,14 @@
+## Orbs Quest Home (4.30.4)
+
+1. Open `https://discord.com/quest-home` while signed in. The page shows the Orbs banner and the `All Quests` / `Claimed Quests` tabs.
+2. Paste `discord-quest-completer.js`. The panel must list the available quests again, not `0 quests`.
+3. Open **Check my setup**; **Quest data** must say `N quests loaded` with N matching the cards on the page.
+4. Each card must show its real state (ready, running, waiting or claimed), its progress and its Orbs reward from `rewards_config.orb_quantity`.
+5. The footer `orbs open`, `orbs today` and the plan/CSV lines must add the same Orbs as the cards.
+6. If the client returns snake_case payloads (`task_config_v2`, `quest_name`, `user_status`), the panel must still name the quest and read its task type, target and progress.
+
+`tools/round431.test.js` covers the snake_case REST envelope, the store merge, the task and Orbs fields and the new DOM selectors.
+
 # Verify this build
 
 1. Open Discord and paste `discord-quest-completer.js` in the console.

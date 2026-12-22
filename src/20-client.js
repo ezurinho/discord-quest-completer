@@ -54,7 +54,7 @@
     return Number.isFinite(at) && at > Date.now() ? at : 0;
   }
   // Orbs are what most of these quests pay, and the sum is the only number worth putting on a card next to the progress.
-  function orbsOf(quest) { const config = (quest && quest.config) || {}, rewards = config.rewards, list = Array.isArray(rewards) ? rewards : (rewards && rewards.rewards) || []; return list.reduce((sum, reward) => { const tiers = reward && (reward.tiers || reward.orbTiers); if (Array.isArray(tiers) && tiers.length) return sum + tiers.reduce((top, tier) => Math.max(top, Number(tier && (tier.orbQuantity || tier.orb_quantity)) || 0), 0); return sum + (Number(reward && (reward.orbQuantity || reward.orb_quantity)) || 0); }, 0); } /* 4.30.0 orbs open */ function openOrbs(quests, orbs) { return (quests || []).reduce((sum, quest) => { const s = (quest && quest.userStatus) || {}; if (s.claimedAt) return sum; return sum + (Number(orbs(quest)) || 0); }, 0); }
+  function orbsOf(quest) { const config = (quest && quest.config) || {}, rewards = config.rewards || config.rewards_config || (config.rewards_config && config.rewards_config.rewards), list = Array.isArray(rewards) ? rewards : (rewards && rewards.rewards) || []; return list.reduce((sum, reward) => { const tiers = reward && (reward.tiers || reward.orbTiers); if (Array.isArray(tiers) && tiers.length) return sum + tiers.reduce((top, tier) => Math.max(top, Number(tier && (tier.orbQuantity || tier.orb_quantity)) || 0), 0); return sum + (Number(reward && (reward.orbQuantity || reward.orb_quantity || reward.premiumOrbQuantity || reward.premium_orb_quantity)) || 0); }, 0); } /* 4.30.0 orbs open */ function openOrbs(quests, orbs) { return (quests || []).reduce((sum, quest) => { const s = (quest && quest.userStatus) || {}; if (s.claimedAt) return sum; return sum + (Number(orbs(quest)) || 0); }, 0); }
   // The endpoint answers snake_case user status (claimed_at, claimed_tier, orb_quantity_claimed, assignment_method); the store answers camelCase. One shape after this.
   function normStatus(raw) { const s = raw && typeof raw === 'object' ? raw : {}, out = Object.assign({}, s), pairs = { claimedAt: 'claimed_at', completedAt: 'completed_at', enrolledAt: 'enrolled_at', claimedTier: 'claimed_tier', orbQuantityClaimed: 'orb_quantity_claimed', assignmentMethod: 'assignment_method' }; Object.keys(pairs).forEach((key) => { if (out[key] === undefined && s[pairs[key]] !== undefined) out[key] = s[pairs[key]]; }); return out; }
   function expiryRows(quests, now = Date.now()) { return (quests || []).map((quest) => { const config = (quest && quest.config) || {}; const at = new Date(config.expiresAt || config.expires_at || (quest && quest.expiresAt) || 0).getTime(); return { quest, at, hours: (at - now) / 36e5 }; }).filter((row) => row.at > now && !(row.quest.userStatus && row.quest.userStatus.completedAt)).sort((a, b) => a.at - b.at).slice(0, 4); }
@@ -78,8 +78,8 @@
   // The page itself lists the quests even when the client store is renamed: read the cards as a fallback.
   function domQuests() { const out = [], seen = {};
     if (typeof document === 'undefined' || !document.querySelectorAll) return out;
-    document.querySelectorAll('a[href*="/quests/"], [data-quest-id], [class*="questCard"], [class*="quest-card"]').forEach((node) => {
-      const href = (node.getAttribute && node.getAttribute('href')) || '', m = /\/quests\/([^/?#]+)/.exec(href), id = (node.getAttribute && node.getAttribute('data-quest-id')) || (m && m[1]);
+    document.querySelectorAll('a[href*="/quests/"], [data-quest-id], [data-list-item-id^="quests_"], [class*="questCard"], [class*="quest-card"], [class*="questHomeCard"], [class*="quest-home-card"]').forEach((node) => {
+      const attr = (name) => (node.getAttribute && node.getAttribute(name)) || '', href = attr('href'), m = /\/quests\/([^/?#]+)/.exec(href), listItem = /^quests?[_:-](\d{10,})$/.exec(attr('data-list-item-id')), id = attr('data-quest-id') || (m && m[1]) || (listItem && listItem[1]);
       if (!id || seen[id]) return; seen[id] = 1;
       const titleNode = node.querySelector && node.querySelector('[class*="title"], h2, h3, strong');
       const title = ((titleNode && titleNode.textContent) || node.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 90);
@@ -101,11 +101,12 @@
   // Discord hands the same payload back as a Map on some builds; Object.keys on a Map is empty, which read as "quest without tasks" and skipped every one of them.
   function configOf(quest) {
     const config = (quest && quest.config) || {};
-    const current = config.taskConfigV2;
+    // 4.30.4: the Orbs Quest Home payload (REST /quests/@me and the store
+    // snapshot) is snake_case: task_config_v2 / task_config, rewards_config.
+    const current = config.taskConfigV2 || config.task_config_v2 || config.taskConfig || config.task_config;
     if (current && taskKeysOf(current.tasks).length) return current;
-    const legacy = config.taskConfig;
-    if (legacy && taskKeysOf(legacy.tasks).length) return legacy;
-    return current || legacy || {};
+    const legacy = config.taskConfig || config.task_config || config.taskConfigV2 || config.task_config_v2;
+    return legacy || {};
   }
   const taskCache = new WeakMap();
   function taskOf(quest) {
@@ -131,7 +132,7 @@
     const task = taskAt(tasks, key) || {};
     const firstApp = (task.applications && task.applications[0]) || {};
     const appId = firstApp.id || app.id || null;
-    const name = messages.questName || app.name || task.name || quest.id;
+    const name = messages.questName || messages.quest_name || app.name || task.name || quest.id;
     const out = { key, name, type, appId, target: Number(task.target) || 0 }; if (config) taskCache.set(config, out); return out;
   }
   function questValue(quest, key) {
