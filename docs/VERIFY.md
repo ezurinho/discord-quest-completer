@@ -141,3 +141,95 @@ The checks `tools/type-filter.test.js` and `tools/select-all.test.js` cover thes
 2. Press `prefs`. The `panel prefs` dialog opens with a JSON snapshot that includes the effective defaults even before anything is saved (`dqc-sort`, `dqc-orb-goal`, `dqc-density`, `dqc-pace`, `dqc-game-limit`, `dqc-theme`, `dqc-alert` and the rest). `copy json` copies it and the log names the field count.
 3. Change a setting, paste a saved snapshot into the box and press `import`. Known keys apply to the current account, unknown keys are ignored, and the log reads `Prefs imported: N fields`. Bad JSON or a wrong schema logs a short error and changes nothing.
 4. `close` hides the dialog and returns `aria-expanded` to false. No network calls are made and pacing is unchanged.
+
+## Session time budget (4.8.0-4.9.0)
+
+1. In the footer press `budget`: it cycles `off`, `15m`, `30m`, `1h`, `2h`, `4h`, saved per account under `dqc-budget` and carried in the `prefs` export/import snapshot. Click, Enter and Space all advance it.
+2. Open the Time budget card. With a budget active, press Enter on the card: the visible supported quests that fit are selected and the unsupported ones that do not fit are cleared. The choice is saved per account under `dqc-budget-apply`, and the log names how many were selected.
+
+Pass: `tools/budget-plan.test.js` covers the cycle ladder, the saved fallback, the fit/over/late totals, the untimed work and the Enter apply. Run `npm run check`.
+
+## Copy today (4.10.0)
+
+1. In the footer press `copy today` (click, Enter or Space) or the `copy this plan` link on the Time budget card: the clipboard holds the plan in the card order (nearest deadline first), `[fit]` or `[over]` plus the work time on every quest, the fit/over/late totals, and a plain line when no budget is set.
+
+Pass: `tools/copy-day.test.js` covers the no-budget text, the plan order, the keyboard Enter and the 30m fit/over marks. Run `npm run check`.
+
+## Next deadline (4.11.0)
+
+1. With at least one dated active quest, the footer reads `next: <quest name> in <time>` right after `copy today`.
+2. With no dated active quest it reads `next: none`.
+
+Pass: `tools/next-deadline.test.js` covers the soonest dated quest and the empty case. Run `npm run check`.
+
+## Quest detection in three layers (4.12.0-4.12.1)
+
+1. Paste the script on the Quests page: quests are found by the Discord quest store shape (`getQuest`, `getQuests`), then by the quest cards in the page DOM, then by `/api/v9/quests/@me`. A quest that misses a field is skipped, not fatal.
+2. Narrow the panel below 380 px: all seven header buttons stay on one row and the header stays under 100 px.
+
+Pass: `tools/quest-detect.test.js` and `tools/mode-update.test.js` cover the three layers and the merge; `tools/panel-layout.test.js` checks 320, 360, 380, 480 and 640 px. Run `npm run check`.
+
+## Closing soon, pending vs claimed, total time left (4.13.0-4.15.0)
+
+1. Under the daily counter the line reads `closing soon: N end in <time>` naming the first quest, or `closing soon: none`; it turns amber under one hour.
+2. The footer shows `N pending - M claimed` from `userStatus.claimedAt`, visible in Simple mode.
+3. The `time left <time> - N quests` line sums the remaining time of active quests; completed, expired and undated quests stay out; with no active quest it reads `time left -`.
+
+Pass: `tools/closing-soon.test.js`, `tools/quest-split.test.js` and `tools/quest-timeleft.test.js` pass. Run `npm run check`.
+
+## Expiring alert (4.16.0)
+
+1. A quest that ends inside 24 hours logs one notice `<name> ends in 6h 10m`, once per quest, and the header deadline turns amber.
+
+Pass: `tools/round416.test.js` covers the once-per-quest notice and the amber header. Run `npm run check`.
+
+## Queue lineup and ready to claim (4.17.0-4.18.0)
+
+1. The footer shows `queue N - video a - play b` (the three biggest task types first, `queue empty` when none) with `data-helpline`.
+2. The footer shows `ready to claim: 2 - 150 orbs` with `data-ready`, or `ready to claim: none` when nothing waits. Both lines stay visible in Simple mode.
+
+Pass: `tools/round417.test.js` and `tools/round418.test.js` pass. Run `npm run check`.
+
+## Real quest detection on the Quests page (4.19.0-4.20.0)
+
+1. Open https://discord.com/quest-home and paste the script: `loadQuests()` awaits the real `GET /quests/@me` (api module, then same-origin fetch) before deciding, merges it over the store and page cards, and the panel no longer reads `0 pending` while quests wait.
+2. A real envelope `{ quests, excluded_quests, quest_enrollment_blocked_until }` (plus `blocked_quests` when present) is parsed; error bodies and non-object JSON are rejected. Each quest's top-level `user_status` is read alongside `userStatus` and `quest_user_status`.
+
+Pass: `tools/round419.test.js` and `tools/round420.test.js` pass. Run `npm run check`.
+
+## Hide done filter (4.21.0)
+
+1. Press `hide done`: claimed quests drop from the visible list, the plan text and the CSV while every count stays on the full list.
+2. The button turns `show done`; an empty view names the filter and offers `Show done`; `r`/reset clears it with the other filters.
+
+Pass: `tools/round421.test.js` covers the filter, the CSV and the reset. Run `npm run check`.
+
+## Quest read retry button (4.22.0)
+
+1. When the quest read fails, the footer `could not read quests - retry` line takes `role="button"`, `tabindex="0"` and an amber colour.
+2. Click it, or press Enter or Space: it shows `loading quests.`, reads `/quests/@me` again, records the new read state and retries.
+
+Pass: `tools/round422.test.js` covers the keyboard path and the re-read. Run `npm run check`.
+
+## Auto start on the quest page (4.23.0)
+
+1. Paste the panel on `/quest-home` (or `/quests...`): it waits for the client modules and starts the run by itself without a Start click, logging `quest page open - starting automatically`.
+2. If the client is not ready, it retries up to 20 times (1.5 s apart) and then logs `quest page open but the client is not ready - press Start`.
+
+Pass: `tools/round423.test.js` covers the retry cap and the fallback line. Run `npm run check`.
+
+## Session summary and copy debug (4.25.0-4.26.0)
+
+1. Start stamps the run clock; Stop logs `session - 2 claimed - 15 Orbs - 4m` when the run claimed or failed something. Claims and Orbs come from the local claim history inside the window, failed claims from the journal; a run that did nothing logs no summary line.
+2. In the footer press `copy debug` (click or Enter): the clipboard holds version, page, mode, theme, density, pace, run state, quest counts by lane, lanes in use, read state, journal counts and the last 20 log lines. No private fields.
+
+Pass: `tools/round425.test.js` and `tools/round426.test.js` pass. Run `npm run check`.
+
+## Orbs today, update notice, claim streak, orbs open (4.27.0-4.30.3)
+
+1. The footer shows `today 2 quests - 1,500 orbs` or `today: 0 orbs` from the local claim history only.
+2. The update notice shows only for a newer tag; a download applies only when its SHA-256 matches `SHA256SUMS.txt` (missing row or mismatched sum refuses and logs the reason).
+3. The footer shows `streak N days` for local claimed days in a row (today or yesterday starts it), `no claim streak` when empty or stale.
+4. The footer shows `orbs open: N` for the rewards of unclaimed quests (`data-orbsleft`), visible in Simple and Advanced.
+
+Pass: `tools/round427.test.js` through `tools/round430.test.js` pass. Run `npm run check`.
