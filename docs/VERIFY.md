@@ -1,3 +1,16 @@
+## Panel look pass (4.36.0)
+
+1. Open the panel. The header shows the logo, the serif title, the version chip and the deadline chip. Start has a play mark; Stop has a stop mark when a run is live.
+2. Look at the quest cards. Each card is a rounded box with a 1 px border. A live card has a teal rail and tint; a ready card has a gold rail and tint; a claimed card has a green rail and a muted name. The checkbox is a rounded square with a check mark. The status pill is round.
+3. Hover a card: the border and background get a little brighter. Hover a button or a state tile: it lifts 1 px. Press it: it goes down.
+4. Switch to Advanced. The Next up card has a quiet Show button. The four state tiles have a colour edge. The name box has a search mark. More stats has a chevron.
+5. Press Focus on the Next up card. The card gets a short teal ring.
+6. While quests load, the footer line has a pulsing teal dot. When the read fails, it has a red dot and stays clickable.
+7. Switch dark -> light -> rgb. All three themes keep the same layout and contrast. Reduce motion stops the pulse, the ring and the hue.
+8. Check the widths: 320, 360, 380, 480 and 640 px do not overflow. The header stays under 100 px tall.
+
+Pass: `node tools/panel-layout.test.js`, `node tools/panel-shot.js`, `node tools/panel-rgb-check.js` and `node tools/panel-renders.js` pass. Run `npm run check`.
+
 ## Suspension stop, game tail and accepted flag (4.35.0)
 
 1. Start a run with a game quest. The log says `game started: <name>` and the footer lane line says `Game 1/1`. When the client has `QuestStore.isProgressingOnDesktop`, the line also says `1/1 accepted` or `0/1 accepted`; `Info` prints `diagnose: game <id> accepted: yes` or `no`.

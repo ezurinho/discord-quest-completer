@@ -40,6 +40,6 @@ assert.match(source, /data-orbsleft role="status"/);
 assert.ok(source.includes('function openOrbs('));
 assert.ok(source.includes("querySelector('[data-orbsleft]')"));
 assert.ok(!/token|cookie|Authorization/i.test(grab('openOrbs')), 'the helper reads the quest list only');
-assert.equal(version, '4.35.0');
+assert.equal(version, '4.36.0');
 
 console.log('round430 ok');

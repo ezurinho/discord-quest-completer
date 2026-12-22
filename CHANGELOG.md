@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.36.0 — 2026-12-22
+
+- **Panel look pass**: the Quest Log skin is cleaner and easier to read. Cards are rounded boxes with a 1 px border and a 3 px state rail. Live, ready and claimed cards get a soft tint. Status pills are round. The progress bar is 6 px tall. The checkbox is drawn by the panel, so it matches the theme.
+- **Header**: the title is a little tighter. The version and deadline are round chips. Start has a play mark and Stop has a stop mark. Buttons lift on hover and press down on click.
+- **Chart (Advanced)**: the Next up card has a quiet Show button. The four state tiles have a colour edge that matches the bar. Filter chips are round. The name box has a search mark. More stats has a chevron.
+- **States**: loading and error lines in the footer get a small dot. A Focus jump draws a short ring around the card. Cards brighten on hover. Reduce motion turns every animation off.
+- **Docs**: `docs/UI.md` lists the new tokens, type and states, plus the design sources (Linear, Atlassian elevation, Dribbble dark dashboards, task row notes). `docs/VERIFY.md` has the look pass steps.
+- Tests: the UI gates stay green (`panel-theme`, `panel-layout`, `ui-pass`, `panel-style`, `panel-shot`, `panel-rgb-check`). Renders in `docs/renders/` and `docs/screenshots/` are fresh.
+
 ## 4.35.0 — 2026-12-22
 
 - **Quest read fix**: Discord's i18n message modules export a Proxy that answers every property with a function, so the shape checks matched it and the panel read 0 quests (`could not read quests · retry`). The module scan now only accepts plain objects, so the real REST client and quest store are found again.
