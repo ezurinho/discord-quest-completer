@@ -20,6 +20,7 @@ try {
   const output = run.stdout;
   const expectedLines = fs.readFileSync(path.join(root, 'discord-quest-completer.js'), 'utf8').split('\n').length - 1;
   const left = BUDGET - expectedLines;
+  if (left < 25) throw new Error('the paste build has only ' + left + ' free lines; free some before adding more');
   if (!output.includes(' lines, ' + left + ' left')) {
     throw new Error('build did not report the remaining budget: ' + output.trim());
   }

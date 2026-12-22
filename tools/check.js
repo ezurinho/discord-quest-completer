@@ -75,7 +75,7 @@ for (const [name, needle] of invariants) {
 }
 // One feature must not grow the paste file without a reason: the journal
 // replaced the separate done/failed lists instead of adding a second copy.
-// The wall lives in tools/budget.js and keeps 2 lines of room.
+// The wall lives in tools/budget.js and keeps room for the next feature.
 if (lines.length - 1 > BUDGET) failures.push('grew past ' + BUDGET + ' lines: keep it pasteable and readable');
 
 try {

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         quest completer
 // @namespace    https://github.com/ezurinho/discord-quest-completer
-// @version      4.33.0
+// @version      4.34.0
 // @description  run discord quests from the discord web app with your own session
 // @author       ezurinho
 // @homepageURL  https://github.com/ezurinho/discord-quest-completer
@@ -16,13 +16,13 @@
 // @noframes
 // ==/UserScript==
 
-/* Discord Quest Completer 4.33.0 — Tampermonkey userscript for discord.com/app.
+/* Discord Quest Completer 4.34.0 — Tampermonkey userscript for discord.com/app.
  * Uses the session already open in the browser; it never asks for a token.
  * Automating your account against Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
   const NAME = 'Quest Completer';
-  const VERSION = '4.33.0';
+  const VERSION = '4.34.0';
   const VIDEO_MIN_MS = 7000, VIDEO_MAX_MS = 9500;
   const VIDEO_SLACK_S = 3;
   const PACE_KEY = 'dqc-pace', PACE_MODES = { normal: [VIDEO_MIN_MS, VIDEO_MAX_MS], slow: [11000, 15000], quick: [5000, 7000] };
@@ -30,9 +30,7 @@
   function cyclePace() { prefWrite(PACE_KEY, { normal: 'slow', slow: 'quick', quick: 'normal' }[paceMode()]); state.sig = ''; render(); }
   const previous = document.getElementById('dqc-panel'); if (previous) previous.remove();
   for (const old of ['dqc-style', 'dqc-bubble']) { const node = document.getElementById(old); if (node) node.remove(); }
-  if (typeof window.__dqcStop === 'function') {
-    try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ }
-  }
+  if (typeof window.__dqcStop === 'function') { try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ } }
   const state = { key: null, account: null, running: false, quests: [], lines: [], pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), retryUntil: new Map(), retryLog: [], chosen: false, park: null, loadError: false, focusSig: '', focusTimer: null, nameFilter: '', hidden: new Set(), pinned: new Set(), expanded: new Set(), risen: new Set([-1]), lastReady: null, titleBase: null, armAt: 0, audio: null, runAt: 0, lastSession: '', balance: null, balanceFor: null, balanceBusy: false, historyArm: 0 };
   function resetRetryState() { state.retries.clear(); state.retryUntil.clear(); state.retryLog = []; } function isHidden(id) { return Boolean(state.hidden && state.hidden.has(id)); } function isPinned(id) { return Boolean(state.pinned && state.pinned.has(id)); }
   function clampPanelPos(left, top, width, height, panelWidth, panelHeight) { const x = Number(left) || 0, y = Number(top) || 0; if (!(Number(width) > 0) || !(Number(height) > 0)) return { left: x, top: y }; return { left: Math.min(Math.max(0, x), Math.max(0, width - (Number(panelWidth) || 0))), top: Math.min(Math.max(0, y), Math.max(0, height - (Number(panelHeight) || 0))) }; }
@@ -48,45 +46,29 @@
   function journalSave() { const key = accountKey(JOURNAL_KEY); if (!key) return; const out = {}; journalRecent(Array.from(state.journal.entries())).forEach(([id, entry]) => { out[id] = { state: entry.state, at: entry.at }; }); try { localStorage.setItem(key, JSON.stringify(out)); } catch (err) { /* private mode */ } }
   function journalMark(id, stateName) {
     if (!id || JOURNAL_STATES.indexOf(stateName) < 0) return; state.journal.set(id, { state: stateName, at: Date.now() });
-    if (stateName === 'failed') state.retries.set(id, (state.retries.get(id) || 0) + 1);
-    else if (stateName === 'done') state.retries.delete(id);
-    journalSave();
+    if (stateName === 'failed') state.retries.set(id, (state.retries.get(id) || 0) + 1); else if (stateName === 'done') state.retries.delete(id); journalSave();
   }
   function journalFresh(entry) { return Boolean(entry) && entry.at <= Date.now() && Date.now() - entry.at < JOURNAL_TTL_MS; } const HIST_KEY = 'dqc-history', EXPIRING_KEY = 'dqc-expiring'; function histLoad() { try { const raw = JSON.parse(localStorage.getItem(accountKey(HIST_KEY)) || '[]'); return Array.isArray(raw) ? raw.filter((entry) => entry && entry.id && entry.name) : []; } catch (err) { return []; } } function histSave(list) { const key = accountKey(HIST_KEY); if (!key) return; try { localStorage.setItem(key, JSON.stringify(list.slice(-200))); } catch (err) { /* private mode */ } } function histAdd(id, name, orbs) { const list = histLoad(); if (!id || list.some((entry) => entry.id === String(id))) return list; list.push({ id: String(id), name: String(name || 'quest').slice(0, 60), orbs: Number(orbs) || 0, at: Date.now() }); histSave(list); return list; } function expiringLoad() { try { const raw = JSON.parse(localStorage.getItem(accountKey(EXPIRING_KEY)) || '[]'); return new Set(Array.isArray(raw) ? raw.map(String) : []); } catch (err) { return new Set(); } } function expiringSave(set) { const key = accountKey(EXPIRING_KEY); if (!key) return; try { localStorage.setItem(key, JSON.stringify(Array.from(set).slice(-200))); } catch (err) { /* private mode */ } }
   function journalNote() {
-    const live = new Set(state.quests.map((quest) => quest.id));
-    const counts = { done: 0, skipped: 0, failed: 0 };
-    for (const [id, entry] of state.journal) {
-      if (live.has(id) && (entry.state !== 'skipped' || journalFresh(entry))) counts[entry.state] += 1;
-    }
+    const live = new Set(state.quests.map((quest) => quest.id)), counts = { done: 0, skipped: 0, failed: 0 };
+    for (const [id, entry] of state.journal) if (live.has(id) && (entry.state !== 'skipped' || journalFresh(entry))) counts[entry.state] += 1;
     const parts = JOURNAL_STATES.filter((name) => counts[name]).map((name) => counts[name] + ' ' + name); return parts.length ? 'saved journal: ' + parts.join(', ') : '';
   }
-  function resolveAccount() { try {
-      const mods = state.mods || modules();
-      const user = mods.userStore && mods.userStore.getCurrentUser && mods.userStore.getCurrentUser();
-      if (user && user.id) return String(user.id);
-    } catch (err) { /* no user store */ }
+  function resolveAccount() {
+    try { const mods = state.mods || modules(), user = mods.userStore && mods.userStore.getCurrentUser && mods.userStore.getCurrentUser(); if (user && user.id) return String(user.id); } catch (err) { /* no user store */ }
     return state.account;
   }
   function accountKey(base) { const account = resolveAccount(); return account ? `${base}:${account}` : null; }
   function prefRead(base) { try { const scoped = accountKey(base); if (!scoped) return localStorage.getItem(base); const saved = localStorage.getItem(scoped); if (saved !== null) return saved; const legacy = localStorage.getItem(base); if (legacy !== null) localStorage.setItem(scoped, legacy); return legacy; } catch (err) { return null; } } function prefWrite(base, value) { try { localStorage.setItem(accountKey(base) || base, String(value)); } catch (err) { /* private mode */ } }
   function syncAccount() {
     const next = resolveAccount(); if (next === state.account) return;
-    state.selected.clear(); state.seen.clear(); state.chosen = false;
-    if (state.account) state.optedOut.clear(); state.account = next;
-    blocked.clear();
-    hydrateSaved(); coolDownRead(); pausedLoad();
+    state.selected.clear(); state.seen.clear(); state.chosen = false; if (state.account) state.optedOut.clear(); state.account = next;
+    blocked.clear(); hydrateSaved(); coolDownRead(); pausedLoad();
   }
   function chooseDefaults() {
-    if (state.chosen) return;
-    state.chosen = true;
-    for (const quest of state.quests) {
-      const task = taskOf(quest);
-      if (isSupported(task, quest) && !state.optedOut.has(quest.id) && !isHidden(quest.id)) {
-        state.selected.add(quest.id);
-        state.seen.add(quest.id);
-      }
-    }
+    if (state.chosen) return; state.chosen = true;
+    for (const quest of state.quests) { const task = taskOf(quest);
+      if (isSupported(task, quest) && !state.optedOut.has(quest.id) && !isHidden(quest.id)) { state.selected.add(quest.id); state.seen.add(quest.id); } }
     render();
   }
   const blocked = new Set();
@@ -97,16 +79,14 @@
   function coolDownRead() {
     let raw = null; try { const key = accountKey('dqc-pause'); raw = key ? localStorage.getItem(key) : null; } catch (err) { storageOff = true; }
     let saved = null; try { saved = raw ? JSON.parse(raw) : null; } catch (err) { saved = raw ? Number(raw) : null; }
-    const until = Number(saved && saved.until !== undefined ? saved.until : saved) || 0;
-    const left = until - Date.now(); pauseUntil = left > 0 && left <= COOLDOWN_CAP_MS ? until : 0; limits = pauseUntil ? Math.min(8, Math.max(0, Math.floor(Number(saved && saved.strikes) || 0))) : 0; if (left > COOLDOWN_CAP_MS) log('saved cooldown was outside the supported range: cleared', 'warn'); if (!pauseUntil) coolDownClear(); // the same owner drops a stale key
+    const until = Number(saved && saved.until !== undefined ? saved.until : saved) || 0, left = until - Date.now(); pauseUntil = left > 0 && left <= COOLDOWN_CAP_MS ? until : 0; limits = pauseUntil ? Math.min(8, Math.max(0, Math.floor(Number(saved && saved.strikes) || 0))) : 0; if (left > COOLDOWN_CAP_MS) log('saved cooldown was outside the supported range: cleared', 'warn'); if (!pauseUntil) coolDownClear(); // the same owner drops a stale key
   }
   function coolDownSave() { try { const key = accountKey('dqc-pause'); if (key) localStorage.setItem(key, JSON.stringify({ until: pauseUntil, strikes: limits })); } catch (err) { /* private */ } } function coolDownClear() { pauseUntil = 0; limits = 0; try { const key = accountKey('dqc-pause'); if (key) localStorage.removeItem(key); } catch (err) { /* private */ } }
   function coolDown(waitMs) { limits += 1; pauseUntil = Math.max(pauseUntil, Date.now() + waitMs * (limits > 1 ? Math.min(8, Math.pow(2, limits - 1)) : 1)); coolDownSave(); return limits; }
   function retryAfterMs(err) {
     const body = (err && err.body) || {}, headers = (err && err.headers) || {}, raw = Number(body.retry_after !== undefined ? body.retry_after : body.retryAfter);
     const headerRaw = headers['retry-after'] !== undefined ? headers['retry-after'] : headers['Retry-After'] !== undefined ? headers['Retry-After'] : headers['x-ratelimit-reset-after'];
-    const numeric = Number(headerRaw), dated = typeof headerRaw === 'string' && !/^\s*\d+(\.\d+)?\s*$/.test(headerRaw) ? Date.parse(headerRaw) : NaN;
-    const header = Number.isFinite(numeric) ? numeric : Number.isFinite(dated) ? Math.max(0, dated - Date.now()) / 1000 : 0, bodyMs = Number.isFinite(raw) && raw > 0 ? raw * 1000 : 0, headerMs = header > 0 ? header * 1000 : 0;
+    const numeric = Number(headerRaw), dated = typeof headerRaw === 'string' && !/^\s*\d+(\.\d+)?\s*$/.test(headerRaw) ? Date.parse(headerRaw) : NaN, header = Number.isFinite(numeric) ? numeric : Number.isFinite(dated) ? Math.max(0, dated - Date.now()) / 1000 : 0, bodyMs = Number.isFinite(raw) && raw > 0 ? raw * 1000 : 0, headerMs = header > 0 ? header * 1000 : 0;
     return Math.min(Math.max(bodyMs, headerMs) || 5000, 3600000);
   }
   async function waitCooldown() { while (Date.now() < pauseUntil) { if (!(await sleep(Math.max(16, Math.min(1000, pauseUntil - Date.now()))))) return false; } return true; }
@@ -115,53 +95,29 @@
   function own(id, cancel) { ownedTimers.set(id, cancel); return id; } function ownedTimeout(fn, ms) { let id; id = setTimeout(() => { ownedTimers.delete(id); fn(); }, ms); return own(id, () => clearTimeout(id)); }
   function ownedRepeat(fn, ms) { const id = setInterval(fn, ms); return own(id, () => clearInterval(id)); } function cancelOwned(id) { if (!id) return; const cancel = ownedTimers.get(id); if (!cancel) { clearTimeout(id); clearInterval(id); return; } ownedTimers.delete(id); cancel(); }
   function sleep(ms) { return new Promise((resolve) => { const id = setTimeout(() => { ownedTimers.delete(id); resolve(true); }, ms); ownedTimers.set(id, () => { clearTimeout(id); resolve(false); }); }); } function clearOwnedTimers() { const list = Array.from(ownedTimers.values()); ownedTimers.clear(); for (const cancel of list) cancel(); }
-  function allModules() {
-    const chunk = window.webpackChunkdiscord_app; if (!chunk) return [];
-    const req = chunk.push([[Symbol()], {}, (r) => r]); chunk.pop();
-    return Object.values(req.c || {}).map((mod) => mod && mod.exports);
-  }
-  function byDisplayName(exports, name) {
-    if (!exports) return null;
-    return Object.keys(exports).map((key) => exports[key]).find((value) => {
-      try { return value && value.constructor && value.constructor.displayName === name; } catch (err) { return false; }
-    }) || null;
-  }
-  function pick(exports, keys, protoMethod) {
-    if (!exports) return null;
-    for (const key of keys) {
-      const value = exports[key];
-      if (value && typeof value[protoMethod] === 'function') return value;
-    }
-    return null;
-  }
+  function allModules() { const chunk = window.webpackChunkdiscord_app; if (!chunk) return []; const req = chunk.push([[Symbol()], {}, (r) => r]); chunk.pop(); return Object.values(req.c || {}).map((mod) => mod && mod.exports); }
+  function byDisplayName(exports, name) { if (!exports) return null; return Object.keys(exports).map((key) => exports[key]).find((value) => { try { return value && value.constructor && value.constructor.displayName === name; } catch (err) { return false; } }) || null; }
+  function pick(exports, keys, protoMethod) { if (!exports) return null; for (const key of keys) { const value = exports[key]; if (value && typeof value[protoMethod] === 'function') return value; } return null; }
   function looksLikeStore(v) { if (!v || typeof v !== 'object') return false; try { return typeof v.getQuest === 'function' || typeof v.getQuests === 'function' || 'questEnrollmentBlockedUntil' in v || 'questAccessSuspendedUntil' in v; } catch (err) { return false; } }
   function storeIn(e) { if (!e) return null; const d = pick(e, ['A', 'Z'], 'getQuest') || byDisplayName(e, 'QuestStore'); if (d) return d; if (looksLikeStore(e)) return e; for (const k of Object.keys(e)) { try { if (looksLikeStore(e[k])) return e[k]; } catch (err) { /* a getter threw */ } } return null; }
-  function apiIn(e) { if (!e) return null; const d = (e.Bo && typeof e.Bo.get === 'function') ? e.Bo : (e.tn && typeof e.tn.get === 'function') ? e.tn : null; if (d) return d; for (const k of Object.keys(e)) { try { if (e[k] && typeof e[k].get === 'function' && typeof e[k].post === 'function') return e[k]; } catch (err) { /* a getter threw */ } } return null; }
+  function selectedIn(e) { if (!e) return null; const d = pick(e, ['A', 'Z'], 'getVoiceChannelId') || byDisplayName(e, 'SelectedChannelStore'); if (d) return d; if (typeof e.getVoiceChannelId === 'function') return e; for (const k of Object.keys(e)) { try { if (e[k] && typeof e[k].getVoiceChannelId === 'function') return e[k]; } catch (err) { /* a getter threw */ } } return null; }
+  function isApi(v) { return Boolean(v) && typeof v.get === 'function' && typeof v.post === 'function' && typeof v.put === 'function' && typeof v.patch === 'function' && typeof v.del === 'function'; }
+  function apiIn(e) { if (!e) return null; const d = (e.Bo && typeof e.Bo.get === 'function') ? e.Bo : (e.tn && typeof e.tn.get === 'function') ? e.tn : null; if (d) return d; if (isApi(e)) return e; for (const k of Object.keys(e)) { try { if (isApi(e[k])) return e[k]; } catch (err) { /* a getter threw */ } } return null; }
   function modules() {
-    const all = allModules();
-    const find = (predicate) => all.find((e) => { try { return predicate(e); } catch (err) { return false; } }) || null;
-    const stream = find((e) => pick(e, ['A', 'Z'], 'getStreamerActiveStreamMetadata'));
-    const quests = find((e) => storeIn(e));
-    const dispatcher = find((e) => pick(e, ['h', 'Z'], 'flushWaitQueue'));
-    const games = find((e) => (e && e.Ay && typeof e.Ay.getRunningGames === 'function') || (e && e.ZP && typeof e.ZP.getRunningGames === 'function'));
-    const api = find((e) => apiIn(e));
-    const users = find((e) => pick(e, ['A', 'Z'], 'getCurrentUser'));
-    const chans = find((e) => pick(e, ['A', 'Z'], 'getSortedPrivateChannels'));
-    const guilds = find((e) => pick(e, ['A', 'Z'], 'getAllGuilds'));
-    const currency = find((e) => pick(e, ['A', 'Z'], 'getCurrentBalance') || (e && typeof e.getCurrentBalance === 'function') || byDisplayName(e, 'VirtualCurrencyStore'));
-    return { questStore: storeIn(quests), runStore: (games && games.Ay) || (games && games.ZP), dispatcher: pick(dispatcher, ['h', 'Z'], 'flushWaitQueue'), api: apiIn(api), streamStore: pick(stream, ['A', 'Z'], 'getStreamerActiveStreamMetadata'), userStore: pick(users, ['A', 'Z'], 'getCurrentUser'), chanStore: pick(chans, ['A', 'Z'], 'getSortedPrivateChannels'), guildChanStore: pick(guilds, ['A', 'Z'], 'getAllGuilds'), currencyStore: pick(currency, ['A', 'Z'], 'getCurrentBalance') || (currency && typeof currency.getCurrentBalance === 'function' ? currency : null) };
+    const all = allModules(), find = (predicate) => all.find((e) => { try { return predicate(e); } catch (err) { return false; } }) || null;
+    const stream = find((e) => pick(e, ['A', 'Z'], 'getStreamerActiveStreamMetadata')), quests = find((e) => storeIn(e)), dispatcher = find((e) => pick(e, ['h', 'Z'], 'flushWaitQueue'));
+    const games = find((e) => (e && e.Ay && typeof e.Ay.getRunningGames === 'function') || (e && e.ZP && typeof e.ZP.getRunningGames === 'function')), api = find((e) => apiIn(e));
+    const users = find((e) => pick(e, ['A', 'Z'], 'getCurrentUser')), chans = find((e) => pick(e, ['A', 'Z'], 'getSortedPrivateChannels')), guilds = find((e) => pick(e, ['A', 'Z'], 'getAllGuilds'));
+    const selected = find((e) => selectedIn(e)), currency = find((e) => pick(e, ['A', 'Z'], 'getCurrentBalance') || (e && typeof e.getCurrentBalance === 'function') || byDisplayName(e, 'VirtualCurrencyStore'));
+    return { questStore: storeIn(quests), runStore: (games && games.Ay) || (games && games.ZP), dispatcher: pick(dispatcher, ['h', 'Z'], 'flushWaitQueue'), api: apiIn(api), streamStore: pick(stream, ['A', 'Z'], 'getStreamerActiveStreamMetadata'), userStore: pick(users, ['A', 'Z'], 'getCurrentUser'), chanStore: pick(chans, ['A', 'Z'], 'getSortedPrivateChannels'), guildChanStore: pick(guilds, ['A', 'Z'], 'getAllGuilds'), selectedChanStore: selectedIn(selected), currencyStore: pick(currency, ['A', 'Z'], 'getCurrentBalance') || (currency && typeof currency.getCurrentBalance === 'function' ? currency : null) };
   }
   function isExpired(quest) {
     if (quest && quest.userStatus && quest.userStatus.completedAt) return false;
-    const config = (quest && quest.config) || {};
-    const raw = config.expiresAt || config.expires_at || (quest && (quest.expiresAt || quest.expires_at)) || null;
-    const at = raw ? new Date(raw).getTime() : 0;
+    const config = (quest && quest.config) || {}, raw = config.expiresAt || config.expires_at || (quest && (quest.expiresAt || quest.expires_at)) || null, at = raw ? new Date(raw).getTime() : 0;
     return Number.isFinite(at) && at > 0 && at < Date.now();
   }
   function startsAt(quest) {
-    const config = (quest && quest.config) || {};
-    const raw = config.startsAt || config.starts_at || (quest && (quest.startsAt || quest.starts_at)) || null;
-    const at = raw ? new Date(raw).getTime() : 0;
+    const config = (quest && quest.config) || {}, raw = config.startsAt || config.starts_at || (quest && (quest.startsAt || quest.starts_at)) || null, at = raw ? new Date(raw).getTime() : 0;
     return Number.isFinite(at) && at > Date.now() ? at : 0;
   }
   function orbsOf(quest) { const config = (quest && quest.config) || {}, lists = [config.rewards, config.rewards_config, config.rewards_config && config.rewards_config.rewards].map((r) => Array.isArray(r) ? r : (r && Array.isArray(r.rewards) ? r.rewards : [])), list = lists.find((r) => r.length) || []; return list.reduce((sum, reward) => { const tiers = reward && (reward.tiers || reward.orbTiers); if (Array.isArray(tiers) && tiers.length) return sum + tiers.reduce((top, tier) => Math.max(top, Number(tier && (tier.orbQuantity || tier.orb_quantity)) || 0), 0); return sum + (Number(reward && (reward.orbQuantity || reward.orb_quantity || reward.premiumOrbQuantity || reward.premium_orb_quantity)) || 0); }, 0); } /* 4.30.0 orbs open */ function openOrbs(quests, orbs) { return (quests || []).reduce((sum, quest) => { const s = (quest && quest.userStatus) || {}; if (s.claimedAt) return sum; return sum + (Number(orbs(quest)) || 0); }, 0); }
@@ -173,20 +129,18 @@
   function planRows(quests, now = Date.now()) { let queue = 0; return expiryRows(quests, now).slice(0, 4).map((row) => { const task = taskOf(row.quest); const supported = Boolean(task && isSupported(task, row.quest)); const effort = supported ? Math.max(0, task.target - questValue(row.quest, task.key)) : 0; if (supported) queue += effort; return { ...row, task, effort, queue, state: !supported ? 'manual' : queue <= row.hours * 3600 ? 'fits' : 'late' }; }); }
   function suspendedUntil(store) {
     if (!store) return null;
-    const raw = store.questAccessSuspendedUntil;
-    const at = raw ? new Date(raw).getTime() : 0;
+    const raw = store.questAccessSuspendedUntil, at = raw ? new Date(raw).getTime() : 0;
     if (Number.isFinite(at) && at > Date.now()) return new Date(at);
     return store.isQuestAccessSuspended === true ? new Date(0) : null;
   }
-  function questList(raw) { if (!raw || typeof raw !== 'object') return []; const list = raw instanceof Map ? Array.from(raw.values()) : Array.isArray(raw) ? raw : Object.values(raw); return list.map((q) => (q && q.quest && q.quest.id ? q.quest : q)).filter((q) => q && typeof q.id === 'string' && q.config && taskKeysOf(configOf(q).tasks).length).map((q) => Object.assign({}, q, { userStatus: normStatus(q.userStatus || q.user_status || q.quest_user_status) })); }
+  function questList(raw) { if (!raw || typeof raw !== 'object') return []; const list = raw instanceof Map ? Array.from(raw.values()) : Array.isArray(raw) ? raw : Object.values(raw); return list.map((q) => (q && q.quest && q.quest.id ? q.quest : q)).filter((q) => q && typeof q.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(q.id) && q.config && taskKeysOf(configOf(q).tasks).length).map((q) => Object.assign({}, q, { userStatus: normStatus(q.userStatus || q.user_status || q.quest_user_status) })); }
   function allQuests(mods) { const store = mods && mods.questStore; let raw = null; try { raw = store && (store.quests || (typeof store.getQuests === 'function' ? store.getQuests() : null)); } catch (err) { raw = null; } return questList(raw).filter((quest) => !isExpired(quest)); }
   function domQuests() { const out = [], seen = {};
     if (typeof document === 'undefined' || !document.querySelectorAll) return out;
     document.querySelectorAll('a[href*="/quests/"], [data-quest-id], [data-list-item-id^="quests_"], [class*="questCard"], [class*="quest-card"], [class*="questHomeCard"], [class*="quest-home-card"]').forEach((node) => {
       const attr = (name) => (node.getAttribute && node.getAttribute(name)) || '', href = attr('href'), m = /\/quests\/([^/?#]+)/.exec(href), listItem = /^quests?[_:-](\d{10,})$/.exec(attr('data-list-item-id')), id = attr('data-quest-id') || (m && m[1]) || (listItem && listItem[1]);
-      if (!id || seen[id]) return; seen[id] = 1;
-      const titleNode = node.querySelector && node.querySelector('[class*="title"], h2, h3, strong');
-      const title = ((titleNode && titleNode.textContent) || node.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+      if (!id || !/^[A-Za-z0-9_-]{1,64}$/.test(id) || seen[id]) return; seen[id] = 1;
+      const titleNode = node.querySelector && node.querySelector('[class*="title"], h2, h3, strong'), title = ((titleNode && titleNode.textContent) || node.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 90);
       out.push({ id, config: { messages: { questName: title || id } }, userStatus: {}, fromDom: true });
     });
     return out;
@@ -202,11 +156,9 @@
   function taskKeysOf(tasks) { return tasks instanceof Map ? Array.from(tasks.keys()) : Object.keys(tasks || {}); }
   function taskAt(tasks, key) { return tasks instanceof Map ? tasks.get(key) : tasks && tasks[key]; }
   function configOf(quest) {
-    const config = (quest && quest.config) || {};
-    const current = config.taskConfigV2 || config.task_config_v2 || config.taskConfig || config.task_config;
+    const config = (quest && quest.config) || {}, current = config.taskConfigV2 || config.task_config_v2 || config.taskConfig || config.task_config;
     if (current && taskKeysOf(current.tasks).length) return current;
-    const legacy = config.taskConfig || config.task_config || config.taskConfigV2 || config.task_config_v2;
-    return legacy || {};
+    return config.taskConfig || config.task_config || config.taskConfigV2 || config.task_config_v2 || {};
   }
   const taskCache = new WeakMap();
   function taskOf(quest) {
@@ -313,14 +265,9 @@
     const box = state.ui && state.ui.querySelector('[data-log]'); if (!box) return;
     const row = document.createElement('div'), time = document.createElement('span'); row.className = kind || ''; time.className = 'time';
     time.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '  '; row.appendChild(time); row.appendChild(document.createTextNode(text)); box.appendChild(row);
-    while (box.childElementCount > 140) box.removeChild(box.firstChild);
-    box.scrollTop = box.scrollHeight;
+    while (box.childElementCount > 140) box.removeChild(box.firstChild); box.scrollTop = box.scrollHeight;
   }
-  function journalRows() {
-    return Array.from(state.journal.entries())
-      .sort((a, b) => b[1].at - a[1].at)
-      .slice(0, SAVED_LIMIT);
-  }
+  function journalRows() { return Array.from(state.journal.entries()).sort((a, b) => b[1].at - a[1].at).slice(0, SAVED_LIMIT); }
   function journalText() {
     const rows = journalRows().map(([id, entry]) => new Date(entry.at).toISOString() + ' ' + entry.state + ' ' + id);
     const queue = totalLeftSeconds() ? totalEtaText() + finishClockText() : '';
@@ -328,18 +275,9 @@
     return ['quest journal: ' + rows.length + ' entries · ' + paused.size + ' paused · ' + dailyCapText(state.quests, Date.now(), journalDoneRows()) + cool + (queue ? ' ' + queue : '') + ' · v' + VERSION].concat(rows).join('\n');
   }
   async function copyJournal() {
-    const text = journalText();
-    const rows = journalRows().length;
-    let copied = false;
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text);
-        copied = true;
-      }
-    } catch (err) { copied = false; }
-    log(copied
-      ? 'Journal copied to the clipboard: ' + rows + ' entries'
-      : 'Clipboard unavailable; the journal has ' + rows + ' entries');
+    const text = journalText(), rows = journalRows().length; let copied = false;
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); copied = true; } } catch (err) { copied = false; }
+    log(copied ? 'Journal copied to the clipboard: ' + rows + ' entries' : 'Clipboard unavailable; the journal has ' + rows + ' entries');
   }
   function alertOn() { try { return localStorage.getItem('dqc-alert') === '1'; } catch (err) { return false; } }
   function armAudio() { if (!alertOn() || state.audio) return state.audio; try { const Ctor = window.AudioContext || window.webkitAudioContext; if (Ctor) state.audio = new Ctor(); } catch (err) { state.audio = null; } return state.audio; }
@@ -361,7 +299,7 @@
   function debugText() { const counts = { done: 0, ready: 0, running: 0, waiting: 0 }; state.quests.forEach((quest) => { const lane = laneOf(quest); if (counts[lane] !== undefined) counts[lane] += 1; }); const j = { done: 0, skipped: 0, failed: 0 }; state.journal.forEach((entry) => { if (entry && j[entry.state] !== undefined) j[entry.state] += 1; }); const page = (window.location && window.location.pathname) || ''; const lines = ['quest completer v' + VERSION + ' · debug', 'page: ' + page + ' · mode: ' + modeName() + ' · theme: ' + panelTheme() + ' · density: ' + densityMode() + ' · pace: ' + paceMode(), 'run: ' + (state.running ? 'on' : 'off') + ' · quests: ' + state.quests.length + ' · done ' + counts.done + ' · ready ' + counts.ready + ' · running ' + counts.running + ' · waiting ' + counts.waiting, 'lanes: video ' + (state.video ? 1 : 0) + '/1 · game ' + activeGames.size + '/' + gameLimit() + ' · paused ' + paused.size, 'read: ' + (state.loadError ? 'error' : 'ok') + ' · journal: done ' + j.done + ' · skipped ' + j.skipped + ' · failed ' + j.failed, 'log (' + state.lines.length + '):']; state.lines.slice(-20).forEach((row) => lines.push('  ' + (row.kind ? '[' + row.kind + '] ' : '') + row.text)); return lines.join('\n'); }
   async function copyDebug() { const text = debugText(), count = state.lines.length; let copied = false; try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); copied = true; } } catch (err) { copied = false; } log((copied ? 'Debug info copied to the clipboard: v' + VERSION : 'Clipboard unavailable; the debug block is v' + VERSION) + ' · ' + count + ' log line' + (count === 1 ? '' : 's')); return copied; }
   function prefBases() { return { scoped: ['dqc-sort', 'dqc-orb-goal', 'dqc-filter', 'dqc-type', 'dqc-reward', 'dqc-min-orbs', 'dqc-auto', 'dqc-fit', 'dqc-hide-done', 'dqc-budget', 'dqc-density', 'dqc-pace', 'dqc-game-limit'], global: ['dqc-theme', 'dqc-alert', 'dqc-notify'], lists: ['dqc-hidden', 'dqc-pinned', 'dqc-expanded', 'dqc-opted-out'] }; }
-  function prefsData() { const bases = prefBases(), scoped = {}, lists = {}, global = {}, fallback = { 'dqc-sort': sortMode(), 'dqc-orb-goal': orbGoal(), 'dqc-filter': questFilter(), 'dqc-type': questType(), 'dqc-reward': questReward(), 'dqc-min-orbs': minOrbs(), 'dqc-auto': autoOnly() ? '1' : '0', 'dqc-fit': fitOnly() ? '1' : '0', 'dqc-hide-done': hideDone() ? '1' : '0', 'dqc-budget': budgetMinutes(), 'dqc-density': densityMode(), 'dqc-pace': paceMode(), 'dqc-game-limit': gameLimit() }; bases.scoped.forEach((base) => { const value = prefRead(base); scoped[base] = value !== null ? value : String(fallback[base]); }); bases.lists.forEach((base) => { const ids = loadIds(accountKey(base)); if (ids.size) lists[base] = Array.from(ids); }); bases.global.forEach((key) => { try { const value = localStorage.getItem(key); global[key] = value !== null ? value : key === 'dqc-theme' ? panelTheme() : key === 'dqc-notify' ? (notifyOn() ? '1' : '0') : (alertOn() ? '1' : '0'); } catch (err) { global[key] = key === 'dqc-theme' ? panelTheme() : key === 'dqc-notify' ? (notifyOn() ? '1' : '0') : (alertOn() ? '1' : '0'); } }); return { schema: 'dqc-prefs', version: 1, account: resolveAccount() || null, prefs: scoped, lists, global }; }
+  function prefsData() { const bases = prefBases(), scoped = {}, lists = {}, global = {}, fallback = { 'dqc-sort': sortMode(), 'dqc-orb-goal': orbGoal(), 'dqc-filter': questFilter(), 'dqc-type': questType(), 'dqc-reward': questReward(), 'dqc-min-orbs': minOrbs(), 'dqc-auto': autoOnly() ? '1' : '0', 'dqc-fit': fitOnly() ? '1' : '0', 'dqc-hide-done': hideDone() ? '1' : '0', 'dqc-budget': budgetMinutes(), 'dqc-density': densityMode(), 'dqc-pace': paceMode(), 'dqc-game-limit': gameLimit() }; bases.scoped.forEach((base) => { const value = prefRead(base); scoped[base] = value !== null ? value : String(fallback[base]); }); bases.lists.forEach((base) => { const ids = loadIds(accountKey(base)); if (ids.size) lists[base] = Array.from(ids); }); bases.global.forEach((key) => { try { const value = localStorage.getItem(key); global[key] = value !== null ? value : key === 'dqc-theme' ? panelTheme() : key === 'dqc-notify' ? (notifyOn() ? '1' : '0') : (alertOn() ? '1' : '0'); } catch (err) { global[key] = key === 'dqc-theme' ? panelTheme() : key === 'dqc-notify' ? (notifyOn() ? '1' : '0') : (alertOn() ? '1' : '0'); } }); return { schema: 'dqc-prefs', version: 1, prefs: scoped, lists, global }; }
   function prefsJson() { const data = prefsData(), count = Object.keys(data.prefs).length + Object.keys(data.lists).length + Object.keys(data.global).length; return { data, count, text: JSON.stringify(data, null, 2) }; }
   function prefsFill() { const box = state.ui && state.ui.querySelector('#dqc-prefs-text'), json = prefsJson(); if (box) { box.value = json.text; if (box.select) box.select(); } return json; }
   async function exportPrefs() { const json = prefsFill(); let copied = false; try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(json.text); copied = true; } } catch (err) { copied = false; } log((copied ? 'Prefs copied to the clipboard: ' : 'Prefs ready in the box: ') + json.count + ' field' + (json.count === 1 ? '' : 's')); return copied; }
@@ -542,19 +480,17 @@
   function orbGoal() { const raw = prefRead(ORB_GOAL_KEY); if (raw === null) return 1000; const n = Number(raw); return ORB_GOALS.indexOf(n) >= 0 ? n : 1000; }
   function setOrbGoal() { const at = ORB_GOALS.indexOf(orbGoal()); prefWrite(ORB_GOAL_KEY, ORB_GOALS[(at + 1) % ORB_GOALS.length]); render(); }
   function isSupported(task, quest) {
-    if (!task) return false;
-    if (quest && startsAt(quest)) return false;
+    if (!task || (quest && startsAt(quest))) return false;
     if (task.type === 'GAME') return Boolean(task.appId);
     if (task.type === 'VIDEO') return true;
     return task.type === 'ACTIVITY' && Boolean(state.key);
   }
   function orderKey(quest) {
     if (quest.userStatus && quest.userStatus.completedAt) return 3;
-    const task = taskOf(quest); if (!task || blocked.has(quest.id) || !isSupported(task, quest)) return 2;
-    return 1;
+    const task = taskOf(quest); return !task || blocked.has(quest.id) || !isSupported(task, quest) ? 2 : 1;
   }
   function pctOf(quest) {
-    const task = taskOf(quest); const target = Number(task && task.target);
+    const task = taskOf(quest), target = Number(task && task.target);
     if (!Number.isFinite(target) || target <= 0) return 0;
     return Math.min(100, Math.max(0, (questValue(quest, task.key) / target) * 100));
   }
@@ -566,15 +502,11 @@
     return { label, title: off ? 'Resume this quest' : claim ? 'Claim the reward again' : done ? 'Done' : later ? 'Not started yet' : label === 'NEEDS VOICE' ? 'Join a voice channel first' : !ok ? (task && task.type === 'CONSOLE' ? 'Needs a linked console' : task && task.type === 'ACHIEVEMENT' ? 'Credited by the game' : 'Finish this quest by hand') : !pick ? 'Not selected' : 'Pause this quest', usable: off || claim || (pick && !done && !later && ok && !no), done, supported: ok, later, showEta: !off && (label === 'RUNNING' || (state.running && !done && !no && enrolled)) && pctOf(quest) < 100, kind: off ? ' dqc-pause' : claim ? ' dqc-claim' : '' };
   }
   function cardFor(quest) {
-    const task = taskOf(quest);
-    const value = task ? questValue(quest, task.key) : 0;
-    const target = task ? task.target : 0;
-    const pill = pillState(quest, task);
+    const task = taskOf(quest), value = task ? questValue(quest, task.key) : 0, target = task ? task.target : 0, pill = pillState(quest, task);
     const rawPct = target ? Math.min(100, (value / target) * 100) : pill.done ? 100 : 0; const pct = target && rawPct < 100 ? Math.min(99, Math.round(rawPct)) : Math.round(rawPct);
     const showEta = pill.showEta, lanes = task && task.type === 'VIDEO' ? Math.max(1, videoLaneSize()) : 1;
     const icon = task && task.type === 'VIDEO' ? ICON.video : task && (task.type === 'GAME' || task.type === 'ACTIVITY') ? ICON.game : ICON.clock;
-    const orbs = orbsOf(quest); const detailOpen = isExpanded(quest.id);
-    const card = document.createElement('div');
+    const orbs = orbsOf(quest), detailOpen = isExpanded(quest.id), card = document.createElement('div');
     card.className = 'dqc-card' + (state.risen && state.risen.size < 99 && !state.risen.has(quest.id) ? ' dqc-rise' : '') + (pill.done ? ' done' : pill.label === 'RUNNING' ? ' live' : '') + (pill.label === 'CLAIM' ? ' ready' : '') + (isPinned(quest.id) ? ' pinned' : ''); card.setAttribute('data-quest', quest.id); card.setAttribute('tabindex', '-1'); card.setAttribute('data-rise', state.risen && !state.risen.has(quest.id) ? '1' : '0');
     const questName = task ? task.name : quest.id;
     const pillAction = pill.usable ? ' data-id="' + esc(quest.id) + '" role="button" tabindex="0" aria-label="' + esc(pill.title + ': ' + questName) + '"' : '';
@@ -582,44 +514,20 @@
     const pinButton = '<button type="button" class="dqc-card-pin" data-id="' + esc(quest.id) + '" aria-label="' + esc((isPinned(quest.id) ? 'Unpin ' : 'Pin ') + questName) + '" title="' + (isPinned(quest.id) ? 'Unpin this quest' : 'Pin this quest to the top of the list') + '">' + (isPinned(quest.id) ? 'unpin' : 'pin') + '</button>';
     const hideButton = '<button type="button" class="dqc-card-hide" data-id="' + esc(quest.id) + '" aria-label="' + esc((isHidden(quest.id) ? 'Show ' : 'Hide ') + questName) + '" title="' + (isHidden(quest.id) ? 'Show this quest' : 'Hide this quest and keep it out of the run') + '">' + (isHidden(quest.id) ? 'show' : 'hide') + '</button>';
     const detailButton = '<button type="button" class="dqc-card-detail" data-id="' + esc(quest.id) + '" aria-expanded="' + (detailOpen ? 'true' : 'false') + '" aria-label="' + esc((detailOpen ? 'Hide' : 'Show') + ' details for ' + questName) + '" title="' + (detailOpen ? 'Hide quest details' : 'Show requirement, app, reward and dates') + '">' + (detailOpen ? 'less' : 'details') + '</button>';
-    card.innerHTML = '<input type="checkbox" class="dqc-pick" data-id="' + esc(quest.id) + '" aria-label="' + esc('Select ' + questName) + '"' +
-      (pill.supported ? '' : ' disabled') + (state.selected.has(quest.id) ? ' checked' : '') + '>' +
-      '<div class="dqc-icon">' + icon + '</div>' +
-      '<div class="dqc-main"><div class="dqc-name">' + pillHtml +
-      esc(task ? task.name : quest.id) + '</div>' +
-      '<div class="dqc-track"><div class="dqc-fill" style="width:' + pct + '%"></div></div>' +
-      '<div class="dqc-meta">' + (target ? Math.round(value) + ' / ' + Math.round(target) + (task && task.type !== 'ACTIVITY' && task.type !== 'ACHIEVEMENT' ? ' s' : '') + (pct ? ' · ' + pct + '%' : '') + (showEta && task && task.type !== 'ACTIVITY' && task.type !== 'ACHIEVEMENT' ? ' ' + etaText(value, target, lanes) : '') : 'waiting for a task config') + (orbs ? ' · ' + orbs + ' Orbs' : '') + (sortMode() === 'value' && valueRate(quest) ? ' · ' + rateText(valueRate(quest)) : '') + endsIn(quest) + '</div>' + pinButton + hideButton + detailButton + (detailOpen ? '<div class="dqc-detail" role="note">' + esc(questDetails(quest)) + '</div>' : '') + '</div>';
+    card.innerHTML = '<input type="checkbox" class="dqc-pick" data-id="' + esc(quest.id) + '" aria-label="' + esc('Select ' + questName) + '"' + (pill.supported ? '' : ' disabled') + (state.selected.has(quest.id) ? ' checked' : '') + '>' +
+      '<div class="dqc-icon">' + icon + '</div><div class="dqc-main"><div class="dqc-name">' + pillHtml + esc(task ? task.name : quest.id) + '</div><div class="dqc-track"><div class="dqc-fill" style="width:' + pct + '%"></div></div><div class="dqc-meta">' + (target ? Math.round(value) + ' / ' + Math.round(target) + (task && task.type !== 'ACTIVITY' && task.type !== 'ACHIEVEMENT' ? ' s' : '') + (pct ? ' · ' + pct + '%' : '') + (showEta && task && task.type !== 'ACTIVITY' && task.type !== 'ACHIEVEMENT' ? ' ' + etaText(value, target, lanes) : '') : 'waiting for a task config') + (orbs ? ' · ' + orbs + ' Orbs' : '') + (sortMode() === 'value' && valueRate(quest) ? ' · ' + rateText(valueRate(quest)) : '') + endsIn(quest) + '</div>' + pinButton + hideButton + detailButton + (detailOpen ? '<div class="dqc-detail" role="note">' + esc(questDetails(quest)) + '</div>' : '') + '</div>';
     return card;
   }
   function signature() {
     return (state.loadError ? 'error|' : '') + (hideDone() ? 'hide-done|' : '') + state.quests.map((quest) => {
       const task = taskOf(quest);
-      return [
-        quest.id,
-        task && task.type,
-        task && task.target,
-        task ? questValue(quest, task.key) : 0,
-        quest.userStatus && quest.userStatus.completedAt ? 1 : 0,
-        blocked.has(quest.id) ? 1 : 0,
-        state.selected.has(quest.id) ? 1 : 0,
-        journalState(quest.id) === 'failed' ? 1 : 0,
-        paused.has(quest.id) ? 1 : 0,
-        isHidden(quest.id) ? 1 : 0, isPinned(quest.id) ? 1 : 0, isExpanded(quest.id) ? 1 : 0,
-        startsAt(quest) ? 1 : 0,
-        state.running ? 1 : 0,
-        state.key ? 1 : 0,
-        state.retries.get(quest.id) || 0
-      ].join('|');
+      return [quest.id, task && task.type, task && task.target, task ? questValue(quest, task.key) : 0, quest.userStatus && quest.userStatus.completedAt ? 1 : 0, blocked.has(quest.id) ? 1 : 0, state.selected.has(quest.id) ? 1 : 0, journalState(quest.id) === 'failed' ? 1 : 0, paused.has(quest.id) ? 1 : 0, isHidden(quest.id) ? 1 : 0, isPinned(quest.id) ? 1 : 0, isExpanded(quest.id) ? 1 : 0, startsAt(quest) ? 1 : 0, state.running ? 1 : 0, state.key ? 1 : 0, state.retries.get(quest.id) || 0].join('|');
     }).join(',');
   }
   function tally() {
-    const count = state.ui && state.ui.querySelector('[data-count]');
-    if (!count) return;
+    const count = state.ui && state.ui.querySelector('[data-count]'); if (!count) return;
     const pauseAll = state.ui.querySelector('[data-pause-all]'); if (pauseAll) { const live = state.quests.filter((quest) => state.selected.has(quest.id) && !(quest.userStatus && quest.userStatus.completedAt) && isSupported(taskOf(quest), quest)); const label = live.some((quest) => !paused.has(quest.id)) ? 'pause all' : 'resume all'; pauseAll.textContent = label; pauseAll.setAttribute('aria-label', label + ' · ' + live.length + ' quest' + (live.length === 1 ? '' : 's')); }
-    const done = state.quests.filter((q) => q.userStatus && q.userStatus.claimedAt).length;
-    const orbs = state.quests.reduce((sum, quest) => sum + orbsOf(quest), 0);
-    const wait = Math.round(coolDownLeft() / 1000), mmss = Math.floor(wait / 60) + ':' + String(wait % 60).padStart(2, '0');
-    const suspended = suspendedUntil(state.mods && state.mods.questStore);
+    const done = state.quests.filter((q) => q.userStatus && q.userStatus.claimedAt).length, orbs = state.quests.reduce((sum, quest) => sum + orbsOf(quest), 0), wait = Math.round(coolDownLeft() / 1000), mmss = Math.floor(wait / 60) + ':' + String(wait % 60).padStart(2, '0'), suspended = suspendedUntil(state.mods && state.mods.questStore);
     count.textContent = done + ' / ' + state.quests.length + ' claimed'
       + (orbs ? ' · ' + orbs + ' Orbs' : '')
       + (wait ? ' · rate limited, ' + mmss + ' left · until ' + coolDownClock(Date.now() + coolDownLeft()) + (coolDownStrike() ? ' · strike ' + coolDownStrike() : '') : '')
@@ -627,14 +535,10 @@
       + (state.waitingNext ? ' · waiting for quests' + (() => { const left = Math.max(0, Math.ceil(((state.pulseAt || 0) - Date.now()) / 1000)); return state.pulseAt ? ' · next check ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : ''; })() : '')
       + (journalNote() ? ' · ' + journalNote() : ''); const nextBox = state.ui.querySelector('[data-next-deadline]'); if (nextBox) nextBox.textContent = nextDeadlineText(state.quests);
     const laneBox = state.ui.querySelector('[data-lanes]');
-    if (laneBox) {
-      laneBox.textContent = 'Video ' + (state.video ? 1 : 0) + '/1 · Game ' + activeGames.size + '/' + gameLimit() + (paused.size ? ' · ' + paused.size + ' paused' : '');
-      laneBox.setAttribute('aria-label', 'Video ' + (state.video ? 1 : 0) + ' of 1, game lane limit ' + activeGames.size + ' of ' + gameLimit() + (paused.size ? ', ' + paused.size + ' paused' : '') + '. Activate to change the game lane limit.');
-    }
+    if (laneBox) { laneBox.textContent = 'Video ' + (state.video ? 1 : 0) + '/1 · Game ' + activeGames.size + '/' + gameLimit() + (paused.size ? ' · ' + paused.size + ' paused' : ''); laneBox.setAttribute('aria-label', 'Video ' + (state.video ? 1 : 0) + ' of 1, game lane limit ' + activeGames.size + ' of ' + gameLimit() + (paused.size ? ', ' + paused.size + ' paused' : '') + '. Activate to change the game lane limit.'); }
     const queue = state.ui.querySelector('[data-queue]');
     if (queue) {
-      const all = state.quests.filter((quest) => !isHidden(quest.id) && !(quest.userStatus && quest.userStatus.claimedAt) && (state.selected.has(quest.id) || Boolean(quest.userStatus && quest.userStatus.completedAt))), rows = all.slice(0, 3);
-      const row = queue.querySelector('[data-queue-row]'), count = queue.querySelector('[data-queue-count]');
+      const all = state.quests.filter((quest) => !isHidden(quest.id) && !(quest.userStatus && quest.userStatus.claimedAt) && (state.selected.has(quest.id) || Boolean(quest.userStatus && quest.userStatus.completedAt))), rows = all.slice(0, 3), row = queue.querySelector('[data-queue-row]'), count = queue.querySelector('[data-queue-count]');
       row.textContent = '';
       rows.forEach((quest) => {
         const task = taskOf(quest), pill = pillState(quest, task), retries = state.retries.get(quest.id) || 0;
@@ -652,9 +556,7 @@
     const retryNote = queue && queue.querySelector('[data-retry-note]'); if (retryNote) retryNote.textContent = state.retryLog.length ? 'Retry history: ' + state.retryLog.slice(0, 3).map((entry) => entry.name + ' x' + entry.tries + ' at ' + coolDownClock(entry.at)).join(' · ') : '';
     const chart = state.ui.querySelector('[data-chart]');
     if (chart) {
-      const total = state.quests.length;
-      const counts = { done: 0, ready: 0, running: 0, waiting: 0 };
-      state.quests.forEach((quest) => { counts[laneOf(quest)] += 1; });
+      const total = state.quests.length, counts = { done: 0, ready: 0, running: 0, waiting: 0 }; state.quests.forEach((quest) => { counts[laneOf(quest)] += 1; });
       const claimed = counts.done, ready = counts.ready, running = counts.running, waiting = counts.waiting;
       const readyIds = state.quests.filter((quest) => laneOf(quest) === 'ready').map((quest) => quest.id), allDone = total > 0 && claimed === total, readySig = readyIds.join(',') + (allDone ? '|done' : '');
       if (state.lastReady === null) state.lastReady = readySig;
@@ -662,27 +564,20 @@
       updateTitle(alertOn() ? readyIds.length : 0);
       const names = { done: 'Claimed', ready: 'Ready', running: 'Running', waiting: 'Waiting' };
       for (const key of Object.keys(counts)) {
-        const seg = chart.querySelector('[data-seg="' + key + '"]');
-        const label = chart.querySelector('[data-key="' + key + '"]');
-        const pct = total ? Math.round(counts[key] / total * 100) : 0;
-        if (seg) {
-          seg.setAttribute('style', 'width:' + pct + '%;display:' + (counts[key] ? 'block' : 'none'));
-          seg.setAttribute('aria-label', names[key] + ' ' + counts[key]);
-        }
+        const seg = chart.querySelector('[data-seg="' + key + '"]'), label = chart.querySelector('[data-key="' + key + '"]'), pct = total ? Math.round(counts[key] / total * 100) : 0;
+        if (seg) { seg.setAttribute('style', 'width:' + pct + '%;display:' + (counts[key] ? 'block' : 'none')); seg.setAttribute('aria-label', names[key] + ' ' + counts[key]); }
         if (label) label.innerHTML = '<b>' + counts[key] + '</b>' + names[key];
       }
       const active = questFilter(), hiddenCount = state.hidden.size, activeCount = active === 'hidden' ? hiddenCount : active === 'pinned' ? state.quests.filter((quest) => !isHidden(quest.id) && isPinned(quest.id)).length : active === 'all' ? total : counts[active], query = nameQuery(), filterBox = chart.querySelector('[data-filter-state]'); const kind = questType(), reward = questReward(), floor = minOrbs(), auto = autoOnly(), fit = fitOnly(), hideDoneOn = hideDone(); if (filterBox) filterBox.textContent = 'Showing ' + FILTER_LABELS[active] + (kind === 'all' ? '' : ' · ' + kind) + (reward === 'all' ? '' : ' · ' + REWARD_LABELS[reward]) + (floor ? ' · min ' + floor : '') + (auto ? ' · auto' : '') + (fit ? ' · fit' : '') + (hideDoneOn ? ' · hide done' : '') + ' · ' + (query || kind !== 'all' || reward !== 'all' || floor || auto || fit || hideDoneOn ? visibleQuests().length + ' of ' + activeCount : activeCount); for (const button of chart.querySelectorAll('[data-filter]')) button.setAttribute('aria-pressed', button.dataset.filter === active ? 'true' : 'false'); const hiddenChip = chart.querySelector('[data-filter="hidden"]'); if (hiddenChip) { hiddenChip.hidden = !hiddenCount; hiddenChip.textContent = 'hidden (' + hiddenCount + ')'; } const pinnedChip = chart.querySelector('[data-filter="pinned"]'); if (pinnedChip) { pinnedChip.hidden = !state.pinned.size; pinnedChip.textContent = 'pinned (' + state.pinned.size + ')'; } const hiddenReset = chart.querySelector('[data-show-hidden]'); if (hiddenReset) { hiddenReset.hidden = !hiddenCount; hiddenReset.textContent = hiddenCount + ' hidden · show'; hiddenReset.setAttribute('aria-label', 'Show ' + hiddenCount + ' hidden quest' + (hiddenCount === 1 ? '' : 's')); } const claimAllBox = chart.querySelector('[data-claim-all]'); if (claimAllBox) { const n = readyClaimable().length, armed = !claimAllBusy.on && Boolean(state.armAt) && Date.now() - state.armAt < 6000; claimAllBox.hidden = !claimAllBusy.on && !n; claimAllBox.disabled = claimAllBusy.on; claimAllBox.textContent = claimAllBusy.on ? 'claiming…' : armed ? 'confirm claim all (' + n + ')' : 'claim all (' + n + ')'; claimAllBox.setAttribute('data-armed', armed ? '1' : '0'); claimAllBox.setAttribute('aria-label', claimAllBusy.on ? 'Claiming ready rewards' : armed ? 'Confirm: claim all ' + n + ' ready quests' : 'Claim all ' + n + ' ready quests'); } const sortBox = chart.querySelector('[data-sort]'); if (sortBox) { const mode = sortMode(); sortBox.textContent = 'By ' + mode; sortBox.setAttribute('aria-pressed', mode === 'progress' ? 'false' : 'true'); sortBox.setAttribute('aria-label', 'Ordered by ' + sortLabel(mode) + '. Activate to order by ' + sortLabel(sortNext(mode)) + '.'); } const typeBox = chart.querySelector('[data-type-filter]'); if (typeBox) { const mode = questType(), nextKind = questTypeNext(); typeBox.textContent = 'type ' + mode; typeBox.setAttribute('aria-pressed', mode === 'all' ? 'false' : 'true'); typeBox.setAttribute('aria-label', 'Type filter ' + (mode === 'all' ? 'off' : mode) + '. Activate to show ' + (nextKind === 'all' ? 'every quest type' : nextKind + ' quests only') + '.'); typeBox.title = 'Show ' + (nextKind === 'all' ? 'every quest type' : nextKind + ' quests only'); } const rewardBox = chart.querySelector('[data-reward-filter]'); if (rewardBox) { const rmode = questReward(), nextReward = questRewardNext(), rewardText = nextReward === 'all' ? 'every quest reward' : nextReward === 'orbs' ? 'Orbs reward quests only' : 'quests without Orbs only'; rewardBox.textContent = 'reward ' + rmode; rewardBox.setAttribute('aria-pressed', rmode === 'all' ? 'false' : 'true'); rewardBox.setAttribute('aria-label', 'Reward filter ' + (rmode === 'all' ? 'off' : rmode === 'orbs' ? 'Orbs only' : 'no Orbs') + '. Activate to show ' + rewardText + '.'); rewardBox.title = 'Show ' + rewardText; } const minBox = chart.querySelector('[data-min-orbs]'); if (minBox) { const floor = minOrbs(), nextFloor = minOrbsNext(); minBox.textContent = 'min ' + floor; minBox.setAttribute('aria-pressed', floor ? 'true' : 'false'); minBox.setAttribute('aria-label', floor ? 'Orbs floor ' + floor + ': quests under ' + floor + ' Orbs are hidden. Activate to show ' + (nextFloor ? 'quests paying ' + nextFloor + ' Orbs or more' : 'every reward') + '.' : 'Orbs floor off. Activate to hide quests under ' + nextFloor + ' Orbs.'); minBox.title = floor ? 'Hide quests under ' + floor + ' Orbs' : 'Hide quests under ' + nextFloor + ' Orbs'; } const autoBox = chart.querySelector('[data-auto-filter]'); if (autoBox) { autoBox.textContent = 'auto ' + (auto ? 'on' : 'off'); autoBox.setAttribute('aria-pressed', auto ? 'true' : 'false'); autoBox.setAttribute('aria-label', auto ? 'Auto filter on: manual, console and not-yet-started quests are hidden. Activate to show every quest.' : 'Auto filter off. Activate to hide the quests this script cannot drive.'); autoBox.title = auto ? 'Hiding quests the script cannot drive' : 'Hide quests the script cannot drive'; } const fitBox = chart.querySelector('[data-fit-filter]'); if (fitBox) { fitBox.textContent = 'fit ' + (fit ? 'on' : 'off'); fitBox.setAttribute('aria-pressed', fit ? 'true' : 'false'); fitBox.setAttribute('aria-label', fit ? 'Fit filter on: quests whose work outruns their deadline are hidden. Activate to show every quest.' : 'Fit filter off. Activate to hide dated quests that cannot finish before they expire.'); fitBox.title = fit ? 'Hiding quests that miss their deadline' : 'Hide quests that miss their deadline'; } const hideDoneBox = chart.querySelector('[data-hide-done]'); if (hideDoneBox) { hideDoneBox.textContent = hideDoneOn ? 'show done' : 'hide done'; hideDoneBox.setAttribute('aria-pressed', hideDoneOn ? 'true' : 'false'); hideDoneBox.setAttribute('aria-label', hideDoneOn ? 'Claimed quests are hidden. Activate to show them again.' : 'Claimed quests are shown. Activate to hide them from the list.'); hideDoneBox.title = hideDoneOn ? 'Show claimed quests again' : 'Hide claimed quests from the list'; } const selAll = chart.querySelector('[data-select-all]'); if (selAll) { const rows = selectableQuests(), all = rows.length > 0 && rows.every((quest) => state.selected.has(quest.id)); selAll.hidden = !rows.length; selAll.textContent = (all ? 'clear' : 'select all') + (rows.length ? ' (' + rows.length + ')' : ''); selAll.setAttribute('aria-pressed', all ? 'true' : 'false'); selAll.setAttribute('aria-label', !rows.length ? 'No quest to select here' : all ? 'Clear the ' + rows.length + ' visible quest' + (rows.length === 1 ? '' : 's') : 'Select the ' + rows.length + ' visible quest' + (rows.length === 1 ? '' : 's')); selAll.title = all ? 'Untick every visible quest' : 'Tick every visible quest the script can drive'; }
       const totalBox = chart.querySelector('[data-chart-total]');
       if (totalBox) totalBox.textContent = claimed + ' / ' + total + ' claimed'; const dailyBox = chart.querySelector('[data-daily]'), doneRows = journalDoneRows(); if (dailyBox) { const daily = dailyQuestCount(state.quests, Date.now(), doneRows); dailyBox.textContent = dailyCapText(state.quests, Date.now(), doneRows); dailyBox.setAttribute('aria-label', daily + ' quest' + (daily === 1 ? '' : 's') + ' completed today. Estimated cap: three quests per day.'); } const closingBox = state.ui && state.ui.querySelector('[data-closing]'); if (closingBox) { const closing = closingSoon(state.quests, Date.now()); closingBox.textContent = closing.text; closingBox.setAttribute('data-soon', closing.soon ? '1' : '0'); closingBox.setAttribute('data-closing-count', String(closing.count)); } const splitBox = state.ui && state.ui.querySelector('[data-split]'); if (splitBox) { const empty = !state.questsLoading && state.questsRead && state.questsRead.ok === true && !(state.quests || []).length; const readFailed = !state.questsLoading && state.questsRead && state.questsRead.ok === false && !(state.quests || []).length; const split = state.questsLoading && !(state.quests || []).length ? { text: 'loading quests…', pending: 0, claimed: 0 } : readFailed ? { text: 'could not read quests · retry', pending: 0, claimed: 0 } : empty ? { text: 'no quests on this account', pending: 0, claimed: 0 } : questSplit(state.quests); splitBox.textContent = split.text; splitBox.setAttribute('data-pending', String(split.pending)); splitBox.setAttribute('data-read', state.questsLoading ? 'loading' : readFailed ? 'error' : empty ? 'empty' : 'ok'); splitBox.setAttribute('data-claimed', String(split.claimed)); if (readFailed) { splitBox.setAttribute('role', 'button'); splitBox.setAttribute('tabindex', '0'); splitBox.setAttribute('title', 'Click to read quests again'); } else { splitBox.setAttribute('role', 'status'); if (splitBox.removeAttribute) splitBox.removeAttribute('tabindex'); splitBox.setAttribute('title', 'Quests still to claim and quests already claimed'); } } const leftBox = state.ui && state.ui.querySelector('[data-timeleft]'); if (leftBox) { const left = questTimeTotal(state.quests, Date.now()); leftBox.textContent = left.text; leftBox.setAttribute('data-timeleft-count', String(left.count)); leftBox.setAttribute('data-timeleft-ms', String(left.ms)); } const helpBox = state.ui && state.ui.querySelector('[data-helpline]'); if (helpBox) { const help = helperLine(state.quests); helpBox.textContent = help.text; helpBox.setAttribute('data-helpline-count', String(help.count)); helpBox.setAttribute('data-video-count', String((help.parts.find((p) => p.key === 'WATCH_VIDEO') || {}).count || 0)); helpBox.setAttribute('data-play-count', String((help.parts.find((p) => p.key === 'PLAY_ON_DESKTOP') || {}).count || 0)); } const readyBox = state.ui && state.ui.querySelector('[data-ready]'); if (readyBox) { const ready = readyLine(state.quests); readyBox.textContent = ready.text; readyBox.setAttribute('data-ready-count', String(ready.count)); readyBox.setAttribute('data-ready-orbs', String(ready.orbs)); } const weekBox = chart.querySelector('[data-week]'); const weekBars = chart.querySelector('[data-week-bars]'); if (weekBox) { const counts = weeklyQuestCounts(state.quests, Date.now(), doneRows); const label = weeklyQuestText(state.quests, Date.now(), doneRows); weekBox.textContent = label;         weekBox.setAttribute('aria-label', label + '. A streak counts consecutive days with at least one completed quest. The seven bars are the last seven local days, oldest first.'); if (weekBars) { if (weekBars.children.length !== 7) { weekBars.textContent = ''; for (let i = 0; i < 7; i += 1) weekBars.appendChild(document.createElement('i')); } const peak = Math.max(1, Math.max.apply(null, counts)); for (let i = 0; i < 7; i += 1) { const bar = weekBars.children[i]; bar.setAttribute('style', 'height:' + (4 + Math.round(counts[i] / peak * 12)) + 'px'); bar.setAttribute('title', (i === 6 ? 'Today' : (6 - i) + ' days ago') + ': ' + counts[i] + ' completed'); bar.setAttribute('aria-label', (i === 6 ? 'Today' : (6 - i) + ' days ago') + ': ' + counts[i] + ' completed'); } } }
       const monthBox = chart.querySelector('[data-month-total]'), monthBars = chart.querySelector('[data-month-bars]'); if (monthBox) { const monthCounts = monthlyQuestCounts(state.quests, doneRows); const monthTotal = monthCounts.reduce((sum, value) => sum + value, 0); const monthLabels = ['4w', '3w', '2w', '7d']; monthBox.textContent = monthTotal + ' in 4 weeks'; if (monthBars) { if (monthBars.children.length !== 4) { monthBars.textContent = ''; for (let i = 0; i < 4; i += 1) { const col = document.createElement('div'); col.className = 'dqc-month-col'; col.appendChild(document.createElement('b')); col.appendChild(document.createElement('i')); col.appendChild(document.createElement('span')); monthBars.appendChild(col); } } const monthPeak = Math.max(1, Math.max.apply(null, monthCounts)); for (let i = 0; i < 4; i += 1) { const col = monthBars.children[i]; col.children[0].textContent = String(monthCounts[i]); col.children[1].setAttribute('style', 'height:' + (monthCounts[i] ? 6 + Math.round(monthCounts[i] / monthPeak * 20) : 0) + 'px'); col.children[2].textContent = monthLabels[i]; col.setAttribute('title', monthLabels[i] + ': ' + monthCounts[i] + ' completed'); col.setAttribute('aria-label', monthLabels[i] + ': ' + monthCounts[i] + ' completed'); } monthBars.setAttribute('aria-label', 'Completed quests per week, oldest first: ' + monthCounts.join(', ')); } }
-      const mix = chart.querySelector('[data-mix-bar]');
-      if (mix) { const counts = { video: [0, 0], game: [0, 0], other: [0, 0] }; state.quests.forEach((q) => { const task = taskOf(q); const key = task && task.type === 'VIDEO' ? 'video' : task && task.type === 'GAME' ? 'game' : 'other'; counts[key][1] += 1; if (q.userStatus && q.userStatus.claimedAt) counts[key][0] += 1; }); for (const key of Object.keys(counts)) { const seg = mix.querySelector('[data-mixseg="' + key + '"]'); const label = chart.querySelector('[data-mixkey="' + key + '"]'); const pct = total ? Math.round(counts[key][1] / total * 100) : 0; if (seg) { seg.setAttribute('style', 'width:' + pct + '%;display:' + (counts[key][1] ? 'block' : 'none')); seg.setAttribute('aria-label', key + ' ' + counts[key][0] + ' of ' + counts[key][1]); } if (label) label.textContent = key[0].toUpperCase() + key.slice(1) + ' ' + counts[key][0] + '/' + counts[key][1]; } const mixTotal = chart.querySelector('[data-mix-total]'); if (mixTotal) mixTotal.textContent = total + ' quest' + (total === 1 ? '' : 's'); mix.setAttribute('aria-label', 'Video ' + counts.video[0] + ' of ' + counts.video[1] + ', game ' + counts.game[0] + ' of ' + counts.game[1] + ', other ' + counts.other[0] + ' of ' + counts.other[1] + ' quests'); }
+      const mix = chart.querySelector('[data-mix-bar]'); if (mix) { const counts = { video: [0, 0], game: [0, 0], other: [0, 0] }; state.quests.forEach((q) => { const task = taskOf(q); const key = task && task.type === 'VIDEO' ? 'video' : task && task.type === 'GAME' ? 'game' : 'other'; counts[key][1] += 1; if (q.userStatus && q.userStatus.claimedAt) counts[key][0] += 1; }); for (const key of Object.keys(counts)) { const seg = mix.querySelector('[data-mixseg="' + key + '"]'); const label = chart.querySelector('[data-mixkey="' + key + '"]'); const pct = total ? Math.round(counts[key][1] / total * 100) : 0; if (seg) { seg.setAttribute('style', 'width:' + pct + '%;display:' + (counts[key][1] ? 'block' : 'none')); seg.setAttribute('aria-label', key + ' ' + counts[key][0] + ' of ' + counts[key][1]); } if (label) label.textContent = key[0].toUpperCase() + key.slice(1) + ' ' + counts[key][0] + '/' + counts[key][1]; } const mixTotal = chart.querySelector('[data-mix-total]'); if (mixTotal) mixTotal.textContent = total + ' quest' + (total === 1 ? '' : 's'); mix.setAttribute('aria-label', 'Video ' + counts.video[0] + ' of ' + counts.video[1] + ', game ' + counts.game[0] + ' of ' + counts.game[1] + ', other ' + counts.other[0] + ' of ' + counts.other[1] + ' quests'); }
       const due = chart.querySelector('[data-expiry]'); if (due) { const rows = planRows(state.quests); const label = (row) => row.task ? row.task.name : row.quest.id; const work = (row) => row.state === 'manual' ? 'manual' : !row.effort ? 'ready' : row.effort < 60 ? Math.ceil(row.effort) + 's' : row.effort < 3600 ? Math.ceil(row.effort / 60) + 'm' : Math.round(row.effort / 360) / 10 + 'h'; const count = (name) => rows.filter((row) => row.state === name).length; const parts = [count('fits') + ' fit', count('late') + ' late', count('manual') + ' manual'].filter((text) => text[0] !== '0'); const rtf = new Intl.RelativeTimeFormat(undefined, { style: 'long' }); due.querySelector('[data-expiry-count]').textContent = rows.length ? parts.join(' · ') : 'none'; due.querySelector('[data-expiry-rows]').innerHTML = rows.length ? rows.map((row) => '<div class="dqc-due-row" data-plan="' + row.state + '" title="' + esc(label(row) + ': ' + work(row) + ' work, ' + (row.hours < 24 ? Math.ceil(row.hours) + 'h' : Math.ceil(row.hours / 24) + 'd') + ' left') + '"><span>' + esc(label(row)) + '</span><span class="dqc-due-track" aria-hidden="true"><span class="dqc-due-work" style="width:' + Math.min(100, Math.round(row.effort / (row.hours * 3600) * 100)) + '%"></span></span><span class="dqc-due-num"><b>' + (row.hours < 24 ? Math.ceil(row.hours) + 'h' : Math.ceil(row.hours / 24) + 'd') + '</b><em>' + esc(work(row)) + '</em></span></div>').join('') : '<div class="dqc-meta">No dated quest.</div>'; due.setAttribute('aria-label', 'Deadline runway. ' + (rows.length ? rows.map((row) => label(row) + ': ' + work(row) + ' work, ' + (row.hours < 24 ? rtf.format(Math.ceil(row.hours), 'hour') : rtf.format(Math.ceil(row.hours / 24), 'day')) + ', ' + row.state).join('; ') : 'No quest has a deadline.') + '.'); }
       const dl = state.ui && state.ui.querySelector('[data-deadline]'); if (dl) { const rows = expiryRows(state.quests), next = deadlineText(rows); if (next) { const many = next.due > 1 ? ' · ' + next.due + ' due' : ''; const endsAt = new Date(rows[0].at).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }); dl.textContent = 'next deadline ' + next.text + many; dl.setAttribute('data-soon', next.soon ? '1' : '0'); dl.hidden = false; dl.setAttribute('title', 'ends ' + endsAt); dl.setAttribute('aria-label', 'Next deadline in ' + next.text + (next.due > 1 ? ', ' + next.due + ' quests due' : '') + ', ends ' + endsAt); } else { dl.hidden = true; dl.setAttribute('data-soon', '0'); dl.textContent = ''; dl.setAttribute('title', ''); } }
       const orbBox = chart.querySelector('[data-orb-bar]'); if (orbBox) { const orbCounts = orbBuckets(state.quests.map((q) => { const claimed = Boolean(q.userStatus && q.userStatus.claimedAt), ready = !claimed && Boolean((q.userStatus && q.userStatus.completedAt) || journalState(q.id) === 'failed'); return { orbs: orbsOf(q), state: claimed ? 'claimed' : ready ? 'ready' : pillState(q).label === 'RUNNING' ? 'running' : 'waiting' }; })); const orbSum = orbCounts.claimed + orbCounts.ready + orbCounts.running + orbCounts.waiting; for (const key of Object.keys(orbCounts)) { const seg = orbBox.querySelector('[data-orbseg="' + key + '"]'); if (seg) { seg.setAttribute('style', 'width:' + (orbSum ? Math.round(orbCounts[key] / orbSum * 100) : 0) + '%;display:' + (orbCounts[key] ? 'block' : 'none')); seg.setAttribute('aria-label', key + ' ' + orbCounts[key] + ' Orbs'); } } const topQuest = state.quests.reduce((best, q) => orbsOf(q) > (best ? orbsOf(best) : 0) ? q : best, null), topOrbs = topQuest ? orbsOf(topQuest) : 0; const orbText = 'Orbs ' + orbSum + ' · ' + orbCounts.claimed + ' claimed · ' + orbCounts.ready + ' ready · ' + orbCounts.running + ' running · ' + orbCounts.waiting + ' waiting' + (topOrbs ? ' · top ' + topOrbs + ' Orbs' : ''); const orbKey = chart.querySelector('[data-orb-keyline]'); if (orbKey) orbKey.textContent = orbText; orbBox.setAttribute('aria-label', orbText.replace(' · ', ': ')); if (topOrbs && orbKey) orbKey.setAttribute('title', 'Top reward: ' + taskOf(topQuest).name + ' · ' + topOrbs + ' Orbs'); const readyBox = chart.querySelector('[data-ready-orbs]'); if (readyBox) { const readyOrbs = orbCounts.ready; readyBox.textContent = readyOrbs + ' Orb' + (readyOrbs === 1 ? '' : 's') + ' ready'; readyBox.setAttribute('data-state', readyOrbs ? 'ready' : 'none'); readyBox.setAttribute('aria-label', readyOrbs ? readyOrbs + ' Orbs ready to claim. Activate to show the ready quests.' : 'No Orbs ready to claim.'); } const goal = orbGoal(), goalBox = chart.querySelector('[data-orb-goal]'); if (goalBox) { const goalPct = goal ? Math.min(100, Math.round(orbCounts.claimed / goal * 100)) : 0; goalBox.textContent = goal ? 'Orb goal ' + goal + ' · ' + orbCounts.claimed + ' / ' + goal + ' · ' + goalPct + '%' : 'Orb goal off · ' + orbCounts.claimed + ' claimed · click to set'; goalBox.setAttribute('aria-label', goal ? 'Orb goal ' + goal + '. ' + orbCounts.claimed + ' Orbs claimed, ' + goalPct + ' percent. Activate to change the goal.' : 'No Orb goal. ' + orbCounts.claimed + ' Orbs claimed. Activate to set a goal.'); } }
 const paceBox = state.ui.querySelector('[data-pace]'); if (paceBox) { const mode = paceMode(), range = PACE_MODES[mode], gap = range[0] / 1000 + ' to ' + range[1] / 1000, nextMode = { normal: 'slow', slow: 'quick', quick: 'normal' }[mode]; paceBox.textContent = 'pace ' + mode; paceBox.setAttribute('aria-pressed', mode === 'normal' ? 'false' : 'true'); paceBox.setAttribute('aria-label', 'Video pace ' + mode + ': one tick every ' + gap + ' seconds. Activate to switch to ' + nextMode + '.'); paceBox.title = 'Video tick gap: ' + gap + ' seconds'; } renderBudgetPlan(chart);
-const bar = chart.querySelector('[data-chart-bar]');
-      if (bar) bar.setAttribute('aria-label', 'Claimed ' + claimed + ', ready ' + ready + ', running ' + running + ', waiting ' + waiting + ' of ' + total + ' quests');
+const bar = chart.querySelector('[data-chart-bar]'); if (bar) bar.setAttribute('aria-label', 'Claimed ' + claimed + ', ready ' + ready + ', running ' + running + ', waiting ' + waiting + ' of ' + total + ' quests');
       chart.setAttribute('aria-label', 'Quest status: ' + claimed + ' claimed, ' + ready + ' ready, ' + running + ' running, ' + waiting + ' waiting');
     }
   }
@@ -732,19 +627,10 @@ function budgetApply(){return prefRead('dqc-budget-apply')==='1'}function applyB
     if (quest.userStatus && quest.userStatus.enrolledAt) return true;
     if (enrollClosed) return false;
     if (!isSupported(taskOf(quest), quest)) return true;
-    try {
-      await enqueue('/quests/' + quest.id + '/enroll', enrollBody(quest));
-      log('joined ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'ok');
-      return true;
-    } catch (err) {
-      if (err && err.status === 404) {
-        blocked.add(quest.id);
-        journalMark(quest.id, 'skipped');
-        log('cannot join: ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'err');
-        return true;
-      }
-      log('enroll failed: ' + errorText(err), 'err');
-      return false;
+    try { await enqueue('/quests/' + quest.id + '/enroll', enrollBody(quest)); log('joined ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'ok'); return true; }
+    catch (err) {
+      if (err && err.status === 404) { blocked.add(quest.id); journalMark(quest.id, 'skipped'); log('cannot join: ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'err'); return true; }
+      log('enroll failed: ' + errorText(err), 'err'); return false;
     }
   }
   function joinOrRetry(quest, task) {
@@ -999,36 +885,35 @@ function budgetApply(){return prefRead('dqc-budget-apply')==='1'}function applyB
   function patchRunStore(mods) {
     const store = mods.runStore;
     if (!store || store.__dqcPatched || typeof store.getRunningGames !== 'function') return;
-    const real = {};
-    for (const name of PATCHED) if (typeof store[name] === 'function') real[name] = store[name];
+    const real = {}; for (const name of PATCHED) if (typeof store[name] === 'function') real[name] = store[name];
     const all = () => Array.from(standIns.values());
     store.getRunningGames = function () { return real.getRunningGames.call(store).concat(all()); };
     if (real.getGameForPID) store.getGameForPID = function (pid) { return all().find((g) => g.pid === pid) || real.getGameForPID.call(store, pid); };
     if (real.getVisibleGame) store.getVisibleGame = function () { return all()[0] || real.getVisibleGame.call(store); };
     if (real.getVisibleRunningGames) store.getVisibleRunningGames = function () { return real.getVisibleRunningGames.call(store).concat(all()); };
     if (real.getCandidateGames) store.getCandidateGames = function () { return real.getCandidateGames.call(store).concat(all()); };
-    if (real.getRunningDiscordApplicationIds) store.getRunningDiscordApplicationIds = function () {
-      const ids = real.getRunningDiscordApplicationIds.call(store);
-      const ours = all().map((game) => String(game.id));
-      return ids instanceof Set ? new Set(Array.from(ids).concat(ours)) : (ids || []).concat(ours);
-    };
-    store.__dqcReal = real;
-    store.__dqcPatched = true;
+    if (real.getRunningDiscordApplicationIds) store.getRunningDiscordApplicationIds = function () { const ids = real.getRunningDiscordApplicationIds.call(store), ours = all().map((game) => String(game.id)); return ids instanceof Set ? new Set(Array.from(ids).concat(ours)) : (ids || []).concat(ours); };
+    store.__dqcReal = real; store.__dqcPatched = true;
+  }
+  function guildVoiceKey(guilds, wantId, ownerId) {
+    for (const id of Object.keys(guilds || {})) {
+      const vocal = guilds[id] && guilds[id].VOCAL && guilds[id].VOCAL[0], chan = vocal && vocal.channel;
+      if (chan && chan.id && (!wantId || chan.id === wantId)) return 'guild:' + (chan.guild_id || id) + ':' + chan.id + ':' + ownerId;
+    }
+    return '';
   }
   function streamKey(mods) {
     try {
-      const user = mods.userStore && mods.userStore.getCurrentUser && mods.userStore.getCurrentUser();
-      const ownerId = user && user.id;
+      const user = mods.userStore && mods.userStore.getCurrentUser && mods.userStore.getCurrentUser(), ownerId = user && user.id;
       if (!ownerId) return null;
-      try { const dms = mods.chanStore && mods.chanStore.getSortedPrivateChannels && mods.chanStore.getSortedPrivateChannels(); const dm = dms && dms[0]; if (dm && dm.id) return 'call:' + dm.id + ':' + ownerId; } catch (err) { /* no dm store */ }
       const guilds = (mods.guildChanStore && mods.guildChanStore.getAllGuilds && mods.guildChanStore.getAllGuilds()) || {};
-      for (const id of Object.keys(guilds)) {
-        const vocal = guilds[id] && guilds[id].VOCAL && guilds[id].VOCAL[0];
-        const chan = vocal && vocal.channel;
-        if (chan && chan.id) return 'guild:' + (chan.guild_id || id) + ':' + chan.id + ':' + ownerId;
-      }
-    } catch (err) { /* a build without the voice stores */ }
-    return null;
+      try {
+        const voiceId = mods.selectedChanStore && mods.selectedChanStore.getVoiceChannelId && mods.selectedChanStore.getVoiceChannelId();
+        if (voiceId) { const chan = mods.chanStore && mods.chanStore.getChannel && mods.chanStore.getChannel(voiceId); if (chan && chan.guild_id) return 'guild:' + chan.guild_id + ':' + voiceId + ':' + ownerId; return guildVoiceKey(guilds, voiceId, ownerId) || 'call:' + voiceId + ':' + ownerId; }
+      } catch (err) { /* no selected channel store */ }
+      try { const dms = mods.chanStore && mods.chanStore.getSortedPrivateChannels && mods.chanStore.getSortedPrivateChannels(); const dm = dms && dms[0]; if (dm && dm.id) return 'call:' + dm.id + ':' + ownerId; } catch (err) { /* no dm store */ }
+      return guildVoiceKey(guilds, '', ownerId) || null;
+    } catch (err) { return null; }
   }
   const beating = new Set();
   const activityDriven = (quest, task) => task && state.running && state.selected.has(quest.id) && !isHidden(quest.id) && !paused.has(quest.id) && !blocked.has(quest.id) && questValue(quest, task.key) < task.target;
@@ -1041,19 +926,12 @@ function budgetApply(){return prefRead('dqc-budget-apply')==='1'}function applyB
     const key = streamKey(mods);
     if (!key) { log(task.name + ': needs a voice channel to heartbeat', 'err'); return; }
     beating.add(quest.id);
-    let idle = 0, stalled = false;
-    let last = questValue(quest, task.key);
+    let idle = 0, stalled = false, last = questValue(quest, task.key);
     try {
       while (activityDriven(quest, task)) {
         const res = await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: false });
-        const progress = (res && res.body && res.body.progress) || {};
-        const reported = progress[task.key] || progress.PLAY_ACTIVITY;
-        const value = Number(reported && reported.value);
-        if (Number.isFinite(value)) {
-          quest.userStatus = quest.userStatus || {};
-          quest.userStatus.progress = quest.userStatus.progress || {};
-          quest.userStatus.progress[task.key] = { value };
-        }
+        const progress = (res && res.body && res.body.progress) || {}, reported = progress[task.key] || progress.PLAY_ACTIVITY, value = Number(reported && reported.value);
+        if (Number.isFinite(value)) { quest.userStatus = quest.userStatus || {}; quest.userStatus.progress = quest.userStatus.progress || {}; quest.userStatus.progress[task.key] = { value }; }
         if (Number.isFinite(value) && value > last) { last = value; idle = 0; } else idle++;
         if (idle >= 4) { log(task.name + ': Discord is not accepting activity beats', 'err'); stalled = true; break; }
         if (Number.isFinite(value) && value >= task.target) break;
@@ -1062,9 +940,7 @@ function budgetApply(){return prefRead('dqc-budget-apply')==='1'}function applyB
         quest = state.quests.find((q) => q.id === quest.id) || quest;
       }
       if (state.running && !stalled) await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: true });
-    } catch (err) {
-      log('activity heartbeat failed: ' + errorText(err), 'err');
-    } finally { beating.delete(quest.id); }
+    } catch (err) { log('activity heartbeat failed: ' + errorText(err), 'err'); } finally { beating.delete(quest.id); }
   }
   const activeGames = new Set();
   const gameApp = new Map();

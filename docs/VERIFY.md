@@ -1,3 +1,13 @@
+## Voice stream key, REST detection and paste budget room (4.34.0)
+
+1. Join a Discord voice channel, then paste `discord-quest-completer.js` and press Start on an activity quest. The heartbeat must use `guild:<guild>:<channel>:<user>`; a DM call must use `call:<channel>:<user>`. With no call, the first DM is the fallback and then the first guild voice channel.
+2. The REST module must be the one with `get`, `post`, `put`, `patch` and `del`. A module with only `get` and `post` is ignored.
+3. A quest id with a quote, slash or space never enters the list.
+4. The `prefs` snapshot has no account id.
+5. `node tools/build.js --check` shows at least 25 free lines under the 1,300-line wall.
+
+Pass: `tools/round434.test.js` passes. Run `npm run check`.
+
 ## Orb balance, notifications and claim history (4.33.0)
 
 1. The footer shows `balance N orbs` from the client store or one read-only balance request; it reads `balance —` when the read fails, and a click reads it again.

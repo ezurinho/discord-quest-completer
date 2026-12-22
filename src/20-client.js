@@ -1,57 +1,33 @@
   // ---- client internals -------------------------------------------------
   // The mangled export keys (A, Bo, h, Ay) change between Discord builds, so each module is found by a method that cannot be anything else, and the key is read from the object that actually has it.
-  function allModules() {
-    const chunk = window.webpackChunkdiscord_app; if (!chunk) return [];
-    const req = chunk.push([[Symbol()], {}, (r) => r]); chunk.pop();
-    return Object.values(req.c || {}).map((mod) => mod && mod.exports);
-  }
+  function allModules() { const chunk = window.webpackChunkdiscord_app; if (!chunk) return []; const req = chunk.push([[Symbol()], {}, (r) => r]); chunk.pop(); return Object.values(req.c || {}).map((mod) => mod && mod.exports); }
   // Minified keys change between builds; the class name survives.
-  function byDisplayName(exports, name) {
-    if (!exports) return null;
-    return Object.keys(exports).map((key) => exports[key]).find((value) => {
-      try { return value && value.constructor && value.constructor.displayName === name; } catch (err) { return false; }
-    }) || null;
-  }
-  function pick(exports, keys, protoMethod) {
-    if (!exports) return null;
-    for (const key of keys) {
-      const value = exports[key];
-      // A normal property lookup walks the prototype chain, so this covers both class instances and plain objects that carry the method directly.
-      if (value && typeof value[protoMethod] === 'function') return value;
-    }
-    return null;
-  }
+  function byDisplayName(exports, name) { if (!exports) return null; return Object.keys(exports).map((key) => exports[key]).find((value) => { try { return value && value.constructor && value.constructor.displayName === name; } catch (err) { return false; } }) || null; }
+  function pick(exports, keys, protoMethod) { if (!exports) return null; for (const key of keys) { const value = exports[key]; if (value && typeof value[protoMethod] === 'function') return value; } return null; }
   // The store and the api module are found by shape, not by one mangled key: a Discord build can rename the export or move the class.
   function looksLikeStore(v) { if (!v || typeof v !== 'object') return false; try { return typeof v.getQuest === 'function' || typeof v.getQuests === 'function' || 'questEnrollmentBlockedUntil' in v || 'questAccessSuspendedUntil' in v; } catch (err) { return false; } }
   function storeIn(e) { if (!e) return null; const d = pick(e, ['A', 'Z'], 'getQuest') || byDisplayName(e, 'QuestStore'); if (d) return d; if (looksLikeStore(e)) return e; for (const k of Object.keys(e)) { try { if (looksLikeStore(e[k])) return e[k]; } catch (err) { /* a getter threw */ } } return null; }
-  function apiIn(e) { if (!e) return null; const d = (e.Bo && typeof e.Bo.get === 'function') ? e.Bo : (e.tn && typeof e.tn.get === 'function') ? e.tn : null; if (d) return d; for (const k of Object.keys(e)) { try { if (e[k] && typeof e[k].get === 'function' && typeof e[k].post === 'function') return e[k]; } catch (err) { /* a getter threw */ } } return null; }
+  function selectedIn(e) { if (!e) return null; const d = pick(e, ['A', 'Z'], 'getVoiceChannelId') || byDisplayName(e, 'SelectedChannelStore'); if (d) return d; if (typeof e.getVoiceChannelId === 'function') return e; for (const k of Object.keys(e)) { try { if (e[k] && typeof e[k].getVoiceChannelId === 'function') return e[k]; } catch (err) { /* a getter threw */ } } return null; }
+  // The real REST client has get, post, put, patch and del. A module with only get and post can be an analytics wrapper whose promise never settles.
+  function isApi(v) { return Boolean(v) && typeof v.get === 'function' && typeof v.post === 'function' && typeof v.put === 'function' && typeof v.patch === 'function' && typeof v.del === 'function'; }
+  function apiIn(e) { if (!e) return null; const d = (e.Bo && typeof e.Bo.get === 'function') ? e.Bo : (e.tn && typeof e.tn.get === 'function') ? e.tn : null; if (d) return d; if (isApi(e)) return e; for (const k of Object.keys(e)) { try { if (isApi(e[k])) return e[k]; } catch (err) { /* a getter threw */ } } return null; }
   function modules() {
-    const all = allModules();
-    const find = (predicate) => all.find((e) => { try { return predicate(e); } catch (err) { return false; } }) || null;
-    const stream = find((e) => pick(e, ['A', 'Z'], 'getStreamerActiveStreamMetadata'));
-    const quests = find((e) => storeIn(e));
-    const dispatcher = find((e) => pick(e, ['h', 'Z'], 'flushWaitQueue'));
-    const games = find((e) => (e && e.Ay && typeof e.Ay.getRunningGames === 'function') || (e && e.ZP && typeof e.ZP.getRunningGames === 'function'));
-    const api = find((e) => apiIn(e));
-    const users = find((e) => pick(e, ['A', 'Z'], 'getCurrentUser'));
-    const chans = find((e) => pick(e, ['A', 'Z'], 'getSortedPrivateChannels'));
-    const guilds = find((e) => pick(e, ['A', 'Z'], 'getAllGuilds'));
-    const currency = find((e) => pick(e, ['A', 'Z'], 'getCurrentBalance') || (e && typeof e.getCurrentBalance === 'function') || byDisplayName(e, 'VirtualCurrencyStore'));
-    return { questStore: storeIn(quests), runStore: (games && games.Ay) || (games && games.ZP), dispatcher: pick(dispatcher, ['h', 'Z'], 'flushWaitQueue'), api: apiIn(api), streamStore: pick(stream, ['A', 'Z'], 'getStreamerActiveStreamMetadata'), userStore: pick(users, ['A', 'Z'], 'getCurrentUser'), chanStore: pick(chans, ['A', 'Z'], 'getSortedPrivateChannels'), guildChanStore: pick(guilds, ['A', 'Z'], 'getAllGuilds'), currencyStore: pick(currency, ['A', 'Z'], 'getCurrentBalance') || (currency && typeof currency.getCurrentBalance === 'function' ? currency : null) };
+    const all = allModules(), find = (predicate) => all.find((e) => { try { return predicate(e); } catch (err) { return false; } }) || null;
+    const stream = find((e) => pick(e, ['A', 'Z'], 'getStreamerActiveStreamMetadata')), quests = find((e) => storeIn(e)), dispatcher = find((e) => pick(e, ['h', 'Z'], 'flushWaitQueue'));
+    const games = find((e) => (e && e.Ay && typeof e.Ay.getRunningGames === 'function') || (e && e.ZP && typeof e.ZP.getRunningGames === 'function')), api = find((e) => apiIn(e));
+    const users = find((e) => pick(e, ['A', 'Z'], 'getCurrentUser')), chans = find((e) => pick(e, ['A', 'Z'], 'getSortedPrivateChannels')), guilds = find((e) => pick(e, ['A', 'Z'], 'getAllGuilds'));
+    const selected = find((e) => selectedIn(e)), currency = find((e) => pick(e, ['A', 'Z'], 'getCurrentBalance') || (e && typeof e.getCurrentBalance === 'function') || byDisplayName(e, 'VirtualCurrencyStore'));
+    return { questStore: storeIn(quests), runStore: (games && games.Ay) || (games && games.ZP), dispatcher: pick(dispatcher, ['h', 'Z'], 'flushWaitQueue'), api: apiIn(api), streamStore: pick(stream, ['A', 'Z'], 'getStreamerActiveStreamMetadata'), userStore: pick(users, ['A', 'Z'], 'getCurrentUser'), chanStore: pick(chans, ['A', 'Z'], 'getSortedPrivateChannels'), guildChanStore: pick(guilds, ['A', 'Z'], 'getAllGuilds'), selectedChanStore: selectedIn(selected), currencyStore: pick(currency, ['A', 'Z'], 'getCurrentBalance') || (currency && typeof currency.getCurrentBalance === 'function' ? currency : null) };
   }
   // An expired quest answers 404 on every endpoint, so it never enters the list; a completed quest keeps its place even past its expiry, because the reward is claimable.
   function isExpired(quest) {
     if (quest && quest.userStatus && quest.userStatus.completedAt) return false;
-    const config = (quest && quest.config) || {};
-    const raw = config.expiresAt || config.expires_at || (quest && (quest.expiresAt || quest.expires_at)) || null;
-    const at = raw ? new Date(raw).getTime() : 0;
+    const config = (quest && quest.config) || {}, raw = config.expiresAt || config.expires_at || (quest && (quest.expiresAt || quest.expires_at)) || null, at = raw ? new Date(raw).getTime() : 0;
     return Number.isFinite(at) && at > 0 && at < Date.now();
   }
   // A quest that has not started yet answers 404 on enrol and reads as "cannot join". The client itself refuses to start one, so it is listed as SOON and left alone.
   function startsAt(quest) {
-    const config = (quest && quest.config) || {};
-    const raw = config.startsAt || config.starts_at || (quest && (quest.startsAt || quest.starts_at)) || null;
-    const at = raw ? new Date(raw).getTime() : 0;
+    const config = (quest && quest.config) || {}, raw = config.startsAt || config.starts_at || (quest && (quest.startsAt || quest.starts_at)) || null, at = raw ? new Date(raw).getTime() : 0;
     return Number.isFinite(at) && at > Date.now() ? at : 0;
   }
   // Orbs are what most of these quests pay, and the sum is the only number worth putting on a card next to the progress.
@@ -70,22 +46,21 @@
   // Enrolment being blocked stops new quests; access being suspended stops every task type, video included. Reading only the first hammered a suspended account.
   function suspendedUntil(store) {
     if (!store) return null;
-    const raw = store.questAccessSuspendedUntil;
-    const at = raw ? new Date(raw).getTime() : 0;
+    const raw = store.questAccessSuspendedUntil, at = raw ? new Date(raw).getTime() : 0;
     if (Number.isFinite(at) && at > Date.now()) return new Date(at);
     return store.isQuestAccessSuspended === true ? new Date(0) : null;
   }
+  // A quest id is a snowflake or a test id: letters, digits, dash and underscore only. A quote, slash or space never enters the list.
   // A quest that misses a field is skipped, not fatal: one odd entry must not hide the whole list.
-  function questList(raw) { if (!raw || typeof raw !== 'object') return []; const list = raw instanceof Map ? Array.from(raw.values()) : Array.isArray(raw) ? raw : Object.values(raw); return list.map((q) => (q && q.quest && q.quest.id ? q.quest : q)).filter((q) => q && typeof q.id === 'string' && q.config && taskKeysOf(configOf(q).tasks).length).map((q) => Object.assign({}, q, { userStatus: normStatus(q.userStatus || q.user_status || q.quest_user_status) })); }
+  function questList(raw) { if (!raw || typeof raw !== 'object') return []; const list = raw instanceof Map ? Array.from(raw.values()) : Array.isArray(raw) ? raw : Object.values(raw); return list.map((q) => (q && q.quest && q.quest.id ? q.quest : q)).filter((q) => q && typeof q.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(q.id) && q.config && taskKeysOf(configOf(q).tasks).length).map((q) => Object.assign({}, q, { userStatus: normStatus(q.userStatus || q.user_status || q.quest_user_status) })); }
   function allQuests(mods) { const store = mods && mods.questStore; let raw = null; try { raw = store && (store.quests || (typeof store.getQuests === 'function' ? store.getQuests() : null)); } catch (err) { raw = null; } return questList(raw).filter((quest) => !isExpired(quest)); }
   // The page itself lists the quests even when the client store is renamed: read the cards as a fallback.
   function domQuests() { const out = [], seen = {};
     if (typeof document === 'undefined' || !document.querySelectorAll) return out;
     document.querySelectorAll('a[href*="/quests/"], [data-quest-id], [data-list-item-id^="quests_"], [class*="questCard"], [class*="quest-card"], [class*="questHomeCard"], [class*="quest-home-card"]').forEach((node) => {
       const attr = (name) => (node.getAttribute && node.getAttribute(name)) || '', href = attr('href'), m = /\/quests\/([^/?#]+)/.exec(href), listItem = /^quests?[_:-](\d{10,})$/.exec(attr('data-list-item-id')), id = attr('data-quest-id') || (m && m[1]) || (listItem && listItem[1]);
-      if (!id || seen[id]) return; seen[id] = 1;
-      const titleNode = node.querySelector && node.querySelector('[class*="title"], h2, h3, strong');
-      const title = ((titleNode && titleNode.textContent) || node.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 90);
+      if (!id || !/^[A-Za-z0-9_-]{1,64}$/.test(id) || seen[id]) return; seen[id] = 1;
+      const titleNode = node.querySelector && node.querySelector('[class*="title"], h2, h3, strong'), title = ((titleNode && titleNode.textContent) || node.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 90);
       out.push({ id, config: { messages: { questName: title || id } }, userStatus: {}, fromDom: true });
     });
     return out;
@@ -103,13 +78,9 @@
   function taskAt(tasks, key) { return tasks instanceof Map ? tasks.get(key) : tasks && tasks[key]; }
   // Discord hands the same payload back as a Map on some builds; Object.keys on a Map is empty, which read as "quest without tasks" and skipped every one of them.
   function configOf(quest) {
-    const config = (quest && quest.config) || {};
-    // 4.30.4: the Orbs Quest Home payload (REST /quests/@me and the store
-    // snapshot) is snake_case: task_config_v2 / task_config, rewards_config.
-    const current = config.taskConfigV2 || config.task_config_v2 || config.taskConfig || config.task_config;
+    const config = (quest && quest.config) || {}, current = config.taskConfigV2 || config.task_config_v2 || config.taskConfig || config.task_config;
     if (current && taskKeysOf(current.tasks).length) return current;
-    const legacy = config.taskConfig || config.task_config || config.taskConfigV2 || config.task_config_v2;
-    return legacy || {};
+    return config.taskConfig || config.task_config || config.taskConfigV2 || config.task_config_v2 || {};
   }
   const taskCache = new WeakMap();
   function taskOf(quest) {
