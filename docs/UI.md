@@ -52,11 +52,14 @@ do not jump.
 - Chart (Advanced): the Next up card sits on top. The four state tiles are
   filters. The filter row, name box and More stats block follow.
 - Footer: the count line spans the full width. The next deadline and closing
-  soon lines span the full width. The other stats sit in two columns. In
-  Advanced, the tool buttons sit in `#dqc-tools`, one row that scrolls
-  sideways.
-- Dialogs: Check my setup and panel prefs cover the panel with a full-height
-  sheet. The close button is easy to hit.
+  soon lines span the full width. The other stats sit in two columns,
+  including the Orb balance. In Advanced, the tool buttons sit in
+  `#dqc-tools`, one row that scrolls sideways.
+- Dialogs: Check my setup, panel prefs and claim history cover the panel with
+  a full-height sheet. The close button is easy to hit.
+- History rows: each row is a card with the quest name and a mono line for
+  the local date, time and Orbs. The clear button turns red after the first
+  click and waits for the second.
 
 ## States and feedback
 
@@ -70,6 +73,8 @@ do not jump.
 - Errors: the split line turns red and stays clickable to read quests again.
 - The footer highlights a closing-soon line, ready Orbs and today Orbs only
   when they have a value.
+- The notify toggle turns gold when desktop notifications are on. The balance
+  reads `balance —` until a number is known.
 - The `qc` chip after Hide uses the panel theme tokens in dark, light and rgb.
 
 ## Accessibility

@@ -1,3 +1,12 @@
+## Orb balance, notifications and claim history (4.33.0)
+
+1. The footer shows `balance N orbs` from the client store or one read-only balance request; it reads `balance —` when the read fails, and a click reads it again.
+2. Press `notify off` in Advanced: the browser asks once. A new ready quest, a quest that ends inside 24 hours and the all-done state each show one desktop notification. A missing or blocked permission stays silent and logs why.
+3. Press `history`: the dialog lists claimed quests newest first. `copy history` copies plain text. `clear history` turns red after the first click and clears on the second click within five seconds.
+4. Type a game name in the filter box: a quest with that app name stays visible.
+
+Pass: `tools/round433.test.js` passes. Run `npm run check`.
+
 ## Auto-update (4.32.0)
 
 1. Open the panel. It checks the latest GitHub release once. If a newer tag exists, the header shows `update vX.Y.Z`.

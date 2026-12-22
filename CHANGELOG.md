@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.33.0 — 2026-12-22
+
+- **Orb balance in the footer**: `balance N orbs` reads the account balance from Discord's `VirtualCurrencyStore` (`getCurrentBalance()` or `balance`) and falls back to one read-only `GET /users/@me/virtual-currency/balance` through the client API module or same-origin fetch. The account is checked before and after the request, a changed account discards the answer, and a bad or missing number reads `balance —`. A click reads it again; a claim refreshes it when a balance was already read. Nothing spends or redeems Orbs.
+- **Desktop notifications**: `notify off` in the footer tools turns into `notify on` after the browser grants permission. One system notification shows for a new ready quest (name and Orbs), for a quest that ends inside 24 hours, and when every quest is done and the run waits. Missing, denied or throwing Notification APIs stay silent and log why. The toggle is saved under `dqc-notify` and travels in the prefs snapshot.
+- **Claim history dialog**: `history` in the footer tools opens the local claim history for this account, newest first, with date, time, name and Orbs. `copy history` copies plain text; `clear history` turns red after the first click and clears on the second click within five seconds. Escape and the close button close the dialog.
+- **Name filter matches the app name**: typing a game name finds a quest whose title does not name the game.
+- Tests: `tools/round433.test.js` (balance helpers, store and fetch paths, account switch, fail-closed paths, notifications, history dialog, app-name filter, prefs and source pins), wired into `npm run check`.
+
 ## 4.32.0 — 2026-12-22
 
 - **Auto-update on GitHub releases**: the panel checks the latest GitHub release, shows `update vX.Y.Z` with a short changelog, and `download & verify` downloads the release asset, checks its SHA-256 digest from the GitHub release API, checks that the script version matches the release tag, and copies the verified script to the clipboard. A missing digest, a mismatch or a version mismatch stops the update and logs the reason. The old raw-branch fallback and the `SHA256SUMS.txt` fallback are gone: the release asset and its API digest are the only source.
