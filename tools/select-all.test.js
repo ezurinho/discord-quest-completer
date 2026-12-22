@@ -88,4 +88,14 @@ api.render();
 assert.equal(button.getAttribute('aria-pressed'), 'false');
 assert.equal(QUESTS.length, 5);
 
+// Ticking a card checkbox re-renders the card and the pill at once.
+const listNode = document.querySelector('[data-list]');
+const pick = document.querySelector('.dqc-pick[data-id="play"]');
+assert.equal(pick.hasAttribute('checked'), false);
+pick.checked = true;
+for (const handler of listNode.listeners.get('change') || []) handler({ target: pick });
+assert.equal(api.state.selected.has('play'), true, 'the checkbox change selects the quest');
+assert.equal(document.querySelector('.dqc-card[data-quest="play"] .dqc-pick').hasAttribute('checked'), true, 'the re-rendered card keeps the tick');
+assert.equal(document.querySelector('.dqc-card[data-quest="play"] .dqc-pill').getAttribute('title'), 'Pause this quest', 'the pill updates without waiting for the next tick');
+
 console.log('select all: ticks and clears visible supported quests, counts, logs and saves per account');

@@ -31,4 +31,38 @@ const unknown = clampPanelPos(50, 40, 0, 0, 344, 180);
 assert.equal(unknown.left, 50, 'an unknown viewport does not move the panel');
 assert.equal(unknown.top, 40);
 
-console.log('panel-pos: 9/9 checks passed');
+const fire = (node, type, event) => { for (const handler of node.listeners.get(type) || []) handler(event); };
+
+// A click on the header (no pointermove) must not move the panel to 0,0 or save a position.
+const clickPanel = loadPanel();
+const clickHandle = clickPanel.document.querySelector('[data-drag]');
+const clickNode = clickPanel.document.getElementById('dqc-panel');
+fire(clickHandle, 'pointerdown', { target: { closest: () => null }, clientX: 40, clientY: 30, pointerId: 1 });
+fire(clickHandle, 'pointerup', {});
+assert.equal(clickNode.style.left, undefined, 'a header click does not move the panel');
+assert.equal(clickNode.style.top, undefined, 'a header click does not move the panel');
+assert.equal(clickPanel.context.localStorage.getItem('dqc-pos'), null, 'a header click does not save a position');
+
+// A real drag moves the panel and saves the position.
+const dragPanel = loadPanel();
+const dragHandle = dragPanel.document.querySelector('[data-drag]');
+const dragNode = dragPanel.document.getElementById('dqc-panel');
+fire(dragHandle, 'pointerdown', { target: { closest: () => null }, clientX: 40, clientY: 30, pointerId: 1 });
+fire(dragHandle, 'pointermove', { clientX: 140, clientY: 130 });
+dragNode.offsetLeft = 100; dragNode.offsetTop = 100;
+fire(dragHandle, 'pointerup', {});
+assert.equal(dragNode.style.left, '100px', 'a drag moves the panel by the pointer delta');
+assert.equal(dragNode.style.top, '100px', 'a drag moves the panel by the pointer delta');
+assert.deepEqual(JSON.parse(dragPanel.context.localStorage.getItem('dqc-pos')), { left: 100, top: 100 }, 'a drag saves the panel position');
+
+// A cancelled drag leaves the panel where it was and saves nothing.
+const cancelPanel = loadPanel();
+const cancelHandle = cancelPanel.document.querySelector('[data-drag]');
+const cancelNode = cancelPanel.document.getElementById('dqc-panel');
+fire(cancelHandle, 'pointerdown', { target: { closest: () => null }, clientX: 40, clientY: 30, pointerId: 1 });
+fire(cancelHandle, 'pointermove', { clientX: 140, clientY: 130 });
+fire(cancelHandle, 'pointercancel', {});
+assert.equal(cancelPanel.context.localStorage.getItem('dqc-pos'), null, 'a cancelled drag saves nothing');
+assert.equal(cancelNode.style.left, '100px', 'a cancelled drag keeps the last moved position');
+
+console.log('panel-pos: 15/15 checks passed');

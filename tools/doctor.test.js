@@ -81,4 +81,18 @@ assert.equal(doc.activeElement.id, 'dqc-doctor-close', 'Tab stays inside the set
 key('Escape');
 assert.equal(dialog.hidden, true, 'Escape closes the setup check');
 assert.equal(doc.activeElement.id, 'dqc-doctor-open', 'focus returns to the opener');
-console.log('doctor: 21/21 checks passed');
+(async () => {
+  const { loadPanel } = require('./panel-harness');
+  const late = loadPanel();
+  let resolveRelease;
+  late.context.fetch = () => new Promise((resolve) => { resolveRelease = resolve; });
+  late.document.querySelector('#dqc-doctor-open').click();
+  const lateDialog = late.document.querySelector('#dqc-doctor');
+  assert.equal(lateDialog.hidden, false, 'the setup check opens');
+  late.document.querySelector('#dqc-doctor-close').click();
+  assert.equal(lateDialog.hidden, true, 'the setup check closes');
+  resolveRelease({ ok: true, json: async () => ({ tag_name: 'v99.0.0', body: '' }) });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(lateDialog.hidden, true, 'a late release reply does not reopen a closed setup check');
+  console.log('doctor: 22/22 checks passed');
+})().catch((err) => { console.error(err); process.exit(1); });
