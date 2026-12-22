@@ -244,3 +244,11 @@ Pass: `tools/round425.test.js` and `tools/round426.test.js` pass. Run `npm run c
 4. The footer shows `orbs open: N` for the rewards of unclaimed quests (`data-orbsleft`), visible in Simple and Advanced.
 
 Pass: `tools/round427.test.js` through `tools/round430.test.js` pass. Run `npm run check`.
+
+## Discord Orbs Quest Home (4.30.4)
+
+1. Open https://discord.com/quest-home and paste the script. The panel lists the quests with their real name, task, progress, state and Orbs instead of `0 quests`.
+2. The REST envelope is snake_case (`task_config_v2`, `rewards_config`, `orb_quantity`, `messages.quest_name`, `user_status`); the reader accepts it next to camelCase, and the DOM layer reads the new `quests_<id>` cards next to the `/quests/<id>` links.
+3. A quest with only `orb_quantity` shows its Orbs; a quest with only `rewards_config` shows its reward; a mixed payload shows neither twice.
+
+Pass: `tools/round431.test.js` covers the snake_case envelope, the store merge, the Orbs and task fields and the new DOM selectors. Run `npm run check`.
