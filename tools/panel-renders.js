@@ -40,11 +40,24 @@ const BUDGET_SIZES = [
         const page = await browser.newPage({ viewport: { width: size.width, height: size.height } });
         await page.setContent(html);
         await page.waitForTimeout(200);
+        if (budget) {
+          await page.evaluate(() => {
+            const plan = document.querySelector('[data-budget-plan]');
+            const scroll = document.querySelector('#dqc-scroll');
+            if (!plan || !scroll) return;
+            const top = plan.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;
+            scroll.scrollTop = Math.max(0, top - 8);
+          });
+          await page.waitForTimeout(60);
+        }
         const box = await page.evaluate(() => {
           const panel = document.querySelector('#dqc-panel');
           const plan = document.querySelector('[data-budget-plan]');
+          const scroll = document.querySelector('#dqc-scroll');
           const r = panel.getBoundingClientRect();
           const style = getComputedStyle(panel);
+          const p = plan ? plan.getBoundingClientRect() : null;
+          const s = scroll ? scroll.getBoundingClientRect() : null;
           return {
             theme: panel.getAttribute('data-theme') || 'dark',
             x: Math.round(r.x), y: Math.round(r.y),
@@ -53,20 +66,24 @@ const BUDGET_SIZES = [
             bg: style.backgroundColor,
             overflow: document.documentElement.scrollWidth - window.innerWidth,
             planHidden: plan ? plan.hidden : true,
+            planInView: Boolean(p && s && p.top >= s.top - 1 && p.top < s.bottom),
           };
         });
         assert.notEqual(box.theme, 'light', 'the panel is dark by default');
         assert.ok(box.x >= 0 && box.y >= 0 && box.right <= size.width && box.bottom <= size.height,
           `the panel fits ${size.width}x${size.height}: ${JSON.stringify(box)}`);
         assert.ok(box.overflow <= 1, `no horizontal scroll at ${size.width}x${size.height}: ${box.overflow}`);
-        if (budget) assert.equal(box.planHidden, false, 'the time budget card is visible');
+        if (budget) {
+          assert.equal(box.planHidden, false, 'the time budget card is visible');
+          assert.equal(box.planInView, true, 'the time budget card is in the scroll view');
+        }
         await page.screenshot({ path: path.join(out, size.file) });
         console.log(`render: ${size.file} · dark · panel ${box.width}x${box.height} at ${box.x},${box.y}`);
         await page.close();
       }
     };
     await render(SIZES, buildHtml(), false);
-    await render(BUDGET_SIZES, buildHtml({ store: { 'dqc-budget': '30' } }), true);
+    await render(BUDGET_SIZES, buildHtml({ store: { 'dqc-mode': 'advanced', 'dqc-budget': '30' } }), true);
   } finally {
     await browser.close();
   }

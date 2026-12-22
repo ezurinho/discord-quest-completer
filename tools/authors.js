@@ -9,6 +9,11 @@ const OWNER_EMAILS = new Set([
   '300234059+ezurinho@users.noreply.github.com',
   'ezurinho@users.noreply.github.com'
 ]);
+// The owner's GitHub account also signs squash merges as `ezur` with the
+// account email. It is the same person, so it passes like the noreply pair.
+const OWNER_ACCOUNTS = new Set([
+  'ezur <olaesteban9@gmail.com>'
+]);
 // The words are split so this file does not trip the vendor scan in check.js.
 const GENERATED = new RegExp('generated' + ' with', 'i');
 const ROBOT = String.fromCodePoint(0x1f916);
@@ -17,7 +22,8 @@ const FIELD = String.fromCharCode(31);
 const RECORD = String.fromCharCode(30);
 
 function sameOwner(name, email) {
-  return name === OWNER && OWNER_EMAILS.has(email);
+  return (name === OWNER && OWNER_EMAILS.has(email))
+    || OWNER_ACCOUNTS.has(name + ' <' + email + '>');
 }
 
 // `text` is `git log --format=%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e`: one record per

@@ -53,13 +53,23 @@ function commit(cwd, message, env) {
   }
 })();
 
+// The owner's GitHub account signs squash merges as `ezur` with the account
+// email. That pair passes; a stranger using one half of it still fails.
+(() => {
+  const record = (author, address) =>
+    `${author}\x1f${address}\x1f${OWNER}\x1f300234059+ezurinho@users.noreply.github.com\x1fA change\x1e`;
+  assert.deepEqual(inspectLog(record('ezur', 'olaesteban9@gmail.com')), [], 'the owner alias passes');
+  assert.ok(inspectLog(record('Some One', 'olaesteban9@gmail.com')).length, 'the alias email alone fails');
+  assert.ok(inspectLog(record('ezur', 'someone@example.com')).length, 'the alias name alone fails');
+})();
+
 // GitHub checks out a pull request as a synthetic merge commit authored by the
 // PR account and committed by GitHub. The guard audits the proposal branch,
 // not that test merge, while a foreign commit on the branch still fails.
 (() => {
   const synthetic = {
-    GIT_AUTHOR_NAME: 'ezur',
-    GIT_AUTHOR_EMAIL: 'olaesteban9@gmail.com',
+    GIT_AUTHOR_NAME: 'Some One',
+    GIT_AUTHOR_EMAIL: 'someone@example.com',
     GIT_COMMITTER_NAME: 'GitHub',
     GIT_COMMITTER_EMAIL: 'noreply@github.com'
   };
@@ -84,7 +94,7 @@ function commit(cwd, message, env) {
   const real = process.env.GITHUB_BASE_REF;
   try {
     delete process.env.GITHUB_BASE_REF;
-    assert.ok(inspectLog(gitLog(clean)).some((line) => line.indexOf('ezur <olaesteban9@gmail.com>') >= 0),
+    assert.ok(inspectLog(gitLog(clean)).some((line) => line.indexOf('Some One <someone@example.com>') >= 0),
       'the synthetic merge is audited outside a pull request');
     process.env.GITHUB_BASE_REF = 'master';
     assert.deepEqual(inspectLog(gitLog(clean)), [], 'the synthetic merge is skipped on a pull request');

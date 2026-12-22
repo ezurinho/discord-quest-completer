@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.31.0 — 2026-12-22
+
+- **Quest Log skin**: the panel has a new look. Deep ink surfaces, a teal accent, gold for Orbs and ready rewards, green for claimed quests and red for errors. The title is Georgia serif, the body is the system sans font with tabular numbers, and the log and version chip use a monospace font. The rgb theme keeps the dark base and moves one hue across the accent, frame and title. Reduce motion stops every animation.
+- **Fixed header and footer, one scroll area**: the chart, queue, quest list and log now scroll together in `#dqc-scroll`. The header and footer stay in place. Footer stats sit in two columns, and the Advanced tool buttons sit in one row (`#dqc-tools`) that scrolls sideways. The footer is shorter, so the quest list gets more room.
+- **Clear states**: a quest ready to claim gets a gold rail, icon, pill and progress bar (`ready` class). A live quest gets a teal rail, a teal tint and a pulsing pill dot. The Start button shows a pulsing dot while a run is live, and the Stop button turns red. The light-theme Stop button contrast is fixed (was 1.26:1, now at least 4.5:1).
+- **Accessibility**: header buttons have `aria-label` text, theme and mode labels follow the next choice, the `prefs` control is a native button, and the `qc` chip uses the panel theme tokens in dark, light and rgb. Every control has a visible focus ring.
+- **Docs and tests**: new `docs/UI.md` (tokens, type, layout, states, accessibility, sources) and `tools/ui-pass.test.js` (scroll area, footer layout, states, labels, contrast and docs), wired into `npm run check`. `docs/PANEL-MAP.md` and the README are updated. Renders in `docs/renders` and `docs/screenshots` are refreshed; old unused renders are removed.
+- **Authors guard**: the owner's GitHub account `ezur <olaesteban9@gmail.com>` is accepted, because GitHub signs squash merges with it. A stranger using one half of that pair still fails.
+
 ## 4.30.4 — 2026-12-22
 
 - **Discord Orbs Quest Home**: the Quests page is now `https://discord.com/quest-home` ("Introducing Discord Orbs / Reward Your Play"). Its quest payload is snake_case (`task_config_v2`, `rewards_config`, `orb_quantity`, `messages.quest_name`, `user_status`), and `configOf`, `taskOf`, `orbsOf` and `questList` now read both spellings, so the panel lists the quests again and shows their real progress, state and Orbs instead of `0 quests`.
