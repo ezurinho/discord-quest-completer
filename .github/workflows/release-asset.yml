@@ -7,6 +7,11 @@ on:
 permissions:
   contents: write
 
+# One publish per tag; never cancel a half-uploaded release.
+concurrency:
+  group: release-asset-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   attach:
     runs-on: ubuntu-latest
@@ -15,6 +20,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22

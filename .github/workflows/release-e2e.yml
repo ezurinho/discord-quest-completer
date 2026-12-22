@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-e2e-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release-e2e:
     runs-on: windows-latest

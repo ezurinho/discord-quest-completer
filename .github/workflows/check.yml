@@ -4,9 +4,15 @@ on:
   push:
     branches: [master]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+# A newer push to the same branch makes the older run moot.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -23,6 +29,11 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm ci
+      - name: Verify the checked-in checksums
+        # applyUpdate() fetches this file from raw master, so a stale sum makes
+        # every in-app update fail. The launcher exe is a release artifact and
+        # is not in the checkout: --ignore-missing skips it, not the scripts.
+        run: sha256sum -c SHA256SUMS.txt --ignore-missing
       - name: Audit the shipped dependencies
         run: npm audit --omit=dev --audit-level=high
       - name: Install the panel test browser
