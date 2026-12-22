@@ -29,6 +29,7 @@ const OUT = path.resolve(__dirname, '..', 'artifacts');
   for (const width of WIDTHS) {
     const page = await browser.newPage({ viewport: { width, height: 720 } });
     await page.setContent(html);
+    await page.waitForTimeout(260);
     const result = await page.evaluate(() => {
       const bad = [];
       const panel = document.querySelector('#dqc-panel');
@@ -91,6 +92,7 @@ const OUT = path.resolve(__dirname, '..', 'artifacts');
 
   const page360 = await browser.newPage({ viewport: { width: 360, height: 800 } });
   await page360.setContent(html);
+  await page360.waitForTimeout(260);
   await page360.screenshot({ path: path.resolve(__dirname, '..', 'docs', 'screenshots', 'panel-360x800.png'), fullPage: true });
   await page360.close();
 
@@ -104,6 +106,7 @@ const OUT = path.resolve(__dirname, '..', 'artifacts');
   ]) {
     const page = await browser.newPage({ viewport: { width, height } });
     await page.setContent(html);
+    await page.waitForTimeout(260);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     assert.ok(wide <= 1, `${name}: the page scrolls sideways by ${wide} px`);
     await page.screenshot({ path: path.resolve(__dirname, '..', 'docs', 'screenshots', name) });

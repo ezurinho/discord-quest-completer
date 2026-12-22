@@ -1,3 +1,16 @@
+## Quest Log UI (4.31.0)
+
+1. Open Discord and paste `discord-quest-completer.js`. The panel must show the Quest Log skin: dark ink, a teal Start button, gold Orbs and a serif title.
+2. Scroll the middle of the panel. The chart, queue, quest list and log must move together. The header and footer must stay in place.
+3. Press `advanced`. The footer must show the stats in two columns and the tool buttons in one row. Scroll that row sideways to reach `prefs`, `keys` and the other tools.
+4. Press `light` and `rgb`. Text must stay readable in both themes. The rgb theme must move one hue across the title, accent and frame; with reduce motion on, the hue must stay still.
+5. A quest ready to claim must show a gold rail, icon, pill and progress bar. A live quest must show a teal rail, a teal tint and a pulsing pill dot. A claimed quest must show green.
+6. Press Start. The Start button must be disabled with a pulsing dot, and Stop must turn red.
+7. Press `hide`. The `qc` chip must use the same colours as the panel in dark, light and rgb.
+8. Press `prefs`. The dialog must cover the panel and the close button must be easy to hit. Press `keys` for the shortcut list.
+
+`tools/ui-pass.test.js` covers the scroll area, footer layout, state classes, header labels, contrast and docs.
+
 ## Orbs Quest Home (4.30.4)
 
 1. Open `https://discord.com/quest-home` while signed in. The page shows the Orbs banner and the `All Quests` / `Claimed Quests` tabs.
