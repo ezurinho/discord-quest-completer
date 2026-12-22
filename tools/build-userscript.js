@@ -20,6 +20,8 @@ const metadata = [
   '// @description  run discord quests from the discord web app with your own session',
   '// @author       ezurinho',
   '// @homepageURL  https://github.com/ezurinho/discord-quest-completer',
+  '// @updateURL    https://github.com/ezurinho/discord-quest-completer/releases/latest/download/discord-quest-completer.user.js',
+  '// @downloadURL  https://github.com/ezurinho/discord-quest-completer/releases/latest/download/discord-quest-completer.user.js',
   '// @match        https://discord.com/app',
   '// @match        https://discord.com/app/*',
   '// @match        https://discord.com/channels/*',

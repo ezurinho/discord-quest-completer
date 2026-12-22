@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.32.0 — 2026-12-22
+
+- **Auto-update on GitHub releases**: the panel checks the latest GitHub release, shows `update vX.Y.Z` with a short changelog, and `download & verify` downloads the release asset, checks its SHA-256 digest from the GitHub release API, checks that the script version matches the release tag, and copies the verified script to the clipboard. A missing digest, a mismatch or a version mismatch stops the update and logs the reason. The old raw-branch fallback and the `SHA256SUMS.txt` fallback are gone: the release asset and its API digest are the only source.
+- **Tampermonkey updates by itself**: the userscript metadata now has `@updateURL` and `@downloadURL` pointing at `releases/latest/download/discord-quest-completer.user.js`. Tampermonkey checks the release asset and updates the script when `@version` is higher.
+- **Launcher update hardening**: the launcher checks the `sha256:` digest format, caps the download size, keeps the old exe as `.old`, and rolls back to the old exe if the new one fails to start or exits with an error right away. `DQC_NO_UPDATE=1` skips the check for smoke tests and CI.
+- **Release workflow**: the release job checks that the tag matches `package.json`, runs the Go launcher tests, and checks that all four assets are attached to the release.
+- Tests: `tools/round432.test.js` (offline update checks, digest and version fail-closed paths, userscript metadata, checksum file and workflow contract) and `launcher/update_test.go` (download, digest, size cap, swap and rollback with local test servers), wired into `npm run check` and `go test ./...`.
+
 ## 4.31.0 — 2026-12-22
 
 - **Quest Log skin**: the panel has a new look. Deep ink surfaces, a teal accent, gold for Orbs and ready rewards, green for claimed quests and red for errors. The title is Georgia serif, the body is the system sans font with tabular numbers, and the log and version chip use a monospace font. The rgb theme keeps the dark base and moves one hue across the accent, frame and title. Reduce motion stops every animation.

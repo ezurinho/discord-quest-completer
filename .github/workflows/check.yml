@@ -47,6 +47,8 @@ jobs:
           version=$(node -p "require('../package.json').version")
           go build -o "$RUNNER_TEMP/readme-launcher" -ldflags "-X main.buildVersion=$version" .
       - name: Check README flags, commands and version
+        env:
+          DQC_NO_UPDATE: "1"
         run: node tools/check-readme-cli.js "$RUNNER_TEMP/readme-launcher"
       - name: Launcher tests
         working-directory: launcher

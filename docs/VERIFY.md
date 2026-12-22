@@ -1,3 +1,17 @@
+## Auto-update (4.32.0)
+
+1. Open the panel. It checks the latest GitHub release once. If a newer tag exists, the header shows `update vX.Y.Z`.
+2. Press the update link. The popover shows up to three lines from the release notes and `download & verify`.
+3. Press `download & verify`. The log shows `update vX.Y.Z downloaded · sha256 ok · N bytes` and `update copied to the clipboard · paste it in the console to apply`. Paste the clipboard in the console to run the new version.
+4. If the release asset has no SHA-256 digest, the log says `update checksum missing · not applied` and nothing is copied.
+5. If the file does not match the digest, the log says `update checksum mismatch · not applied · try the release page` and nothing is copied.
+6. If the script version inside the file does not match the release tag, the log says `update version mismatch · not applied · try the release page` and nothing is copied.
+7. Tampermonkey: install `discord-quest-completer.user.js`. The metadata has `@updateURL` and `@downloadURL` pointing at `releases/latest/download/discord-quest-completer.user.js`. Tampermonkey checks it and updates the script by itself when `@version` is higher.
+8. Launcher: start `Discord-Quest-Completer-Launcher.exe` with an older build. It reads the latest release, downloads the launcher asset, checks the `sha256:` digest from the API, swaps the exe and starts the new one. If the new exe fails to start, the old exe comes back.
+9. Offline: no update notice and no error popup. The panel keeps working.
+
+`tools/round432.test.js` covers the digest checks, the version check, the fail-closed paths and the userscript metadata. `launcher/update_test.go` covers the launcher download, digest, swap and rollback with local test servers.
+
 ## Quest Log UI (4.31.0)
 
 1. Open Discord and paste `discord-quest-completer.js`. The panel must show the Quest Log skin: dark ink, a teal Start button, gold Orbs and a serif title.

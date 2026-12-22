@@ -46,9 +46,10 @@ func main() {
 	flag.Parse()
 
 	cleanOld()
-	// The release exe updates itself on start. `dev` builds and the process
-	// started by the updater skip the check, so it cannot loop.
-	if runtime.GOOS == "windows" && buildVersion != "dev" && os.Getenv("DQC_UPDATED") != "1" {
+	// The release exe updates itself on start. `dev` builds, the process
+	// started by the updater and smoke tests with DQC_NO_UPDATE=1 skip the
+	// check, so it cannot loop and CI never reaches the network.
+	if runtime.GOOS == "windows" && buildVersion != "dev" && os.Getenv("DQC_UPDATED") != "1" && os.Getenv("DQC_NO_UPDATE") != "1" {
 		if done, err := selfUpdate(buildVersion); err != nil {
 			fmt.Fprintln(os.Stderr, "update check:", err)
 		} else if done {
