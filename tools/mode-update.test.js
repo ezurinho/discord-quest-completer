@@ -15,6 +15,12 @@ assert.equal(panel.getAttribute('data-mode'), 'simple', 'the panel starts in Sim
 assert.equal(modeButton.textContent, 'advanced', 'the toggle names the mode it switches to');
 assert.equal(modeButton.getAttribute('aria-pressed'), 'false');
 assert.match(sheet, /#dqc-panel\[data-mode=simple\] #dqc-chart,#dqc-panel\[data-mode=simple\] #dqc-log,#dqc-panel\[data-mode=simple\] #dqc-queue\{display:none\}/, 'Simple hides the chart, the log and the queue');
+assert.match(sheet, /#dqc-panel\[data-mode=simple\] #dqc-copy,#dqc-panel\[data-mode=simple\] #dqc-diag\{display:none\}/, 'Simple hides the debug buttons');
+assert.match(sheet, /#dqc-panel\[data-mode=simple\] #dqc-foot \[data-timeleft\],#dqc-panel\[data-mode=simple\] #dqc-foot \[data-history\],#dqc-panel\[data-mode=simple\] #dqc-foot \[data-orbtoday\],#dqc-panel\[data-mode=simple\] #dqc-foot \[data-streak\],#dqc-panel\[data-mode=simple\] #dqc-foot \[data-orbsleft\],#dqc-panel\[data-mode=simple\] #dqc-foot \[data-helpline\],#dqc-panel\[data-mode=simple\] #dqc-foot \[data-balance\]\{display:none\}/, 'Simple hides the extra stats');
+assert.ok(!/data-mode=simple\] #dqc-foot \[data-count\]/.test(sheet), 'Simple keeps the count line');
+assert.ok(!/data-mode=simple\] #dqc-foot \[data-next-deadline\]/.test(sheet), 'Simple keeps the next deadline');
+assert.ok(!/data-mode=simple\] #dqc-foot \[data-split\]/.test(sheet), 'Simple keeps the pending and claimed line');
+assert.ok(!/data-mode=simple\] #dqc-foot \[data-ready\]/.test(sheet), 'Simple keeps the ready to claim line');
 assert.match(sheet, /#dqc-panel\[data-mode=advanced\] #dqc-chart\{animation:dqc-rise 160ms ease-out both\}/, 'Advanced rises in with a short animation');
 assert.match(sheet, /prefers-reduced-motion:reduce\)\{#dqc-panel\[data-mode=advanced\] #dqc-chart\{animation:none\}\}/, 'reduce motion turns the rise off');
 

@@ -12,12 +12,22 @@ for Orbs and ready rewards, green for claimed quests and red for errors. The
 title is Georgia serif. The rest is the system sans font with tabular numbers.
 The log and the version chip use a monospace font.
 
+The surfaces step up in small layers: `--bg` is the panel and chart base,
+`--raise` is the header and footer, `--card` is a card or a tile, and
+`--card-2` is a quiet inset such as a checkbox or a detail box. Each card has
+a 1 px border and a 3 px state rail drawn inside the left edge. Live, ready
+and claimed cards also get a soft tint (`--live-bg`, `--ready-bg`,
+`--done-bg`). No gradients and no glow.
+
 | Token | Dark | Light | Use |
 | --- | --- | --- | --- |
 | `--bg` | `#0f141b` | `#f3f5f8` | panel and chart base |
 | `--raise` | `#151c26` | `#ffffff` | header and footer |
 | `--card` | `#18212d` | `#ffffff` | cards, chips, tiles |
+| `--card-2` | `#131a24` | `#f7f9fb` | inset boxes, checkboxes |
 | `--line` | `#2a3647` | `#d3dbe5` | borders and rules |
+| `--line-soft` | `#1f2a38` | `#e4eaf1` | quiet dividers |
+| `--line-strong` | `#3a4a60` | `#b9c5d3` | hover borders, checkbox edge |
 | `--ink` | `#edf2f8` | `#17212d` | main text |
 | `--mut` | `#a7b4c6` | `#4b5a6d` | meta text |
 | `--dim` | `#7e8da2` | `#5c6c80` | quiet labels |
@@ -25,16 +35,24 @@ The log and the version chip use a monospace font.
 | `--gold` | `#f0bd63` | `#946200` | Orbs, ready, claim |
 | `--green` | `#7fe0a6` | `#1c7a4c` | claimed, done |
 | `--red` | `#ff9d9d` | `#b42318` | stop, errors |
+| `--track` | `#111923` | `#e8edf3` | progress and chart tracks |
+| `--live-bg` | `#14262a` | `#eef7f6` | live card tint |
+| `--ready-bg` | `#221d14` | `#fbf6ec` | ready card tint |
+| `--done-bg` | `#151f19` | `#f0f7f2` | claimed card tint |
 
-The rgb theme keeps the dark base and moves one hue across the accent, the
-frame and the title. Reduce motion freezes the hue at 95.
+Each state colour also has a soft line token (`--acc-line`, `--gold-line`,
+`--green-line`, `--red-line`) for pill and chip borders. The rgb theme keeps
+the dark base and moves one hue across the accent, the frame, the title and
+the live tint. Reduce motion freezes the hue at 95.
 
 ## Type
 
-- Title: Georgia 16.5 px, weight 600.
+- Title: Georgia 16.5 px, weight 600, tight tracking.
 - Quest name: system sans 13 px, weight 600.
-- Meta and stats: system sans 11 px.
+- Meta and stats: system sans 10.5 px.
+- Section labels: system sans 10 px, weight 700, small tracking.
 - Buttons and chips: system sans 10 to 10.5 px, weight 600.
+- Status pills: system sans 9 px, weight 700, round.
 - Log and version: monospace 9.5 to 11 px.
 
 Buttons, chips and labels are lowercase. Numbers use tabular figures so counts
@@ -42,18 +60,24 @@ do not jump.
 
 ## Layout
 
-- Header: logo mark, title, version chip, deadline chip and one row of seven
-  buttons. Start is the filled accent button. Stop turns red when a run is
-  live. Copy, Info and Hide are quiet buttons. Light and Advanced are toggle
-  chips.
-- Cards: a 3 px left rail marks the state. The icon tile and the status pill
-  use the same colour. The progress bar is 4 px tall with round ends. Pin, hide
-  and details are small chips under the meta line.
-- Chart (Advanced): the Next up card sits on top. The four state tiles are
-  filters. The filter row, name box and More stats block follow.
-- Footer: the count line spans the full width. The next deadline and closing
-  soon lines span the full width. The other stats sit in two columns,
-  including the Orb balance. In Advanced, the tool buttons sit in
+- Header: logo mark, title, version chip, deadline chip and one row of
+  buttons. Start is the filled accent button with a play mark. Stop turns red
+  and gets a stop mark when a run is live. Copy, Info and Hide are quiet
+  buttons. Light and Advanced are toggle chips. In Simple, Copy and Info are
+  hidden, so the row is Start, Stop, Light, Advanced and Hide.
+- Cards: a rounded box with a 1 px border and a 3 px state rail. The checkbox
+  is a rounded square drawn by the panel; the check mark follows the theme.
+  The icon tile and the round status pill use the same colour. The progress
+  bar is 6 px tall with round ends. Pin, hide and details are small quiet
+  chips under the meta line; they brighten when the card is hovered.
+- Chart (Advanced): the Next up card sits on top with a quiet Show button.
+  The four state tiles are filters with a colour edge that matches the bar.
+  The filter row, name box (with a search mark) and More stats block follow.
+- Footer: the count line spans the full width and starts with a teal dot. The
+  next deadline and closing soon lines span the full width. In Simple, the
+  footer stops there plus the pending/claimed and ready-to-claim lines. In
+  Advanced, the other stats sit in two columns (time left, history, today
+  Orbs, streak, Orbs open, queue line, balance) and the tool buttons sit in
   `#dqc-tools`, one row that scrolls sideways.
 - Dialogs: Check my setup, panel prefs and claim history cover the panel with
   a full-height sheet. The close button is easy to hit.
@@ -61,16 +85,29 @@ do not jump.
   the local date, time and Orbs. The clear button turns red after the first
   click and waits for the second.
 
+## Simple and Advanced
+
+Simple is the default. It hides the chart, the queue, the log, the Copy and
+Info buttons and the extra footer stats. Advanced shows every control and
+stat. The header toggle names the next mode, keeps its `aria-pressed` state
+and saves the choice under `dqc-mode`.
+
 ## States and feedback
 
 - Running: the Start button is disabled and shows a pulsing dot. The Stop
   button turns red. The live card gets a teal rail, a teal tint and a pulsing
   pill dot.
 - Ready to claim: gold rail, gold icon, gold pill and gold progress bar.
-- Claimed: green rail, green icon, green pill and green progress bar.
+- Claimed: green rail, green icon, green pill, green progress bar and a
+  muted name so the card recedes.
+- Hover: cards brighten their border and background. Buttons and state tiles
+  lift 1 px. Pressed controls go down and scale to 0.97.
+- Focus: a Focus jump draws a short teal ring around the card.
+- Loading: the split line turns teal and gets a pulsing dot.
+- Errors: the split line turns red, gets a dot and stays clickable to read
+  quests again.
 - Claim all: the first click arms the button in gold and reads
   `confirm claim all (N)`. The second click claims.
-- Errors: the split line turns red and stays clickable to read quests again.
 - The footer highlights a closing-soon line, ready Orbs and today Orbs only
   when they have a value.
 - The notify toggle turns gold when desktop notifications are on. The balance
@@ -105,6 +142,20 @@ do not jump.
 
 ## Sources
 
+- Linear design system colours, type and surfaces:
+  `https://brands.nickharty.com/linear`
+- Linear UI redesign notes (density, hierarchy, calm chrome):
+  `https://linear.app/now/how-we-redesigned-the-linear-ui`
+- Atlassian elevation and interaction states:
+  `https://atlassian.design/foundations/elevation` and
+  `https://atlassian.design/components/tokens/all-tokens`
+- Dribbble dark dashboard reference:
+  `https://dribbble.com/shots/27018971-HR-Management-Dashboard-Dark-Mode-UI-Design`
+- Mobbin progress indicator patterns:
+  `https://mobbin.com/explore/mobile/ui-elements/progress-indicator`
+- Task row notes (checkbox, title, meta, status colour):
+  `https://wunderui.com/components/task-row` and
+  `https://madegooddesigns.com/inspiration/ui/list-view`
 - Discord design tokens and type scale: `https://www.designmd.co/d/discord`
 - Vercel Web Interface Guidelines:
   `https://raw.githubusercontent.com/vercel-labs/web-interface-guidelines/main/command.md`

@@ -38,7 +38,7 @@ function fakeNotification(permission = 'granted', requestResult = 'granted', mod
 }
 
 (async () => {
-  assert.equal(version, '4.35.0', 'the package carries the new version');
+  assert.equal(version, '4.36.0', 'the package carries the new version');
 
   // ---- pure helpers: balance value, store read and number text -----------
   const panel = loadPanel(QUESTS);
@@ -73,7 +73,7 @@ function fakeNotification(permission = 'granted', requestResult = 'granted', mod
   assert.match(balance.getAttribute('aria-label'), /not read/i);
   assert.equal(balance.parentNode, document.querySelector('#dqc-foot'), 'the balance sits in the footer');
   const sheet = document.querySelector('#dqc-panel').ownerDocument.head.children.find((node) => node.tagName === 'STYLE').textContent;
-  assert.ok(sheet.includes(':not([data-balance])'), 'simple mode keeps the balance visible');
+  assert.ok(sheet.includes('#dqc-panel[data-mode=simple] #dqc-foot [data-balance]'), 'simple mode hides the balance');
   assert.match(sheet, /#dqc-foot \[data-balance\]\{cursor:pointer\}/);
 
   api.state.mods = { userStore: { getCurrentUser: () => ({ id: 'u1' }) }, currencyStore: { getCurrentBalance: () => 1250 } };
@@ -290,9 +290,9 @@ function fakeNotification(permission = 'granted', requestResult = 'granted', mod
   assert.equal(api.historyWhen('nope'), 'unknown date');
   assert.equal(api.historyRows(null).length, 0);
   assert.equal(api.historyRows([{ id: 'a', name: 'Old', orbs: 25, at: t1 }, { id: 'b', name: 'New', orbs: 1500, at: t2 }, { id: 'junk' }]).map((entry) => entry.name).join(','), 'New,Old', 'newest first, junk dropped');
-  assert.equal(api.historyText([]), 'quest history v4.35.0 · 0 quests · 0 Orbs');
-  assert.equal(api.historyText([{ id: 'a', name: 'One', orbs: 25, at: t1 }]), 'quest history v4.35.0 · 1 quest · 25 Orbs\n2026-12-20 09:05 · One · 25 Orbs');
-  assert.equal(api.historyText([{ id: 'a', name: 'One', orbs: 25, at: t1 }, { id: 'b', name: 'Two', orbs: 1500, at: t2 }]).split('\n')[0], 'quest history v4.35.0 · 2 quests · 1,525 Orbs');
+  assert.equal(api.historyText([]), 'quest history v4.36.0 · 0 quests · 0 Orbs');
+  assert.equal(api.historyText([{ id: 'a', name: 'One', orbs: 25, at: t1 }]), 'quest history v4.36.0 · 1 quest · 25 Orbs\n2026-12-20 09:05 · One · 25 Orbs');
+  assert.equal(api.historyText([{ id: 'a', name: 'One', orbs: 25, at: t1 }, { id: 'b', name: 'Two', orbs: 1500, at: t2 }]).split('\n')[0], 'quest history v4.36.0 · 2 quests · 1,525 Orbs');
 
   const histPanel = loadPanel([]);
   const histDoc = histPanel.document;
@@ -426,7 +426,7 @@ function fakeNotification(permission = 'granted', requestResult = 'granted', mod
   assert.match(workSrc, /notifyReady\('Quest ends soon'/, 'the expiring alert notifies');
   assert.match(lanesSrc, /notifyReady\('All quests done'/, 'all done notifies');
   assert.match(lanesSrc, /checkUpdate\(\); refreshBalance\(false\);/, 'boot reads the balance once');
-  assert.match(panelSrc, /:not\(\[data-balance\]\)/, 'simple mode keeps the balance');
+  assert.match(panelSrc, /#dqc-panel\[data-mode=simple\] #dqc-foot \[data-balance\]/, 'simple mode hides the balance');
   assert.match(panelSrc, /#dqc-history\{position:absolute/, 'the history dialog covers the panel');
   assert.match(read('package.json'), /tools\/round433\.test\.js/, 'the new test is wired into npm run check');
   assert.match(read('CHANGELOG.md'), /## 4\.33\.0/, 'the changelog names 4.33.0');
