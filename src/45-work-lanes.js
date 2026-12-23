@@ -118,8 +118,8 @@
   function checkUpdate() { if (typeof fetch !== 'function') return Promise.resolve(false); const link = state.ui && state.ui.querySelector('#dqc-upd'), note = state.ui && state.ui.querySelector('#dqc-upd-note'); if (!link) return Promise.resolve(false); const hide = () => { link.hidden = true; link.setAttribute('aria-expanded', 'false'); if (note) note.hidden = true; state.updateRelease = null; }; return readLatestRelease().then((release) => { state.updateCheckedAt = Date.now(); const latest = release && String(release.tag_name || '').replace(/^v/, ''); if (!latest) { hide(); return false; } state.latestRelease = latest; if (!newerRelease(latest, VERSION)) { hide(); return false; } state.updateRelease = release; updateNote(release, latest, link, note); return true; }).catch(() => { hide(); return false; }); }
   // Print what the client holds for these quests.
   function diagnose() {
-    const mods = state.mods || modules();
-    if (!mods.questStore) { log('diagnose: no quest store', 'err'); return; }
+    const mods = state.mods || modules(); log('diagnose: modules ' + moduleSource);
+    if (!mods.questStore) { log('diagnose: no quest store' + (moduleSource === 'none' ? ' · Discord Phoenix has no webpack · use the Electron client or the web userscript' : ''), 'err'); return; }
     const store = mods.questStore;
     log('diagnose: ' + Object.keys(store).filter((k) => k.indexOf('quest') >= 0).join(', '));
     log('diagnose: blocked until ' + (store.questEnrollmentBlockedUntil || 'never'));
@@ -156,9 +156,9 @@
       await afterClaimCode(quest, name, res);
       if (state.balance !== null) refreshBalance(false);
     } catch (err) {
-      // One retry: a claim that lost a race with the completion heartbeat is worth another try, a 404 is not.
-      let done = false, res = null;
-      if (err && err.status !== 404) {
+      // One retry: a claim that lost a race with the completion heartbeat is worth another try, a 404 or a captcha is not.
+      const captcha = Boolean(err && err.body && (err.body.captcha_key || err.body.captcha_sitekey)); let done = false, res = null;
+      if (err && err.status !== 404 && !captcha) {
         try { if (await sleep(3000)) { res = await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest)); done = true; } } catch (again) { /* the second refusal is the answer */ }
       }
       if (done) {
@@ -167,7 +167,7 @@
         if (state.balance !== null) refreshBalance(false);
       } else {
         rememberClaimFailed(quest.id);
-        log('claim failed' + (manual ? ' again' : '') + ' for ' + name + ': ' + errorText(err) + ' · press CLAIM on the card', 'err');
+        log(captcha ? 'claim needs the captcha for ' + name + ' · claim it in the Discord Quests tab' : 'claim failed' + (manual ? ' again' : '') + ' for ' + name + ': ' + errorText(err) + ' · press CLAIM on the card', 'err');
       }
     } finally {
       claimBusy.delete(quest.id);

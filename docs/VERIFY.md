@@ -1,3 +1,12 @@
+## Vencord fallback, claim captcha and game stall watchdog (4.41.0)
+
+1. On a client with Vencord and no `webpackChunkdiscord_app`, press `Info`: the log says `diagnose: modules vencord` and the quest store is read. With no modules at all it says `diagnose: modules none` and `diagnose: no quest store · Discord Phoenix has no webpack · use the Electron client or the web userscript`.
+2. Claim a quest that Discord answers with a captcha (`captcha_key` or `captcha_sitekey`): the log says `claim needs the captcha for <name> · claim it in the Discord Quests tab`, the claim is not retried, and the card keeps the `CLAIM` pill.
+3. Start a game quest that Discord does not count: after 3 minutes with no progress the log says `no progress from Discord for <name> · game closed`, the stand-in is removed, and the card pill says `UNAVAILABLE` with the tooltip `This quest is skipped for now`. A shared stand-in stays while another quest on the same game still wants it.
+4. Open `details` on a video quest with `config.messages.game_title`: the line shows `game <title>` instead of `app Discord`. A game title that matches the app or quest name is not repeated.
+
+Pass: `tools/round440.test.js` passes. Run `npm run check`.
+
 ## Reward code on claim and video titles (4.40.0)
 
 1. Claim a reward-code quest whose claim reply carries a code: the log says `claimed <name>` and `reward code for <name>: <code>`, the code is copied to the clipboard, and `details` shows `code <code>`.

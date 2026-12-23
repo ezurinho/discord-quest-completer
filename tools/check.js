@@ -88,7 +88,11 @@ const invariants = [
   ['a shared game is logged', 'same game: '],
   ['a claim reply code is saved', 'afterClaimCode'],
   ['video titles are shown', 'video_title'],
-  ['history has a sync button', 'syncHistory']
+  ['history has a sync button', 'syncHistory'],
+  ['a claim captcha is named', 'captcha_key'],
+  ['a stalled game is closed', 'no progress from Discord for '],
+  ['the game title is shown', 'game_title'],
+  ['Vencord webpack is used', 'Vencord']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

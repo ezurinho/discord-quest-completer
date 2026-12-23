@@ -3,7 +3,8 @@
   const activeGames = new Set();
   const gameApp = new Map();
   // A finished game quest keeps its process for a random tail: real play overshoots, and closing on the exact second the quest completes is a pattern.
-  const gameTail = new Map();
+  // Discord beats a running game quest every 60 s. Three beats with no progress means the client is not counting the stand-in, so the lane closes it and moves on.
+  const gameTail = new Map(), gameStall = new Map(), GAME_STALL_MS = 180000;
   function gameTailMs(rand = Math.random) { const r = Math.min(1, Math.max(0, Number(rand()) || 0)); return 48000 + Math.round(r * 72000); }
   const paused = new Set(), pauseAllKept = new Set();
   const GAME_LIMIT_KEY = 'dqc-game-limit';
@@ -58,6 +59,7 @@
     gameApp.delete(id);
     activeGames.delete(id);
     gameTail.delete(id);
+    gameStall.delete(id);
     if (!appId || !mods) return;
     // Two quests can name the same application; the process stays while another quest on this lane still wants it.
     if (Array.from(gameApp.values()).indexOf(appId) >= 0) return;
@@ -72,6 +74,7 @@
     gameApp.set(quest.id, task.appId);
     activeGames.add(quest.id);
     gameTail.delete(quest.id);
+    gameStall.set(quest.id, { at: Date.now(), value: questValue(quest, task.key) });
     log('game started: ' + task.name, 'ok');
     const shared = Array.from(gameApp.values()).filter((value) => value === task.appId).length;
     if (shared > 1) log('same game: ' + task.name + ' · ' + shared + ' quests on one stand-in', 'ok');
@@ -91,6 +94,9 @@
       if (done && !gameTail.has(id)) { const tail = gameTailMs(); gameTail.set(id, Date.now() + tail); log((task ? task.name : id) + ' done · keeping the game open for ' + Math.round(tail / 1000) + 's', 'ok'); }
       const holding = done && state.selected.has(id) && !isHidden(id) && Date.now() < (gameTail.get(id) || 0);
       const alive = Boolean(quest) && (holding || (!done && !blocked.has(id) && !paused.has(id) && !isHidden(id) && state.selected.has(id) && task && isSupported(task, quest)));
+      if (alive && !done && task) { const value = questValue(quest, task.key), stall = gameStall.get(id);
+        if (!stall || value > stall.value) gameStall.set(id, { at: Date.now(), value });
+        else if (value < task.target && Date.now() - stall.at >= GAME_STALL_MS) { blocked.add(id); log('no progress from Discord for ' + task.name + ' · game closed', 'err'); releaseGame(mods, id); continue; } }
       if (!alive) { if (done) log((task ? task.name : id) + ' · game closed', 'ok'); releaseGame(mods, id); }
     }
     if (!state.running) return;
@@ -139,7 +145,7 @@
       if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
     }
     if (!mods.questStore && !mods.api && !domQuests().length) {
-      log('modules not found: reload (Ctrl+R) and paste again', 'err');
+      log('modules not found: reload (Ctrl+R) and paste again' + (moduleSource === 'none' ? ' · Discord Phoenix has no webpack · use the Electron client or the web userscript' : ''), 'err');
       stop();
       return;
     }
@@ -296,6 +302,6 @@
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen'; questPageAuto();
   // The timer test drives the real heartbeat, not a copy of it.
-  if (window.__dqcHarness) window.__dqcTest = {     debugText, copyDebug, mount, cardFor, render, modeName, applyMode, cycleMode, domQuests, apiQuests, refreshQuests, loadQuests, questReadInfo, streamKey, apiQuestsState, allQuests, modules, storeIn, apiIn, questList, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, desktopAccepted, suspendedStop, gameTail, gameTailMs, actionGapMs, queueJoin, queueClaim, rewardInfo, rewardText, rewardMeta, orbsOf, nitroOrbsOf, claimedOrbsOf, claimByAt, taskNote, rewardsConfigOf, rewardList, orbPair, taskOf, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, toggleHidden, clearHidden, togglePinned, readyClaimable, claimAllReady, summaryText, copySummary, dayText, copyDay, nextDeadlineText, planText, copyPlan, csvText, copyCsv, prefsData, prefsJson, prefsFill, exportPrefs, importPrefsText, importPrefs, togglePrefs, densityMode, cycleDensity, applyDensity, armAudio, beepReady, alertOn, videoDelay, paceMode, cyclePace, gameLimit, setGameLimit, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; }, questType, setQuestType, cycleType, selectableQuests, toggleSelectVisible, questReward, setQuestReward, cycleReward, rewardKind, minOrbs, minOrbsNext, setMinOrbs, cycleMinOrbs, isExpanded, questDetails, toggleDetails, resetFilters, toggleKeys, autoOnly, fitOnly, drivableQuest, fitsDeadline, toggleAuto, toggleFit, hideDone, toggleHideDone, workLeft, sortMode, sortLabel, budgetMinutes, budgetNext, budgetLabel, cycleBudget, budgetPlan, applyBudget, budgetApply, checkUpdate, applyUpdate, notifyOn, notifyReady, toggleNotify, paintNotify, historyWhen, historyRows, historyText, paintHistory, toggleHistory, copyHistory, clearHistory, armClearHistory, orbBalanceValue, orbBalanceOf, orbsText, paintBalance, refreshBalance, sealedFor, enrollBlockedUntil, fetchRewardCode, pickExecutable, gameDataFrom, loadGameData, applyGameData, cleanGameName, claimedQuests, syncClaimed, syncHistory, suspendedUntil, claimCode, afterClaimCode };
+  if (window.__dqcHarness) window.__dqcTest = {     debugText, copyDebug, mount, cardFor, render, modeName, applyMode, cycleMode, domQuests, apiQuests, refreshQuests, loadQuests, questReadInfo, streamKey, apiQuestsState, allQuests, modules, storeIn, apiIn, questList, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, desktopAccepted, suspendedStop, gameTail, gameTailMs, actionGapMs, queueJoin, queueClaim, rewardInfo, rewardText, rewardMeta, orbsOf, nitroOrbsOf, claimedOrbsOf, claimByAt, taskNote, rewardsConfigOf, rewardList, orbPair, taskOf, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, toggleHidden, clearHidden, togglePinned, readyClaimable, claimAllReady, summaryText, copySummary, dayText, copyDay, nextDeadlineText, planText, copyPlan, csvText, copyCsv, prefsData, prefsJson, prefsFill, exportPrefs, importPrefsText, importPrefs, togglePrefs, densityMode, cycleDensity, applyDensity, armAudio, beepReady, alertOn, videoDelay, paceMode, cyclePace, gameLimit, setGameLimit, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; }, questType, setQuestType, cycleType, selectableQuests, toggleSelectVisible, questReward, setQuestReward, cycleReward, rewardKind, minOrbs, minOrbsNext, setMinOrbs, cycleMinOrbs, isExpanded, questDetails, toggleDetails, resetFilters, toggleKeys, autoOnly, fitOnly, drivableQuest, fitsDeadline, toggleAuto, toggleFit, hideDone, toggleHideDone, workLeft, sortMode, sortLabel, budgetMinutes, budgetNext, budgetLabel, cycleBudget, budgetPlan, applyBudget, budgetApply, checkUpdate, applyUpdate, notifyOn, notifyReady, toggleNotify, paintNotify, historyWhen, historyRows, historyText, paintHistory, toggleHistory, copyHistory, clearHistory, armClearHistory, orbBalanceValue, orbBalanceOf, orbsText, paintBalance, refreshBalance, sealedFor, enrollBlockedUntil, fetchRewardCode, pickExecutable, gameDataFrom, loadGameData, applyGameData, cleanGameName, claimedQuests, syncClaimed, syncHistory, suspendedUntil, claimCode, afterClaimCode, allModules, moduleSource: () => moduleSource, pumpGames, gameStall, GAME_STALL_MS };
   window.addEventListener('beforeunload', stop);
 })();
