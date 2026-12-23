@@ -81,7 +81,11 @@ const invariants = [
   ['the real game exe is picked', 'pickExecutable'],
   ['a claimed reward code can be fetched', 'fetchRewardCode'],
   ['the enrolment block is read from the API too', 'enrollBlockedUntil'],
-  ['two quests on one game share a stand-in', 'const shared = Boolean(task.appId) && apps.has(task.appId);']
+  ['two quests on one game share a stand-in', 'const shared = Boolean(task.appId) && apps.has(task.appId);'],
+  ['claimed quests sync into history', 'syncClaimed'],
+  ['the API suspension is read', 'quest_access_suspended_until'],
+  ['excluded quests are read', 'excluded_quests'],
+  ['a shared game is logged', 'same game: ']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

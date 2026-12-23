@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.39.0 — 2026-12-23
+
+- **Claimed history sync**: at Start and on a quest re-read, the panel reads `GET /quests/@me/claimed` and adds any claimed quest missing from the local history with its real claimed time and Orbs. History, today Orbs, streak and the session summary now include quests claimed in the app or on another device. A sync with nothing new logs nothing.
+- **API suspension and excluded quests**: `GET /quests/@me` can return `quest_access_suspended_until`, `is_quest_access_suspended` and `excluded_quests`. The panel now reads them: a suspended account stops at Start and mid-run (the later of the store and API dates wins), and the setup check shows an `Excluded quests` row. `Info` logs the excluded count.
+- **Start date**: details show `starts <date>` for a quest that has not started yet, and the `SOON` pill names the start date.
+- **Shared game log**: when a second quest joins a live stand-in, the log says `same game: <name> · N quests on one stand-in`.
+- **Daily cap wording**: the footer line now says `cap 3 (13-17)` instead of `cap 3 (est.)`, because Discord's three-a-day cap applies to ages 13 to 17.
+- **Docs**: `docs/ROUND69.md` lists the round 6 research sources (Orion v4.11.x changelog, Discord Userdoccers quests docs, listeningkit and realphamdat `/quests/@me` fields, QuestUI, the public quest dataset scan) and the safety notes.
+- Tests: `tools/round438.test.js` (claimed list parsing, history sync, API suspension, excluded quests, start date, shared game log, daily cap text, source pins), wired into `npm run check`.
+
 ## 4.38.0 — 2026-12-23
 
 - **Real game data**: before a game stand-in starts, the panel reads the public application list (`GET /applications/public?application_ids=<id>`) and uses the real game name, icon, exe name, exe path and command line. The exe picker skips test builds and launchers, prefers a bare exe and does not double a rooted folder. When the client API is missing or the read fails, the old name-based stand-in is used.

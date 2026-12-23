@@ -91,14 +91,14 @@
   function doctorRows(info) {
     const i = info || {};
     const newer = i.checking ? 'checking…' : !i.latest ? 'not checked' : newerRelease(i.latest, i.version) ? 'yes · ' + i.latest : 'no';
-    return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.loaded ? i.quests + ' quests loaded' : 'not loaded'], ['Panel storage', i.storage ? 'read and write' : 'blocked'], ['Ready Orbs', i.rewards ? i.rewards + ' ready to claim' + (i.topOrbs ? ' · top ' + i.topOrbs : '') : 'none'], ['Best value', i.bestValue || 'none'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none'], ['Enrolment block', i.enrollBlock || 'none'], ['Quest access', i.access || 'clear']].map(([label, value]) => ({ label, value }));
+    return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.loaded ? i.quests + ' quests loaded' : 'not loaded'], ['Panel storage', i.storage ? 'read and write' : 'blocked'], ['Ready Orbs', i.rewards ? i.rewards + ' ready to claim' + (i.topOrbs ? ' · top ' + i.topOrbs : '') : 'none'], ['Best value', i.bestValue || 'none'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none'], ['Enrolment block', i.enrollBlock || 'none'], ['Quest access', i.access || 'clear'], ['Excluded quests', i.excluded || 'none']].map(([label, value]) => ({ label, value }));
   }
   function doctorInfo() {
     const last = state.lines.slice().reverse().find((line) => line.kind === 'err'), account = resolveAccount(), loaded = Boolean(state.mods && state.mods.questStore), best = state.quests.reduce((top, q) => valueRate(q) > (top ? valueRate(top) : 0) ? q : top, null);
     const missing = !account ? 'Open Discord while signed in.' : !loaded ? 'Open the Quests page once.' : '';
     let storage = true; try { localStorage.setItem('dqc-doctor-probe', '1'); storage = localStorage.getItem('dqc-doctor-probe') === '1'; localStorage.removeItem('dqc-doctor-probe'); } catch (err) { storage = false; }
-    const store = state.mods && state.mods.questStore, blockRaw = enrollBlockedUntil(state.mods), blockAt = blockRaw ? new Date(blockRaw).getTime() : 0, suspended = suspendedUntil(store);
-    return { version: VERSION, latest: state.latestRelease || '', checking: Boolean(state.doctorChecking), account, quests: state.quests.length, loaded, storage, rewards: state.quests.filter((q) => laneOf(q) === 'ready').reduce((sum, q) => sum + orbsOf(q), 0), topOrbs: state.quests.reduce((max, q) => Math.max(max, orbsOf(q)), 0), bestValue: best ? rateText(valueRate(best)) + ' · ' + taskOf(best).name : 'none', missing, lastError: last ? last.text : '', enrollBlock: Number.isFinite(blockAt) && blockAt > Date.now() ? 'blocked until ' + new Date(blockAt).toLocaleString() : 'none', access: suspended ? (suspended.getTime() === 0 ? 'suspended' : 'suspended until ' + suspended.toLocaleString()) : 'clear' };
+    const store = state.mods && state.mods.questStore, blockRaw = enrollBlockedUntil(state.mods), blockAt = blockRaw ? new Date(blockRaw).getTime() : 0, suspended = suspendedUntil(state.mods);
+    return { version: VERSION, latest: state.latestRelease || '', checking: Boolean(state.doctorChecking), account, quests: state.quests.length, loaded, storage, rewards: state.quests.filter((q) => laneOf(q) === 'ready').reduce((sum, q) => sum + orbsOf(q), 0), topOrbs: state.quests.reduce((max, q) => Math.max(max, orbsOf(q)), 0), bestValue: best ? rateText(valueRate(best)) + ' · ' + taskOf(best).name : 'none', missing, lastError: last ? last.text : '', enrollBlock: Number.isFinite(blockAt) && blockAt > Date.now() ? 'blocked until ' + new Date(blockAt).toLocaleString() : 'none', access: suspended ? (suspended.getTime() === 0 ? 'suspended' : 'suspended until ' + suspended.toLocaleString()) : 'clear', excluded: apiExcluded ? String(apiExcluded) : 'none' };
   }
   function renderDoctor(rows) {
     const box = state.ui && state.ui.querySelector('[data-doctor]'); if (!box) return;
@@ -123,8 +123,9 @@
     const store = mods.questStore;
     log('diagnose: ' + Object.keys(store).filter((k) => k.indexOf('quest') >= 0).join(', '));
     log('diagnose: blocked until ' + (store.questEnrollmentBlockedUntil || 'never'));
-    const suspended = suspendedUntil(store);
+    const suspended = suspendedUntil(mods);
     log('diagnose: access ' + (suspended ? (suspended.getTime() === 0 ? 'SUSPENDED' : 'suspended until ' + suspended.toLocaleString()) : 'clear'));
+    if (apiExcluded) log('diagnose: ' + apiExcluded + ' quest(s) excluded on this account');
     const list = allQuests(mods);
     const counts = { video: 0, game: 0, other: 0, joined: 0, done: 0 };
     for (const quest of list) {
@@ -210,6 +211,13 @@
       await copy(code);
       state.sig = ''; render();
     } catch (err) { log('reward code failed for ' + name + ': ' + errorText(err), 'err'); }
+  }
+  // Quests claimed in the app or on another device still belong in the local history, today Orbs and streak.
+  async function syncClaimed(mods) {
+    const rows = await claimedQuests(mods), known = new Set(histLoad().map((entry) => entry.id)); let added = 0;
+    for (const row of rows) { if (known.has(row.id)) continue; histAdd(row.id, row.name, row.orbs, row.at); known.add(row.id); added += 1; }
+    if (added) log('history synced: ' + rows.length + ' claimed on Discord · ' + added + ' new', 'ok');
+    return { total: rows.length, added };
   }
   // One cadence for the whole account, not one per quest: five parallel loops are five times the request rate against the same bucket, which is exactly what earns a 34-minute 429.
   const sent = new Map();

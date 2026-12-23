@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.38.0: a quest access suspension stops the run mid-flight, a finished game
+// 4.39.0: a quest access suspension stops the run mid-flight, a finished game
 // quest keeps its stand-in for a random tail, and the panel reads Discord's
 // own isProgressingOnDesktop flag to show whether the game was accepted.
 const assert = require('node:assert/strict');
@@ -46,7 +46,7 @@ function fakeMods(store, events) {
 }
 
 (async () => {
-  assert.equal(version, '4.38.0', 'the package carries the new version');
+  assert.equal(version, '4.39.0', 'the package carries the new version');
 
   // ---- gameTailMs: 48 s to 120 s, clamped --------------------------------
   const tailPanel = loadPanel([]);
@@ -257,9 +257,9 @@ function fakeMods(store, events) {
   assert.match(mainSrc, /gameTail\.clear\(\);/, 'stop clears the tail table');
   assert.match(workSrc, /desktopAccepted\(state\.mods, id\)/, 'the lane label reads the accepted flag');
   assert.match(read('package.json'), /tools\/round435\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.38\.0/, 'the changelog names 4.38.0');
-  assert.match(read('README.md'), /4\.38\.0/, 'the README names 4.38.0');
-  assert.match(read('docs/VERIFY.md'), /4\.38\.0/, 'VERIFY has the 4.38.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.39\.0/, 'the changelog names 4.39.0');
+  assert.match(read('README.md'), /4\.39\.0/, 'the README names 4.39.0');
+  assert.match(read('docs/VERIFY.md'), /4\.39\.0/, 'VERIFY has the 4.39.0 steps');
   assert.ok(fs.existsSync(path.join(root, 'docs', 'ROUND66.md')), 'the round 66 research doc exists');
   const lines = built.split('\n').length - 1;
   const left = BUDGET - lines;
