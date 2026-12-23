@@ -79,13 +79,16 @@ do not jump.
   footer stops there plus the pending/claimed and ready-to-claim lines. In
   Advanced, the other stats sit in two columns (time left, history, today
   Orbs, streak, Orbs open, queue line, balance) and the tool buttons sit in
-  `#dqc-tools`, one row that scrolls sideways.
+  `#dqc-tools`, one row that scrolls sideways. The count line adds
+  `QUEST ACCESS SUSPENDED` for a store or API suspension and `ENROLMENT BLOCKED`
+  for an enrolment block; its title names the date.
 - Dialogs: Check my setup, panel prefs and claim history cover the panel with
   a full-height sheet. The close button is easy to hit.
 - History rows: each row is a card with the quest name and a mono line for
   the local date, time and Orbs. The `sync` button reads the claimed quests
-  from Discord and adds the missing ones. The clear button turns red after
-  the first click and waits for the second.
+  from Discord and adds the missing ones; it works with the client API or the
+  web session. The clear button turns red after the first click and waits for
+  the second.
 
 ## Simple and Advanced
 
@@ -219,10 +222,13 @@ consoles when a quest has Xbox and PlayStation tasks. Details add
 dates. The name box also matches the reward name. A fresh `GET /quests/@me`
 clears an old API block, suspension or excluded count, and Start clears the old
 API state before the suspension check. When the client API is missing or fails,
-`GET /quests/@me/claimed` is read from `/api/v9` or `/api/v10`. On an account
-switch the balance starts at `—` until the new account is read, and old
-reward codes, alerts, API state, retry state, stream key and session lines are
-cleared.
+`GET /quests/@me/claimed`, `GET /quests/<id>/reward-code` and
+`GET /applications/public?application_ids=<id>` are read from `/api/v9` or
+`/api/v10` with cookies. A claim reply with no code fetches the reward code
+right away. `copy plan` adds `claim by ...` or `claim window ended` to ready
+quests. On an account switch the balance starts at `—` until the new account
+is read, and old reward codes, alerts, API state, retry state, stream key and
+session lines are cleared.
 
 ## Tests and renders
 

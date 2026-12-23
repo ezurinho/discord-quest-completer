@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.44.0: a reward code from the claim reply is saved and copied at once,
+// 4.45.0: a reward code from the claim reply is saved and copied at once,
 // a claim with no code fetches the reward code right away, video quests show
 // their video title in details, and the history dialog has a sync button.
 const assert = require('node:assert/strict');
@@ -27,7 +27,7 @@ function codeQuest(id) {
 }
 
 (async () => {
-  assert.equal(version, '4.44.0', 'the package carries the new version');
+  assert.equal(version, '4.45.0', 'the package carries the new version');
 
   const panel = loadPanel([]);
   const { api, document } = panel;
@@ -126,6 +126,7 @@ function codeQuest(id) {
   const noApiPanel = loadPanel([]);
   noApiPanel.document.querySelector('[data-history-open]').click();
   noApiPanel.api.state.mods = {};
+  noApiPanel.context.fetch = undefined;
   noApiPanel.document.querySelector('#dqc-history-sync').click();
   await sleep(30);
   assert.ok(noApiPanel.api.state.lines.some((line) => line.text === 'history sync needs the client API · open the Quests page and retry'), 'no API logs a clear line');
@@ -154,9 +155,9 @@ function codeQuest(id) {
   assert.match(panelSrc, /dqc-history-sync/, 'the history dialog has a sync button');
   assert.match(panelSrc, /function syncHistory\(\)/, 'syncHistory lives in the panel helpers');
   assert.match(read('package.json'), /tools\/round439\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.44\.0/, 'the changelog names 4.44.0');
-  assert.match(read('README.md'), /4\.44\.0/, 'the README names 4.44.0');
-  assert.match(read('docs/VERIFY.md'), /4\.44\.0/, 'VERIFY has the 4.44.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.45\.0/, 'the changelog names 4.45.0');
+  assert.match(read('README.md'), /4\.45\.0/, 'the README names 4.45.0');
+  assert.match(read('docs/VERIFY.md'), /4\.45\.0/, 'VERIFY has the 4.45.0 steps');
   assert.ok(fs.existsSync(path.join(root, 'docs', 'ROUND70.md')), 'the round 70 research doc exists');
   const lines = built.split('\n').length - 1;
   const left = BUDGET - lines;
