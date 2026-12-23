@@ -12,10 +12,11 @@
     if (quest.userStatus && quest.userStatus.enrolledAt) return true;
     if (enrollClosed) return false;
     if (!isSupported(taskOf(quest), quest)) return true;
-    try { await enqueue('/quests/' + quest.id + '/enroll', enrollBody(quest)); log('joined ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'ok'); return true; }
+    try { await enqueue('/quests/' + quest.id + '/enroll', enrollBody(quest)); quest.userStatus = Object.assign({}, quest.userStatus || {}, { enrolledAt: (quest.userStatus && quest.userStatus.enrolledAt) || new Date().toISOString() }); log('joined ' + questNameOf(quest), 'ok'); if (state.mods) pumpGames(state.mods); return true; }
     catch (err) {
-      // 404 here means the account cannot join it at all: expired, region-locked, or already claimed elsewhere. Retrying would only burn the queue.
-      if (err && err.status === 404) { blocked.add(quest.id); journalMark(quest.id, 'skipped'); log('cannot join: ' + (taskOf(quest) ? taskOf(quest).name : quest.id), 'err'); return true; }
+      // 404 here means the account cannot join it at all: expired, region-locked, or already claimed elsewhere. A captcha means the user has to join in Discord once; retrying would only burn the queue.
+      if (err && err.status === 404) { blocked.add(quest.id); journalMark(quest.id, 'skipped'); log('cannot join: ' + questNameOf(quest), 'err'); return true; }
+      if (err && err.body && (err.body.captcha_key || err.body.captcha_sitekey)) { log('join needs the captcha for ' + questNameOf(quest) + ' · join it in the Discord Quests tab', 'err'); return true; }
       log('enroll failed: ' + errorText(err), 'err'); return false;
     }
   }
@@ -36,36 +37,22 @@
   async function videoTick(quest, task) {
     if (coolDownLeft() || blocked.has(quest.id)) return; // a window left is a parked lane
     const current = Math.max(questValue(quest, task.key), sent.get(quest.id) || 0);
-    if (current >= task.target) {
-      log('done ' + task.name, 'ok');
-      return;
-    }
+    if (current >= task.target) { log('done ' + task.name, 'ok'); return; }
     const step = videoDelay() / 1000;
     const clock = videoClock.get(quest.id) || { base: current, at: Date.now() };
     videoClock.set(quest.id, clock);
-    const ceiling = clock.base + (Date.now() - clock.at) / 1000 + VIDEO_SLACK_S;
-    const next = Math.min(task.target, ceiling, Number((current + step).toFixed(6)));
+    const ceiling = clock.base + (Date.now() - clock.at) / 1000 + VIDEO_SLACK_S, next = Math.min(task.target, ceiling, Number((current + step).toFixed(6)));
     // A store that already sits at the ceiling means the player is ahead of us; posting a lower timestamp than the one stored is rejected, so the tick waits instead.
     if (next <= current) return;
     try {
-      await enqueue('/quests/' + quest.id + '/video-progress', { timestamp: next });
-      sent.set(quest.id, next);
+      await enqueue('/quests/' + quest.id + '/video-progress', { timestamp: next }); sent.set(quest.id, next);
       // Four posts in a row with the store unchanged means Discord is not taking the progress, whatever the request returns.
-      const observed = questValue(quest, task.key);
-      const last = stalls.get(quest.id);
-      const idle = last && observed <= last.value ? last.count + 1 : 0;
+      const observed = questValue(quest, task.key), last = stalls.get(quest.id), idle = last && observed <= last.value ? last.count + 1 : 0;
       stalls.set(quest.id, { value: observed, count: idle });
-      if (idle === 4) {
-        log(task.name + ': Discord is not accepting progress', 'err');
-        blocked.add(quest.id);
-      }
+      if (idle === 4) { log(task.name + ': Discord is not accepting progress', 'err'); blocked.add(quest.id); }
       log(task.name + ' · ' + Math.round(next) + '/' + Math.round(task.target) + ' s');
     } catch (err) {
-      if (err && err.status === 404) {
-        blocked.add(quest.id);
-        journalMark(quest.id, 'skipped');
-        log(task.name + ': not available on this account', 'err');
-      } else log('video error: ' + errorText(err), 'err');
+      if (err && err.status === 404) { blocked.add(quest.id); journalMark(quest.id, 'skipped'); log(task.name + ': not available on this account', 'err'); } else log('video error: ' + errorText(err), 'err');
     }
   }
   const claimBusy = new Set();
@@ -75,14 +62,9 @@
   function hydrateSaved() {
     const saved = accountKey('dqc-opted-out');
     if (saved) state.optedOut = new Set([...state.optedOut, ...loadIds(saved)]);
-    journalLoad();
-    state.hidden = loadIds(accountKey('dqc-hidden'));
-    state.pinned = loadIds(accountKey('dqc-pinned'));
-    state.expanded = loadIds(accountKey('dqc-expanded'));
-    blocked.clear();
-    state.journal.forEach((entry, id) => {
-      if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id);
-    });
+    journalLoad(); blocked.clear();
+    state.hidden = loadIds(accountKey('dqc-hidden')); state.pinned = loadIds(accountKey('dqc-pinned')); state.expanded = loadIds(accountKey('dqc-expanded'));
+    state.journal.forEach((entry, id) => { if (entry.state === 'skipped' && journalFresh(entry)) blocked.add(id); });
   }
   function rememberClaimed(id) { journalMark(id, 'done'); }
   function rememberClaimFailed(id) { journalMark(id, 'failed'); }
@@ -120,54 +102,44 @@
   function diagnose() {
     const mods = state.mods || modules(); log('diagnose: modules ' + moduleSource);
     if (!mods.questStore) { log('diagnose: no quest store' + (moduleSource === 'none' ? ' · Discord Phoenix has no webpack · use the Electron client or the web userscript' : ''), 'err'); return; }
-    const store = mods.questStore;
+    const store = mods.questStore, suspended = suspendedUntil(mods), list = allQuests(mods), counts = { video: 0, game: 0, other: 0, joined: 0, done: 0 };
     log('diagnose: ' + Object.keys(store).filter((k) => k.indexOf('quest') >= 0).join(', '));
     log('diagnose: blocked until ' + (store.questEnrollmentBlockedUntil || 'never'));
-    const suspended = suspendedUntil(mods);
     log('diagnose: access ' + (suspended ? (suspended.getTime() === 0 ? 'SUSPENDED' : 'suspended until ' + suspended.toLocaleString()) : 'clear'));
     if (apiExcluded) log('diagnose: ' + apiExcluded + ' quest(s) excluded on this account');
-    const list = allQuests(mods);
-    const counts = { video: 0, game: 0, other: 0, joined: 0, done: 0 };
-    for (const quest of list) {
-      const task = taskOf(quest);
-      if (!task) continue;
-      if (task.type === 'VIDEO') counts.video += 1; else if (task.type === 'GAME') counts.game += 1; else counts.other += 1;
-      if (quest.userStatus && quest.userStatus.enrolledAt) counts.joined += 1;
-      if (quest.userStatus && quest.userStatus.completedAt) counts.done += 1;
-    }
+    for (const quest of list) { const task = taskOf(quest); if (!task) continue; if (task.type === 'VIDEO') counts.video += 1; else if (task.type === 'GAME') counts.game += 1; else counts.other += 1; if (quest.userStatus && quest.userStatus.enrolledAt) counts.joined += 1; if (quest.userStatus && quest.userStatus.completedAt) counts.done += 1; }
     log('diagnose: ' + list.length + ' quests · ' + counts.video + ' video · ' + counts.game + ' game · ' + counts.other + ' other · ' + counts.joined + ' joined · ' + counts.done + ' done');
     for (const id of activeGames) { const ok = desktopAccepted(mods, id); if (ok !== null) log('diagnose: game ' + id + ' accepted: ' + (ok ? 'yes' : 'no')); }
-    const soon = list.filter((q) => startsAt(q)).length;
+    const soon = list.filter((q) => startsAt(q)).length, sample = list.find((q) => { const t = taskOf(q); return t && t.type === 'VIDEO'; });
     if (soon) log('diagnose: ' + soon + ' quest(s) have not started yet');
-    const sample = list.find((q) => { const t = taskOf(q); return t && t.type === 'VIDEO'; });
-    if (sample) {
-      const task = taskOf(sample);
-      log('diagnose: ' + task.name + ' · keys ' + taskKeysOf(configOf(sample).tasks).join('|') + ' · app ' + (task.appId || 'none') + ' · ' + orbsOf(sample) + ' orbs');
-    }
+    if (sample) { const task = taskOf(sample); log('diagnose: ' + task.name + ' · keys ' + taskKeysOf(configOf(sample).tasks).join('|') + ' · app ' + (task.appId || 'none') + ' · ' + orbsOf(sample) + ' orbs'); }
   }
+  function claimOutcome(res) { const body = res && (res.body !== undefined ? res.body : res); if (!body || typeof body !== 'object') return { ok: true, note: '' }; const errors = Array.isArray(body.errors) ? body.errors : [], hasAt = 'claimed_at' in body || 'claimedAt' in body, at = body.claimed_at || body.claimedAt, first = errors[0], note = errors.length ? String((first && (first.message || first.code)) || 'reward error') : ''; return { ok: hasAt ? Boolean(at) : !errors.length, note }; }
   const stalls = new Map();
   async function claim(quest, manual) {
     if (!quest || claimBusy.has(quest.id)) return;
     claimBusy.add(quest.id);
     const name = taskOf(quest) ? taskOf(quest).name : quest.id;
+    let hit = null, lastErr = null, captcha = false, tries = 0;
     try {
-      const res = await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest));
-      rememberClaimed(quest.id); histAdd(quest.id, name, claimedOrbsOf(quest)); log('claimed ' + name, 'ok');
-      await afterClaimCode(quest, name, res);
-      if (state.balance !== null) refreshBalance(false);
-    } catch (err) {
-      // One retry: a claim that lost a race with the completion heartbeat is worth another try, a 404 or a captcha is not.
-      const captcha = Boolean(err && err.body && (err.body.captcha_key || err.body.captcha_sitekey)); let done = false, res = null;
-      if (err && err.status !== 404 && !captcha) {
-        try { if (await sleep(3000)) { res = await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest)); done = true; } } catch (again) { /* the second refusal is the answer */ }
+      // One retry: a claim that lost a race with the completion heartbeat is worth another try, a 404 or a captcha is not. A 2xx without claimed_at, or with errors, did not claim the reward.
+      for (let attempt = 0; attempt < 2 && !hit; attempt += 1) {
+        if (attempt && !(await sleep(3000))) break;
+        tries += 1;
+        try { const res = await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest)), out = claimOutcome(res); if (out.ok) hit = { res, note: out.note }; else lastErr = { status: 0, body: { message: out.note || 'reward not confirmed' } }; }
+        catch (err) { lastErr = err; captcha = Boolean(err && err.body && (err.body.captcha_key || err.body.captcha_sitekey)); if (captcha || (err && err.status === 404)) break; }
       }
-      if (done) {
-        rememberClaimed(quest.id); histAdd(quest.id, name, claimedOrbsOf(quest)); log('claimed ' + name + ' (second try)', 'ok');
-        await afterClaimCode(quest, name, res);
+      if (!hit) { const fresh = state.mods && typeof refreshQuests === 'function' ? refreshQuests(state.mods).find((row) => row.id === quest.id) : null; if (fresh && fresh.userStatus && fresh.userStatus.claimedAt) hit = { res: null, note: '', quest: fresh }; }
+      if (hit) {
+        if (hit.note) log('claim for ' + name + ' had a reward error: ' + hit.note, 'warn');
+        quest.userStatus = Object.assign({}, quest.userStatus || {}, { claimedAt: (hit.quest && hit.quest.userStatus && hit.quest.userStatus.claimedAt) || (quest.userStatus && quest.userStatus.claimedAt) || new Date().toISOString() });
+        rememberClaimed(quest.id); histAdd(quest.id, name, claimedOrbsOf(quest)); log('claimed ' + name + (tries > 1 ? ' (second try)' : ''), 'ok');
+        await afterClaimCode(quest, name, hit.res);
         if (state.balance !== null) refreshBalance(false);
       } else {
         rememberClaimFailed(quest.id);
-        log(captcha ? 'claim needs the captcha for ' + name + ' · claim it in the Discord Quests tab' : 'claim failed' + (manual ? ' again' : '') + ' for ' + name + ': ' + errorText(err) + ' · press CLAIM on the card', 'err');
+        const unknown = lastErr && lastErr.body && Number(lastErr.body.code) === 10008;
+        log(captcha ? 'claim needs the captcha for ' + name + ' · claim it in the Discord Quests tab' : 'claim failed' + (manual ? ' again' : '') + ' for ' + name + ': ' + errorText(lastErr) + (unknown ? ' · press CLAIM on the card or claim it in Discord' : ' · press CLAIM on the card'), 'err');
       }
     } finally {
       claimBusy.delete(quest.id);

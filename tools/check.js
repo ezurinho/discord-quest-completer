@@ -92,7 +92,11 @@ const invariants = [
   ['a claim captcha is named', 'captcha_key'],
   ['a stalled game is closed', 'no progress from Discord for '],
   ['the game title is shown', 'game_title'],
-  ['Vencord webpack is used', 'Vencord']
+  ['Vencord webpack is used', 'Vencord'],
+  ['a claim reply must confirm the reward', 'function claimOutcome'],
+  ['a join captcha is named', 'join needs the captcha for '],
+  ['hide activity flips the Discord setting', 'showCurrentGame'],
+  ['the publisher is shown', 'game_publisher']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

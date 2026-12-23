@@ -40,7 +40,8 @@ for (const name of ['data-count', 'data-next-deadline', 'data-closing', 'data-sp
 }
 const tools = document.querySelector('#dqc-tools');
 assert.equal(tools.parentNode, foot, 'the tools row is a direct child of the footer');
-assert.equal(tools.querySelectorAll('[role="button"]').length, 13, 'thirteen role=button tools sit in the row');
+assert.equal(tools.querySelectorAll('[role="button"]').length, 14, 'fourteen role=button tools sit in the row');
+assert.equal(tools.querySelector('[data-hide-activity]').getAttribute('aria-pressed'), 'false', 'the hide activity tool starts off');
 assert.equal(tools.querySelector('[data-prefs]').tagName, 'BUTTON', 'prefs is a native button');
 assert.equal(foot.children[foot.children.length - 1].textContent, 'Ctrl+Shift+I to reopen', 'the reopen hint is the last footer child');
 assert.equal(document.querySelector('[data-keys]').textContent, 'keys', 'the keys control keeps its label');

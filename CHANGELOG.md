@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.42.0 — 2026-12-23
+
+- **Claim reply checks**: a claim reply is read before the reward counts. A reply with `claimed_at` set counts, and a non-empty `errors` list is logged as `claim for <name> had a reward error: <message>`. A reply with `claimed_at: null` or errors and no claim does not count: the panel retries once, then saves the claim as failed and keeps the `CLAIM` pill. A claimed or recovered quest gets its `claimedAt` at once so the count, card and history update right away. Discord's `Unknown Message` (code 10008) refusal logs `press CLAIM on the card or claim it in Discord`, and after a failed claim the panel reads the quest store once more: if the store shows `claimedAt`, the claim counts as done.
+- **Ready to claim pill**: a completed quest with no claim shows the `CLAIM` pill and a click claims it. A claimed quest never shows `CLAIM`, even when the journal held a failed entry, and a claimed quest clears that entry. The render signature includes `claimedAt`.
+- **Join captcha and join-first game lane**: a join that Discord answers with a captcha (`captcha_key` or `captcha_sitekey`) is named and not retried (`join needs the captcha for <name> · join it in the Discord Quests tab`). A good join marks the quest joined at once, and the game lane waits for the join before it starts a stand-in. Stop now clears the stand-in table so Start in the same page announces the stand-in again.
+- **Hide activity toggle**: new opt-in `hide activity` control in the Advanced footer tools. It flips Discord's `status.showCurrentGame` setting off while a stand-in game is alive and puts it back when the last stand-in closes, on Stop and on `pagehide`. A restore marker puts the setting back after a crash or reload. With no user settings module it skips with `hide activity needs the Discord desktop settings · skipped`. The pref travels with prefs export and import.
+- **Search and details**: the name filter also matches `game_title`, `game_publisher` and the task title and description. Details show `by <game_publisher>` when it adds something new.
+- **Docs**: `docs/ROUND72.md` lists the round 9 research sources (Orion `claimed_at` check and hide activity adapter, Discord Userdoccers claim-reward reply fields, the 1,421-quest public scan, Plyxen/discord-quests, QuestFlow, phoenix-quest-completer, Playmark and the Activity Sharing FAQ) and the safety notes.
+- Tests: `tools/round441.test.js` (claim reply checks, Unknown Message recovery, ready pill, join captcha, join-first game lane, Stop and Start stand-in, name filter, publisher, hide activity, source pins), wired into `npm run check`.
+
 ## 4.41.0 — 2026-12-23
 
 - **Vencord and largest webpack runtime**: the module scan now picks the webpack runtime with the largest module cache, because Discord ships a small Sentry runtime beside the real one. When `webpackChunkdiscord_app` is missing or empty, it falls back to `window.Vencord.Webpack` (`cache` or `wreq.c`). `diagnose` logs `diagnose: modules native`, `vencord` or `none`, and with no modules it names Discord Phoenix (`Discord Phoenix has no webpack · use the Electron client or the web userscript`).

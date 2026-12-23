@@ -1,3 +1,15 @@
+## Claim reply checks, join captcha and hide activity (4.42.0)
+
+1. Claim a quest whose reply has `claimed_at` set and a non-empty `errors` list: the log says `claim for <name> had a reward error: <message>`, the claim is logged as `claimed <name>`, the card says `DONE` and the header count updates at once.
+2. Claim a quest whose reply has `claimed_at: null`: the panel retries once, then logs `claim failed for <name>: reward not confirmed · press CLAIM on the card`, saves the claim as failed and keeps the `CLAIM` pill. A quest that is completed with no claim shows the `CLAIM` pill; a claimed quest shows `DONE` even when the journal held a failed entry.
+3. Claim a quest where Discord answers `Unknown Message` (code 10008) but the quest store already shows `claimedAt`: the log says `claimed <name>` and the card says `DONE`. With no claim in the store the log adds `press CLAIM on the card or claim it in Discord`.
+4. Join a quest that Discord answers with a captcha: the log says `join needs the captcha for <name> · join it in the Discord Quests tab`, the join is not retried and no stand-in starts for it. A good join marks the quest joined at once and the game stand-in starts.
+5. Start a game quest, press Stop and Start again in the same page: the stand-in is announced again with a new `RUNNING_GAMES_CHANGE` add event.
+6. Switch to Advanced and press `hide activity` while a stand-in runs: Discord's `Display current activity as a status message` setting turns off, the log says `activity hidden while quests run · Stop puts it back`, and Stop puts it back with `activity setting restored`. After a reload with the restore marker the next load logs `activity setting restored after the last run`.
+7. Type a publisher, a game title or a task title in the search box: matching quests stay. Open `details`: the line shows `by <publisher>` when it adds something new.
+
+Pass: `tools/round441.test.js` passes. Run `npm run check`.
+
 ## Vencord fallback, claim captcha and game stall watchdog (4.41.0)
 
 1. On a client with Vencord and no `webpackChunkdiscord_app`, press `Info`: the log says `diagnose: modules vencord` and the quest store is read. With no modules at all it says `diagnose: modules none` and `diagnose: no quest store · Discord Phoenix has no webpack · use the Electron client or the web userscript`.
