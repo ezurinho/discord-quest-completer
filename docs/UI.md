@@ -203,6 +203,16 @@ toggle flips Discord's `status.showCurrentGame` off while a stand-in is alive
 and restores it when the last one closes, on Stop and on pagehide; a restore
 marker in localStorage lets the next load put it back after a crash.
 
+## Content notes
+
+The card meta and progress bar read quest progress from a Map or a plain object,
+and a video progress reply paints the new value at once. The pill tooltip and
+task note name both consoles when a quest has Xbox and PlayStation tasks.
+Details add `reward expires <date>` and `code expires <date>` when Discord
+sends those dates. The name box also matches the reward name. On an account
+switch the balance starts at `—` until the new account is read, and old
+reward codes, alerts and session lines are cleared.
+
 ## Tests and renders
 
 - `tools/panel-theme.test.js`, `tools/panel-layout.test.js`,

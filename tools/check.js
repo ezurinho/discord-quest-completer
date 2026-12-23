@@ -96,7 +96,15 @@ const invariants = [
   ['a claim reply must confirm the reward', 'function claimOutcome'],
   ['a join captcha is named', 'join needs the captcha for '],
   ['hide activity flips the Discord setting', 'showCurrentGame'],
-  ['the publisher is shown', 'game_publisher']
+  ['the publisher is shown', 'game_publisher'],
+  ['Map progress is read', 'progress instanceof Map'],
+  ['a video reply merges the quest status', 'body.quest_user_status'],
+  ['the render signature follows names and dates', 'task && task.name'],
+  ['claimed history uses the claimed Orb amount', 'claimedOrbsOf({ config, userStatus: status })'],
+  ['an account switch clears the old balance', 'state.balanceStale'],
+  ['reward and code expiry are shown', 'reward expires '],
+  ['a console pair names both consoles', 'task.consoles && task.consoles.length > 1'],
+  ['the desktop video key wins', "key === 'WATCH_VIDEO'"]
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

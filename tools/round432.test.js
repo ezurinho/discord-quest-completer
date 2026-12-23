@@ -28,15 +28,15 @@ function panelForApply() {
 }
 
 (async () => {
-  assert.equal(version, '4.42.0', 'the package carries the new version');
+  assert.equal(version, '4.43.0', 'the package carries the new version');
 
   // Userscript metadata: Tampermonkey checks the release asset and updates by itself.
   const userscript = read(USER);
   const head = userscript.slice(0, userscript.indexOf('// ==/UserScript=='));
-  assert.match(head, /^\/\/ @version\s+4\.42\.0$/m, 'the userscript version matches the package');
+  assert.match(head, /^\/\/ @version\s+4\.43\.0$/m, 'the userscript version matches the package');
   assert.match(head, /^\/\/ @updateURL\s+https:\/\/github\.com\/ezurinho\/discord-quest-completer\/releases\/latest\/download\/discord-quest-completer\.user\.js$/m, '@updateURL points at the latest release asset');
   assert.match(head, /^\/\/ @downloadURL\s+https:\/\/github\.com\/ezurinho\/discord-quest-completer\/releases\/latest\/download\/discord-quest-completer\.user\.js$/m, '@downloadURL points at the latest release asset');
-  assert.ok(userscript.includes("const VERSION = '4.42.0';"), 'the userscript body carries the new version');
+  assert.ok(userscript.includes("const VERSION = '4.43.0';"), 'the userscript body carries the new version');
 
   // The panel asks only the release API; there is no raw branch fallback.
   const offline = loadPanel();

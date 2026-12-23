@@ -45,7 +45,10 @@
     // A store that already sits at the ceiling means the player is ahead of us; posting a lower timestamp than the one stored is rejected, so the tick waits instead.
     if (next <= current) return;
     try {
-      await enqueue('/quests/' + quest.id + '/video-progress', { timestamp: next }); sent.set(quest.id, next);
+      const res = await enqueue('/quests/' + quest.id + '/video-progress', { timestamp: next }); sent.set(quest.id, next);
+      // The reply is the quest user status: merge it so progress, card, ETA and the stall check move at once.
+      const body = res && (res.body !== undefined ? res.body : res), status = body && (body.quest_user_status || body.user_status || body.questUserStatus || (body.progress || body.completed_at || body.completedAt || body.claimed_at || body.claimedAt ? body : null));
+      if (status) quest.userStatus = Object.assign({}, quest.userStatus || {}, normStatus(status));
       // Four posts in a row with the store unchanged means Discord is not taking the progress, whatever the request returns.
       const observed = questValue(quest, task.key), last = stalls.get(quest.id), idle = last && observed <= last.value ? last.count + 1 : 0;
       stalls.set(quest.id, { value: observed, count: idle });
@@ -330,8 +333,8 @@
       while (activityDriven(quest, task)) {
         if (suspendedStop(mods)) break;
         const res = await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: false });
-        const progress = (res && res.body && res.body.progress) || {}, reported = progress[task.key] || progress.PLAY_ACTIVITY, value = Number(reported && reported.value);
-        if (Number.isFinite(value)) { quest.userStatus = quest.userStatus || {}; quest.userStatus.progress = quest.userStatus.progress || {}; quest.userStatus.progress[task.key] = { value }; }
+        const progress = (res && res.body && res.body.progress) || {}, reported = progressEntry(progress, task.key) || progressEntry(progress, 'PLAY_ACTIVITY'), value = Number(reported && reported.value);
+        if (Number.isFinite(value)) setQuestValue(quest, task.key, value);
         if (Number.isFinite(value) && value > last) { last = value; idle = 0; } else idle++;
         if (idle >= 4) { log(task.name + ': Discord is not accepting activity beats', 'err'); stalled = true; break; }
         if (Number.isFinite(value) && value >= task.target) break;

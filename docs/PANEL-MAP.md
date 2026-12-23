@@ -21,4 +21,4 @@ The console runs one paste file. The work code lives in short functions in
 The panel does not have tabs or separate windows. These IDs are regions of the
 same root panel. The only selector that opens a hidden panel is `#dqc-bubble`.
 
-| `#dqc-doctor` | Setup check screen | The `#dqc-doctor-open` button opens it | `openDoctor()` | `src/45-work-lanes.js:90` | `discord-quest-completer.js:734` |
+| `#dqc-doctor` | Setup check screen | The `#dqc-doctor-open` button opens it | `openDoctor()` | `src/45-work-lanes.js:93` | `discord-quest-completer.js:736` |

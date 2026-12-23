@@ -1,3 +1,16 @@
+## Live progress replies, console keys and account switch (4.43.0)
+
+1. Start a video quest. When `POST /quests/<id>/video-progress` answers with a quest user status, the card meta, progress bar, percent, ETA and header update at once instead of waiting for the next pulse. A reply without a status keeps the old progress.
+2. Open a quest whose progress arrives as a `Map` instead of a plain object: the card shows the real amount and percent, and the video tick starts from that amount, not from zero.
+3. Open a quest with both `PLAY_ON_XBOX` and `PLAY_ON_PLAYSTATION`: it is MANUAL, the checkbox is off, the pill tooltip says `Needs a linked Xbox or PlayStation`, and `details` starts with `console · target <N> s`. A single console key keeps `Needs a linked Xbox` or `Needs a linked PlayStation`.
+4. Open a quest with both `WATCH_VIDEO` and `WATCH_VIDEO_ON_MOBILE`: the task key is `WATCH_VIDEO`, so the desktop video lane drives it.
+5. Rename a quest, join it in Discord, change its start date or end date: the card name, pill (`QUEUE`) and `ends in` text update on the next render.
+6. Sync claimed history with a Nitro quest: `history`, today Orbs, streak and the session summary use `orb_quantity_claimed` when Discord sends it, and the reward amount when the field is missing.
+7. Switch Discord account while the panel is open: the footer shows `balance —` instead of the old account number, the old reward code is gone, and a click on the balance reads `/users/@me/virtual-currency/balance` for the new account. A currency store value that differs from the fresh read stays untrusted.
+8. Open `details` on a quest whose reward has `expires_at` or whose config has `reward_code_expires_at`: the line shows `reward expires <date>` and `code expires <date>`. Type a reward name such as `Goose Thug` in the search box: the quest stays.
+
+Pass: `tools/round442.test.js` passes. Run `npm run check`.
+
 ## Claim reply checks, join captcha and hide activity (4.42.0)
 
 1. Claim a quest whose reply has `claimed_at` set and a non-empty `errors` list: the log says `claim for <name> had a reward error: <message>`, the claim is logged as `claimed <name>`, the card says `DONE` and the header count updates at once.

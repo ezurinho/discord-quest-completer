@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.43.0 — 2026-12-23
+
+- **Progress maps and live video replies**: quest progress is read from a `Map` or a plain object, so the card, percent, ETA, filters and video clock show the real amount on every Discord build. Activity heartbeats write to either shape too. A video progress reply is a quest user status: the tick merges it at once, so the card, progress bar, percent, ETA and stall check update without waiting for the next pulse. A reply without a status keeps the old behavior.
+- **Desktop video and console keys**: when a quest offers desktop and mobile video tasks, `WATCH_VIDEO` wins even if the task map puts the mobile key first. A quest with both `PLAY_ON_XBOX` and `PLAY_ON_PLAYSTATION` is a console quest, not a desktop game: the checkbox stays off and the pill tooltip and task note say `Needs a linked Xbox or PlayStation` / `link your Xbox or PlayStation account`. A single console key keeps the Xbox or PlayStation wording.
+- **Fresh cards**: the render signature includes the task name and title, join date, start date, claim-by date and end time text. A renamed quest, a new join, a new start date, a new claim-by date or a ticking end time repaints on the next render.
+- **Claimed Orbs in history sync**: `GET /quests/@me/claimed` uses `orb_quantity_claimed` when Discord sends it and the reward amount when the field is missing. History, today Orbs, streak and the session summary now carry the real claimed amount.
+- **Account switch cleanup**: an account switch clears the old cached balance, reward codes, ready alert state, expiring alert state, session line and balance ownership. While the currency store may still carry the old account's number, the footer shows `balance —` and a manual refresh reads `/users/@me/virtual-currency/balance` for the new account. A store value that matches the fresh read is trusted again.
+- **Reward dates and reward search**: details show `reward expires <date>` from reward `expires_at` and `code expires <date>` from `reward_code_expires_at` when present. The name filter also matches the reward name.
+- **Docs**: `docs/ROUND73.md` lists the round 10 research sources (Orion v4.11.x code and changelog, Discord Userdoccers quests docs, the 1,421-quest public scan, QuestFlow, QuestUI, phoenix-quest-completer, Light, Playmark and the Multi-Quests and Video Quests press releases) and the safety notes.
+- Tests: `tools/round442.test.js` (Map progress, video reply merge, console pair, desktop video key, render signature, claimed Orbs, account switch, reward and code expiry, reward search, source pins), wired into `npm run check`.
+
 ## 4.42.0 — 2026-12-23
 
 - **Claim reply checks**: a claim reply is read before the reward counts. A reply with `claimed_at` set counts, and a non-empty `errors` list is logged as `claim for <name> had a reward error: <message>`. A reply with `claimed_at: null` or errors and no claim does not count: the panel retries once, then saves the claim as failed and keeps the `CLAIM` pill. A claimed or recovered quest gets its `claimedAt` at once so the count, card and history update right away. Discord's `Unknown Message` (code 10008) refusal logs `press CLAIM on the card or claim it in Discord`, and after a failed claim the panel reads the quest store once more: if the store shows `claimedAt`, the claim counts as done.
