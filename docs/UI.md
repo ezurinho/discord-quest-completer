@@ -115,6 +115,16 @@ and saves the choice under `dqc-mode`.
 - The notify toggle turns gold when desktop notifications are on. The balance
   reads `balance —` until a number is known.
 - The `qc` chip after Hide uses the panel theme tokens in dark, light and rgb.
+- A completed quest with no claim shows the gold `CLAIM` pill; a click claims
+  the reward, and the tooltip reads `Claim the reward`. A claimed quest never
+  shows `CLAIM`; a failed journal entry is cleared when the quest shows claimed.
+- The Advanced tools have a `hide activity` toggle. When on, it turns
+  Discord's `Display current activity as a status message` setting off while a
+  stand-in game runs and puts it back on Stop, on pagehide or on the next load
+  after a crash. With no user settings module the log says
+  `hide activity needs the Discord desktop settings · skipped`.
+- The name filter also matches game titles, publishers and task titles. Details
+  show `by <publisher>` when the publisher adds something new.
 
 ## Accessibility
 
@@ -185,7 +195,13 @@ panel reads the public application list for the app id and uses the real game
 name, icon, exe name, exe path and command line. The exe picker skips test
 builds and launchers, prefers a bare exe and does not double a rooted folder.
 With no client API or a failed read, the stand-in keeps the name-based
-fallback.
+fallback. The game lane waits for the join before it starts a stand-in: an
+unjoined quest gets no fake process, a captcha join leaves none behind, and a
+good join fills the lane right away. Stop clears the stand-in table, so Start
+in the same page creates and announces the stand-in again. The `hide activity`
+toggle flips Discord's `status.showCurrentGame` off while a stand-in is alive
+and restores it when the last one closes, on Stop and on pagehide; a restore
+marker in localStorage lets the next load put it back after a crash.
 
 ## Tests and renders
 

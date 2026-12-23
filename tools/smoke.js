@@ -809,7 +809,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   if (!announced) failures.push('no game was announced to the client');
   else {
     if (!Array.isArray(announced.games)) failures.push('the game event has no games array');
-    else if (!announced.games.some((g) => ['999', '1111', '888'].indexOf(String(g.id)) >= 0)) failures.push('the stand-in is missing from the games array');
+    else if (!announced.games.some((g) => String(g.id) === String(announced.added[0] && announced.added[0].id))) failures.push('the stand-in is missing from the games array');
     // Discord lowercases game fields in its own handler; an undefined one throws there.
     if (typeof announced.added[0].distributor !== 'string') failures.push('the stand-in has no distributor string');
     if (announced.added[0].someFieldNobodySets !== '') failures.push('an unknown string field is not an empty string');
