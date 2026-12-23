@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.46.0 — 2026-12-23
+
+- **Public quest config for page quests**: quests read from the Quests page DOM had only a title and a card. The panel now reads `GET /api/v9/quests/<id>` and then `/api/v10/quests/<id>` with no cookies, caches the reply and fills the real name, task target, base Orbs, Nitro Orbs, claim deadline and end date. It fills up to 20 quests in small batches, retries after a failed read, and runs on load and on the pulse.
+- **Activity pills tell the truth**: a done activity shows `DONE` even when it is blocked, a done unclaimed activity shows `CLAIM`, and a beating activity shows `RUNNING`. Only a joined activity beats: a paused or unjoined activity sends no heartbeat. The beat paints the card when it starts and when it ends.
+- **Paced actions wait for the last request**: the join and claim queue now waits for the last request to finish before it starts the gap timer. Stop bumps the queue generation and clears the busy flag, so a stopped queue cannot run later.
+- **Claim history keeps the real time**: a claim reply with `claimed_at` stores that time in history, and a fresh status with `claimedAt` wins over the local clock. Claimed rows without `claimed_at` use the quest end date. `claimOutcome` returns the claimed time.
+- **Reply status merges progress keys**: enroll, video-progress and heartbeat replies merge each progress key instead of replacing the whole progress map, so an OR quest keeps the best progress from another key.
+- **Game data retries after a failed read**: a failed or empty game data read clears the cache, so the next try asks again. The web fallback tries `/api/v9` and then `/api/v10`.
+- **Balance falls back to v9**: `refreshBalance` tries the client API, then `/api/v10` and then `/api/v9` with cookies, and logs `balance unavailable` with the reason.
+- **Start stops with a clear line without the client API**: with no client API the run logs `no client API · cannot send progress · reload the page or use the desktop app` and stops instead of doing nothing.
+- **Setup check counts API quests**: the setup check counts quests loaded from the client API, so it no longer asks for the Quests page when the API works. The stream key is set on mount and cleared on Stop.
+- Tests: `tools/round445.test.js`.
+
 ## 4.45.0 — 2026-12-23
 
 - **Footer account gates**: the footer passed the quest store to `suspendedUntil` instead of the modules, so a store suspension never showed there. It now shows `QUEST ACCESS SUSPENDED` for a store or API suspension and `ENROLMENT BLOCKED` for an enrolment block, and the count title names the date.

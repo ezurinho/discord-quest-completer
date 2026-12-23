@@ -90,7 +90,7 @@ assert.equal(orbsOf(tiered), orbsOf(tiered), 'repeatable');
 assert.match(client, /async function loadQuests\(mods\) \{ const local = refreshQuests\(mods\), read = await apiQuestsState\(mods\), api = read\.quests;/, 'loadQuests awaits the real GET /quests/@me before returning');
 assert.ok(!/async function loadQuests\(mods\) \{ const list = refreshQuests\(mods\); if \(list\.length\) return list;/.test(client), 'no early return before the endpoint');
 assert.match(client, /function apiQuestsState\(mods\)[\s\S]*?'\/quests\/@me'[\s\S]*?\/api\/' \+ ver \+ '\/quests\/@me/, 'api.get then fetch of /api/v9/quests/@me');
-assert.match(client, /return mergeQuests\(api, local\)\.map/, 'endpoint quests win over page cards, page extras stay');
+assert.match(client, /return enrichQuests\(mergeQuests\(api, local\)\.map/, 'endpoint quests win over page cards, page extras stay');
 assert.ok(lanes.includes('state.questsLoading = true; state.questsRead = null; state.quests = await loadQuests(mods); state.questsRead = questReadInfo(); state.questsLoading = false;'), 'loading flag wraps the await');
 assert.match(work, /state\.questsLoading && !\(state\.quests \|\| \[\]\)\.length \? \{ text: 'loading quests…'/, 'the footer says loading instead of 0 pending while the endpoint answers');
 assert.match(source, /function normStatus\(/, 'the built script carries normStatus');

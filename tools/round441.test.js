@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.45.0: a claim reply must confirm the reward (claimed_at or a clean errors
+// 4.46.0: a claim reply must confirm the reward (claimed_at or a clean errors
 // list), a claim that Discord reports as Unknown Message recovers when the
 // store already shows claimedAt, a join captcha is named and not retried, a
 // game stand-in waits for the join, Stop and Start announce it again, the
@@ -81,25 +81,25 @@ function withWebpack(context, modules) {
 }
 
 (async () => {
-  assert.equal(version, '4.45.0', 'the package carries the new version');
+  assert.equal(version, '4.46.0', 'the package carries the new version');
 
   const panel = loadPanel([]);
   const { api } = panel;
 
   // ---- claim reply validation ---------------------------------------------
   const outcome = (body) => plain(api.claimOutcome(body));
-  assert.deepEqual(outcome({ body: { claimed_at: '2026-01-02T00:00:00Z', errors: [] } }), { ok: true, note: '' }, 'a claimed_at with no errors is a claim');
-  assert.deepEqual(outcome({ body: { claimed_at: null, errors: [] } }), { ok: false, note: '' }, 'a null claimed_at did not claim the reward');
-  assert.deepEqual(outcome({ body: { claimed_at: null, errors: [{ message: 'bad sku', code: 50035 }] } }), { ok: false, note: 'bad sku' }, 'an error names the reason');
-  assert.deepEqual(outcome({ body: { claimed_at: null, errors: [{ code: 50035 }] } }), { ok: false, note: '50035' }, 'an error code is the reason when there is no message');
-  assert.deepEqual(outcome({ body: { claimed_at: null, errors: [{}] } }), { ok: false, note: 'reward error' }, 'an empty error still reads as reward error');
-  assert.deepEqual(outcome({ body: { claimed_at: '2026-01-02T00:00:00Z', errors: [{ message: 'bonus sku failed' }] } }), { ok: true, note: 'bonus sku failed' }, 'a claimed reward with a partial error is still claimed');
-  assert.deepEqual(outcome({ body: {} }), { ok: true, note: '' }, 'an empty reply keeps the old behavior');
-  assert.deepEqual(outcome({ body: { code: 'CLAIM-9' } }), { ok: true, note: '' }, 'a reward code reply is a claim');
-  assert.deepEqual(outcome({ body: { errors: [{ message: 'nope' }] } }), { ok: false, note: 'nope' }, 'errors without claimed_at did not claim');
-  assert.deepEqual(outcome({ body: { claimedAt: '2026-01-02T00:00:00Z' } }), { ok: true, note: '' }, 'camelCase claimedAt is read');
-  assert.deepEqual(outcome({ body: { claimedAt: null } }), { ok: false, note: '' }, 'camelCase null claimedAt did not claim');
-  assert.deepEqual(outcome(null), { ok: true, note: '' }, 'a missing reply keeps the old behavior');
+  assert.deepEqual(outcome({ body: { claimed_at: '2026-01-02T00:00:00Z', errors: [] } }), { ok: true, note: '', at: '2026-01-02T00:00:00Z' }, 'a claimed_at with no errors is a claim');
+  assert.deepEqual(outcome({ body: { claimed_at: null, errors: [] } }), { ok: false, note: '', at: '' }, 'a null claimed_at did not claim the reward');
+  assert.deepEqual(outcome({ body: { claimed_at: null, errors: [{ message: 'bad sku', code: 50035 }] } }), { ok: false, note: 'bad sku', at: '' }, 'an error names the reason');
+  assert.deepEqual(outcome({ body: { claimed_at: null, errors: [{ code: 50035 }] } }), { ok: false, note: '50035', at: '' }, 'an error code is the reason when there is no message');
+  assert.deepEqual(outcome({ body: { claimed_at: null, errors: [{}] } }), { ok: false, note: 'reward error', at: '' }, 'an empty error still reads as reward error');
+  assert.deepEqual(outcome({ body: { claimed_at: '2026-01-02T00:00:00Z', errors: [{ message: 'bonus sku failed' }] } }), { ok: true, note: 'bonus sku failed', at: '2026-01-02T00:00:00Z' }, 'a claimed reward with a partial error is still claimed');
+  assert.deepEqual(outcome({ body: {} }), { ok: true, note: '', at: '' }, 'an empty reply keeps the old behavior');
+  assert.deepEqual(outcome({ body: { code: 'CLAIM-9' } }), { ok: true, note: '', at: '' }, 'a reward code reply is a claim');
+  assert.deepEqual(outcome({ body: { errors: [{ message: 'nope' }] } }), { ok: false, note: 'nope', at: '' }, 'errors without claimed_at did not claim');
+  assert.deepEqual(outcome({ body: { claimedAt: '2026-01-02T00:00:00Z' } }), { ok: true, note: '', at: '2026-01-02T00:00:00Z' }, 'camelCase claimedAt is read');
+  assert.deepEqual(outcome({ body: { claimedAt: null } }), { ok: false, note: '', at: '' }, 'camelCase null claimedAt did not claim');
+  assert.deepEqual(outcome(null), { ok: true, note: '', at: '' }, 'a missing reply keeps the old behavior');
 
   // ---- a partial reward error is logged and the claim still counts --------
   const errPanel = loadPanel([doneQuest('e1', 'Error quest')]);
@@ -475,9 +475,9 @@ function withWebpack(context, modules) {
   assert.match(workSrc, /Claim the reward'/, 'the ready pill says what it does');
   assert.match(panelSrc, /data-hide-activity/, 'the panel has the hide activity toggle');
   assert.match(read('package.json'), /tools\/round441\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.45\.0/, 'the changelog names 4.45.0');
-  assert.match(read('README.md'), /4\.45\.0/, 'the README names 4.45.0');
-  assert.match(read('docs/VERIFY.md'), /4\.45\.0/, 'VERIFY has the 4.45.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.46\.0/, 'the changelog names 4.46.0');
+  assert.match(read('README.md'), /4\.46\.0/, 'the README names 4.46.0');
+  assert.match(read('docs/VERIFY.md'), /4\.46\.0/, 'VERIFY has the 4.46.0 steps');
   assert.ok(fs.existsSync(path.join(root, 'docs', 'ROUND72.md')), 'the round 72 research doc exists');
   const lines = built.split('\n').length - 1;
   const left = BUDGET - lines;

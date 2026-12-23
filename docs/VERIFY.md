@@ -1,3 +1,14 @@
+## Public quest config, activity pills and paced actions (4.46.0)
+
+1. Open the Quests page with a quest card that has only a title: the panel reads `GET /api/v9/quests/<id>` and then `/api/v10/quests/<id>` with no cookies, and the card shows the real name, task target, base Orbs, Nitro Orbs, claim deadline and end date. A failed read retries on the next load or pulse.
+2. Open a done activity quest: the card shows `DONE` even when the quest is blocked. A done unclaimed activity shows `CLAIM`. A beating activity shows `RUNNING`. A paused or unjoined activity sends no heartbeat.
+3. Queue two joins (or two claims) and make the first request slow: the second request waits for the first to finish, then waits the gap. Press Stop while the first request is in flight: the queued request does not go out.
+4. Claim a quest whose reply has `claimed_at`: the history row keeps that time and the claimed Orbs. A claimed row from `GET /quests/@me/claimed` with no `claimed_at` uses the quest end date.
+5. Send a reply with one progress key on an OR quest: the other key keeps its value and the card keeps the best progress.
+6. Fail a game data read once: the next try asks the endpoint again. Fail the balance read on v10: the panel reads `/api/v9` and shows the balance.
+7. Start with no client API: the log says `no client API · cannot send progress · reload the page or use the desktop app` and the run stops.
+8. Run `npm run test:round445` and `npm run check`.
+
 ## Footer account gates and web userscript parity (4.45.0)
 
 1. Set a quest store suspension on the account: the footer count shows `QUEST ACCESS SUSPENDED`, and its title names the date. Clear the store: the text and title clear. Set an enrolment block: the footer count shows `ENROLMENT BLOCKED`, and its title names the block date.

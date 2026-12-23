@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.45.0: claimed quests from Discord sync into the local history, the API
+// 4.46.0: claimed quests from Discord sync into the local history, the API
 // suspension and excluded quests are read, a quest that starts later shows
 // its start date, a shared game says so in the log, and the daily cap names
 // the ages 13 to 17.
@@ -29,7 +29,7 @@ function gameQuest(id, appId, appName) {
 }
 
 (async () => {
-  assert.equal(version, '4.45.0', 'the package carries the new version');
+  assert.equal(version, '4.46.0', 'the package carries the new version');
 
   const panel = loadPanel([]);
   const { api, document } = panel;
@@ -182,9 +182,9 @@ function gameQuest(id, appId, appName) {
   assert.match(mainSrc, /if \(suspendedStop\(mods\)\) return;/, 'Start stops when the API says suspended');
   assert.match(mainSrc, /same game: /, 'a shared game is logged');
   assert.match(read('package.json'), /tools\/round438\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.45\.0/, 'the changelog names 4.45.0');
-  assert.match(read('README.md'), /4\.45\.0/, 'the README names 4.45.0');
-  assert.match(read('docs/VERIFY.md'), /4\.45\.0/, 'VERIFY has the 4.45.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.46\.0/, 'the changelog names 4.46.0');
+  assert.match(read('README.md'), /4\.46\.0/, 'the README names 4.46.0');
+  assert.match(read('docs/VERIFY.md'), /4\.46\.0/, 'VERIFY has the 4.46.0 steps');
   assert.ok(fs.existsSync(path.join(root, 'docs', 'ROUND69.md')), 'the round 69 research doc exists');
   const lines = built.split('\n').length - 1;
   const left = BUDGET - lines;
