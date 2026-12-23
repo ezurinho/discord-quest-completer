@@ -104,7 +104,14 @@ const invariants = [
   ['an account switch clears the old balance', 'state.balanceStale'],
   ['reward and code expiry are shown', 'reward expires '],
   ['a console pair names both consoles', 'task.consoles && task.consoles.length > 1'],
-  ['the desktop video key wins', "key === 'WATCH_VIDEO'"]
+  ['the desktop video key wins', "key === 'WATCH_VIDEO'"],
+  ['OR task progress takes the best key', "task.join === 'and'"],
+  ['enroll and heartbeat replies merge status', 'function mergeStatus'],
+  ['API state resets on account switch and Start', 'function resetApiState'],
+  ['claimed history reads the web endpoint', 'function claimedRows'],
+  ['ready cards show the claim deadline', 'function claimByText'],
+  ['active game quests show RUNNING', 'activeGames.has(quest.id)'],
+  ['a completed activity stops beating', '!(quest.userStatus && quest.userStatus.completedAt)']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

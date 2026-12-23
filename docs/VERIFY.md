@@ -1,3 +1,13 @@
+## OR progress, reply merge and web claimed history (4.44.0)
+
+1. Open a quest with two task keys and `join_operator: "or"`, such as `WATCH_VIDEO` and `WATCH_VIDEO_ON_MOBILE`, where Discord credits the mobile key: the card meta, percent, ETA, filters and video clock use the best task progress. A quest with `join_operator: "and"` keeps the chosen task value.
+2. Join a quest whose enroll reply carries a quest user status: the card keeps the server join time and shows the progress from the reply. A heartbeat reply with progress and `completed_at` updates the card at once, stops the beat loop and sends the terminal beat.
+3. Read `GET /quests/@me` with an enrolment block, a suspension and excluded quests, then read a clear response: the old block, suspension and excluded count clear. Press Start after a clear response: the old API state does not block the run. Switch Discord account: the old API state, retry state and stream key clear.
+4. Open the web userscript without the client API (or with a failed client API read): `GET /quests/@me/claimed` is read from `/api/v9` and then `/api/v10` with cookies, and claimed history syncs.
+5. Complete a quest with `rewards_expire_at` in the future and do not claim it: the card meta ends with `claim by 2h` (or the matching hours, days or minutes). A past claim window shows `claim window ended`. A claimed quest and an open quest show no claim deadline.
+6. Start a game quest and wait for its stand-in: the card pill reads `RUNNING` and the card has the live style. Stop the run: the pill goes back to `QUEUE`.
+7. Run `npm run test:round443` and `npm run check`.
+
 ## Live progress replies, console keys and account switch (4.43.0)
 
 1. Start a video quest. When `POST /quests/<id>/video-progress` answers with a quest user status, the card meta, progress bar, percent, ETA and header update at once instead of waiting for the next pulse. A reply without a status keeps the old progress.
