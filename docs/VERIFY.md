@@ -1,3 +1,12 @@
+## Reward modal claim body, already claimed reply, CTA subtitle and old quest fields (4.50.0)
+
+1. Claim a reward-code quest: the `claim-reward` request sends `location: 25` and `platform: 0`. Claim an in-game reward with `rewards_config.platforms: [4]`: the request sends `location: 11` and `platform: 4`. Claim an Orbs or collectible quest: the request sends `location: 11` and `platform: 0`.
+2. Claim a quest where Discord answers code `260010` (already claimed): the log says `already claimed <name>`, the card says `DONE`, and the panel sends no second request.
+3. Claim a quest whose reply carries `user_status.claimed_at` or `questUserStatus.claimedAt`: the claim counts and the history keeps that time.
+4. Open a manual quest with `cta_config.subtitle`: details show `cta: Get Tickets · In Theatres Christmas Day · https://...`. Open an old quest with `get_game_link` and `application_name`: details show `app <name>` and `cta: <link>`. Open an old reward code quest with `reward_code_platforms: [4]`: details show `redeem on PC`.
+5. Open a tiered reward with base `200` and Nitro `240`: the card shows `200 Orbs · 240 with Nitro`, not `240 Orbs`. Two tiers with the same base pick the higher Nitro amount.
+6. Run `npm run test:round449` and `npm run check`.
+
 ## Reward expiry Nitro note, manual CTA link and old reward tag (4.49.0)
 
 1. Open a collectible quest with `expiration_mode: 3` and `expires_at`: details show `reward expires <date> · Nitro keeps it`. A quest with `expiration_mode: 2` and `expires_at_premium` shows `Nitro until <date>`, and one without a premium date shows `Nitro lasts longer`. A normal reward shows only `reward expires <date>`.

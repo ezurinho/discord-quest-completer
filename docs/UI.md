@@ -164,7 +164,10 @@ app`, `go live with a friend in a call`, `credited by the activity`,
 `credited by the game`, `credited by the app`, `finish this quest in the
 app`, `no app id · finish by hand` or `join a voice channel first`. A quest
 the script cannot drive also shows its CTA link (`cta: Get Tickets ·
-https://...`), while a supported quest adds no CTA link. When Discord sends a
+https://...`), and a CTA subtitle sits between the label and the link
+(`cta: Get Tickets · In Theatres Christmas Day · https://...`). An old quest
+with no CTA config shows its `get_game_link`, and an old quest shows its
+`application_name` as the app. A supported quest adds no CTA link. When Discord sends a
 task title or description, the note shows it, and
 `account_link_instructions` adds `link your account first`. A video quest
 shows its video title from `task.messages.video_title` or
@@ -264,6 +267,18 @@ sends only the ready note, and a note for more than one new quest adds
 `+N more`. A game with no Windows exe in Discord's
 public list logs `no exe listed for <name> · Discord may need the real game`
 and details show `no exe listed · Discord may need the real game`.
+
+A claim follows Discord's reward modal. A reward code claims from the reward
+modal (`location: 25`), an in-game reward claims with the first configured
+platform, and every other reward claims cross-platform from Quest Home
+(`location: 11`). A `260010` already-claimed reply counts as done, logs
+`already claimed <name>` and is not retried. A claim reply with a nested
+`user_status`, `userStatus`, `quest_user_status` or `questUserStatus` claimed
+time is read. An old reward code quest reads `reward_code_platforms` when
+`rewards_config.platforms` is missing, and details show the platform list
+beside the redemption text when it adds something. Tiered Orbs keep the base
+and Nitro amounts apart: `orbsOf` uses the base tier amount and `orbPair`
+picks the higher Nitro amount when two tiers share the same base.
 
 ## Tests and renders
 
