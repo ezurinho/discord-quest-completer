@@ -127,7 +127,12 @@ const invariants = [
   ['reply status merges progress keys', 'out instanceof Map) out.set(key'],
   ['a failed game data read retries', 'gameDataCache.delete(id)'],
   ['the balance falls back to v9', "for (const ver of ['v10', 'v9'])"],
-  ['Start stops without the client API', 'no client API · cannot send progress']
+  ['Start stops without the client API', 'no client API · cannot send progress'],
+  ['the reward shows how to redeem it', 'function redeemText'],
+  ['the reward code shows its platform', 'function codeMetaText'],
+  ['the reward code keeps its platform', 'function codeMetaOf'],
+  ['a new quest sends a notification', "'dqc-new-'"],
+  ['a game with no exe is named', 'no exe listed · Discord may need the real game']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

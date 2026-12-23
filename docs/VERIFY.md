@@ -1,3 +1,11 @@
+## Redemption help, code platform, new quest notes and missing exe notes (4.47.0)
+
+1. Open a reward-code quest with `redemption_instructions_by_platform` and expand details: the line shows `redeem: <how>` with markdown links cleaned and placeholder text skipped. A quest with `redemption_link` shows `redeem at <link>`, and a `{reward_code}` link takes the stored code.
+2. Claim a reward-code quest whose reward code reply has `platform: 1` and `tier: 2`: details show `code <code> · Xbox · tier 2`. Switch Discord account: the code and its platform clear.
+3. Turn notifications on and add a new unclaimed quest: one desktop notification shows `New quest` (or `N new quests`) with the quest name, reward and end time. The first list sends no note, a claimed quest sends no note, and an account switch takes a fresh baseline.
+4. Open a game quest whose public application data has no Windows exe: the log says `no exe listed for <name> · Discord may need the real game` and details show `no exe listed · Discord may need the real game`. A game with a Windows exe adds no note.
+5. Run `npm run test:round446` and `npm run check`.
+
 ## Public quest config, activity pills and paced actions (4.46.0)
 
 1. Open the Quests page with a quest card that has only a title: the panel reads `GET /api/v9/quests/<id>` and then `/api/v10/quests/<id>` with no cookies, and the card shows the real name, task target, base Orbs, Nitro Orbs, claim deadline and end date. A failed read retries on the next load or pulse.

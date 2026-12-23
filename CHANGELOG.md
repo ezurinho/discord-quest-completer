@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.47.0 — 2026-12-23
+
+- **Reward redemption help**: details now show `redeem: <how>` from `redemption_instructions_by_platform` and `redeem at <link>` from `redemption_link`. Placeholder and default text is skipped, markdown links are cleaned, long text is cut, and a `{reward_code}` link takes the stored code.
+- **Reward code platform and tier**: `fetchRewardCode` keeps the `platform` and `tier` from the reward code reply, and details show `code <code> · Xbox · tier 2` (or `PlayStation`, `Switch`, `PC`). An account switch clears the code and its platform.
+- **New quest notification**: the first list takes a quiet baseline. A new unclaimed quest sends one desktop notification with its name, reward and end time (`New quest` or `N new quests`). A claimed quest sends no note, a new quest that is already ready sends only the ready note, notifications off still moves the baseline, and an account switch takes a fresh baseline.
+- **Missing exe note**: a game with no Windows exe in Discord's public application list is marked unknown. The log says `no exe listed for <name> · Discord may need the real game`, and details show `no exe listed · Discord may need the real game`.
+- Tests: `tools/round446.test.js`.
+
 ## 4.46.0 — 2026-12-23
 
 - **Public quest config for page quests**: quests read from the Quests page DOM had only a title and a card. The panel now reads `GET /api/v9/quests/<id>` and then `/api/v10/quests/<id>` with no cookies, caches the reply and fills the real name, task target, base Orbs, Nitro Orbs, claim deadline and end date. It fills up to 20 quests in small batches, retries after a failed read, and runs on load and on the pulse.

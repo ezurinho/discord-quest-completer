@@ -1,5 +1,5 @@
   const NAME = 'Quest Completer';
-  const VERSION = '4.46.0';
+  const VERSION = '4.47.0';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000, VIDEO_MAX_MS = 9500;
   // Progress may never outrun the clock. A store that lags a climbing `sent` is how a timestamp ends up ahead of the player it claims to be, which is what the endpoint answers with "not accepting progress".
@@ -14,7 +14,7 @@
   // The old stylesheet and chip go with the old panel: a second paste must not leave two copies of either.
   for (const old of ['dqc-style', 'dqc-bubble']) { const node = document.getElementById(old); if (node) node.remove(); }
   if (typeof window.__dqcStop === 'function') { try { window.__dqcStop(); } catch (err) { /* the old copy is already gone */ } }
-  const state = { key: null, account: null, running: false, quests: [], lines: [], pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), retryUntil: new Map(), retryLog: [], chosen: false, park: null, loadError: false, focusSig: '', focusTimer: null, nameFilter: '', hidden: new Set(), pinned: new Set(), expanded: new Set(), risen: new Set([-1]), lastReady: null, titleBase: null, armAt: 0, audio: null, runAt: 0, lastSession: '', balance: null, balanceFor: null, balanceBusy: false, balanceStale: false, balanceSeenFor: null, historyArm: 0, codes: new Map() };
+  const state = { key: null, account: null, running: false, quests: [], lines: [], pulse: null, ui: null, video: null, cursor: 0, selected: new Set(), seen: new Set(), optedOut: new Set(), journal: new Map(), retries: new Map(), retryUntil: new Map(), retryLog: [], chosen: false, park: null, loadError: false, focusSig: '', focusTimer: null, nameFilter: '', hidden: new Set(), pinned: new Set(), expanded: new Set(), risen: new Set([-1]), lastReady: null, titleBase: null, armAt: 0, audio: null, runAt: 0, lastSession: '', balance: null, balanceFor: null, balanceBusy: false, balanceStale: false, balanceSeenFor: null, historyArm: 0, codes: new Map(), codeMeta: new Map(), lastIds: null };
   // A new run gets a fresh retry budget; a saved position from a wider screen is clamped to this viewport.
   function resetRetryState() { state.retries.clear(); state.retryUntil.clear(); state.retryLog = []; } function isHidden(id) { return Boolean(state.hidden && state.hidden.has(id)); } function isPinned(id) { return Boolean(state.pinned && state.pinned.has(id)); }
   function clampPanelPos(left, top, width, height, panelWidth, panelHeight) { const x = Number(left) || 0, y = Number(top) || 0; if (!(Number(width) > 0) || !(Number(height) > 0)) return { left: x, top: y }; return { left: Math.min(Math.max(0, x), Math.max(0, width - (Number(panelWidth) || 0))), top: Math.min(Math.max(0, y), Math.max(0, height - (Number(panelHeight) || 0))) }; }
@@ -55,7 +55,7 @@
   function syncAccount() {
     const next = resolveAccount(); if (next === state.account) return;
     const had = state.account; resetApiState();
-    state.selected.clear(); state.seen.clear(); state.chosen = false; if (had) { state.optedOut.clear(); state.balance = null; state.balanceFor = null; state.balanceStale = true; state.codes.clear(); state.lastReady = null; state.expiringSeen = null; state.lastSession = ''; state.focusSig = ''; state.sig = ''; resetRetryState(); state.key = state.mods ? streamKey(state.mods) : null; } state.account = next; state.balanceSeenFor = next;
+    state.selected.clear(); state.seen.clear(); state.chosen = false; if (had) { state.optedOut.clear(); state.balance = null; state.balanceFor = null; state.balanceStale = true; state.codes.clear(); state.codeMeta.clear(); state.lastIds = null; state.lastReady = null; state.expiringSeen = null; state.lastSession = ''; state.focusSig = ''; state.sig = ''; resetRetryState(); state.key = state.mods ? streamKey(state.mods) : null; } state.account = next; state.balanceSeenFor = next;
     blocked.clear(); hydrateSaved(); coolDownRead(); pausedLoad();
   }
   // The boxes must mean something before Start: checked means "drive this one".
