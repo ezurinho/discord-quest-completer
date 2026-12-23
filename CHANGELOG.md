@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.44.0 — 2026-12-23
+
+- **OR task progress**: a quest with more than one task key and `join_operator: "or"` reads the best progress across its task keys. The card, percent, ETA, filters and video clock show the real amount when Discord credits another key, such as mobile video or console play. An `and` quest keeps the chosen task value.
+- **Reply status merge**: enroll, video-progress and heartbeat replies merge the returned quest user status. A join reply keeps the server join time and progress; a heartbeat reply updates progress and completion at once. A completed activity stops beating and sends the terminal beat.
+- **API state reset**: a fresh `GET /quests/@me` clears an old enrolment block, suspension or excluded count when the fields are gone. Start clears the old API state before the suspension check, and an account switch clears the old API state, retry state and stream key.
+- **Web claimed history**: when the client API is missing or fails, `GET /quests/@me/claimed` is read from `/api/v9` or `/api/v10` with the session cookies. The web userscript now syncs claimed history too.
+- **Claim deadline on ready cards**: a completed unclaimed quest with `rewards_expire_at` shows `claim by 2h` or `claim window ended` on the card meta line.
+- **Game quests show RUNNING**: an active game or stream quest on the game lane shows the `RUNNING` pill and the live card style, and counts as running in the chart.
+- Tests: `tools/round443.test.js`.
+
 ## 4.43.0 — 2026-12-23
 
 - **Progress maps and live video replies**: quest progress is read from a `Map` or a plain object, so the card, percent, ETA, filters and video clock show the real amount on every Discord build. Activity heartbeats write to either shape too. A video progress reply is a quest user status: the tick merges it at once, so the card, progress bar, percent, ETA and stall check update without waiting for the next pulse. A reply without a status keeps the old behavior.

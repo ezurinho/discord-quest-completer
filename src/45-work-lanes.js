@@ -12,7 +12,7 @@
     if (quest.userStatus && quest.userStatus.enrolledAt) return true;
     if (enrollClosed) return false;
     if (!isSupported(taskOf(quest), quest)) return true;
-    try { await enqueue('/quests/' + quest.id + '/enroll', enrollBody(quest)); quest.userStatus = Object.assign({}, quest.userStatus || {}, { enrolledAt: (quest.userStatus && quest.userStatus.enrolledAt) || new Date().toISOString() }); log('joined ' + questNameOf(quest), 'ok'); if (state.mods) pumpGames(state.mods); return true; }
+    try { const res = await enqueue('/quests/' + quest.id + '/enroll', enrollBody(quest)); mergeStatus(quest, res); quest.userStatus = Object.assign({}, quest.userStatus || {}, { enrolledAt: (quest.userStatus && quest.userStatus.enrolledAt) || new Date().toISOString() }); log('joined ' + questNameOf(quest), 'ok'); if (state.mods) pumpGames(state.mods); return true; }
     catch (err) {
       // 404 here means the account cannot join it at all: expired, region-locked, or already claimed elsewhere. A captcha means the user has to join in Discord once; retrying would only burn the queue.
       if (err && err.status === 404) { blocked.add(quest.id); journalMark(quest.id, 'skipped'); log('cannot join: ' + questNameOf(quest), 'err'); return true; }
@@ -47,8 +47,7 @@
     try {
       const res = await enqueue('/quests/' + quest.id + '/video-progress', { timestamp: next }); sent.set(quest.id, next);
       // The reply is the quest user status: merge it so progress, card, ETA and the stall check move at once.
-      const body = res && (res.body !== undefined ? res.body : res), status = body && (body.quest_user_status || body.user_status || body.questUserStatus || (body.progress || body.completed_at || body.completedAt || body.claimed_at || body.claimedAt ? body : null));
-      if (status) quest.userStatus = Object.assign({}, quest.userStatus || {}, normStatus(status));
+      mergeStatus(quest, res);
       // Four posts in a row with the store unchanged means Discord is not taking the progress, whatever the request returns.
       const observed = questValue(quest, task.key), last = stalls.get(quest.id), idle = last && observed <= last.value ? last.count + 1 : 0;
       stalls.set(quest.id, { value: observed, count: idle });
@@ -73,22 +72,14 @@
   function rememberClaimFailed(id) { journalMark(id, 'failed'); }
   // A setup check is a pure list: same input, same screen, no account needed.
   function newerRelease(latest, current) { const a = String(latest).split('.').map(Number), b = String(current).split('.').map(Number); for (let i = 0; i < Math.max(a.length, b.length); i += 1) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); return false; }
-  function doctorRows(info) {
-    const i = info || {};
-    const newer = i.checking ? 'checking…' : !i.latest ? 'not checked' : newerRelease(i.latest, i.version) ? 'yes · ' + i.latest : 'no';
-    return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.loaded ? i.quests + ' quests loaded' : 'not loaded'], ['Panel storage', i.storage ? 'read and write' : 'blocked'], ['Ready Orbs', i.rewards ? i.rewards + ' ready to claim' + (i.topOrbs ? ' · top ' + i.topOrbs : '') : 'none'], ['Best value', i.bestValue || 'none'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none'], ['Enrolment block', i.enrollBlock || 'none'], ['Quest access', i.access || 'clear'], ['Excluded quests', i.excluded || 'none']].map(([label, value]) => ({ label, value }));
-  }
+  function doctorRows(info) { const i = info || {}, newer = i.checking ? 'checking…' : !i.latest ? 'not checked' : newerRelease(i.latest, i.version) ? 'yes · ' + i.latest : 'no'; return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.loaded ? i.quests + ' quests loaded' : 'not loaded'], ['Panel storage', i.storage ? 'read and write' : 'blocked'], ['Ready Orbs', i.rewards ? i.rewards + ' ready to claim' + (i.topOrbs ? ' · top ' + i.topOrbs : '') : 'none'], ['Best value', i.bestValue || 'none'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none'], ['Enrolment block', i.enrollBlock || 'none'], ['Quest access', i.access || 'clear'], ['Excluded quests', i.excluded || 'none']].map(([label, value]) => ({ label, value })); }
   function doctorInfo() {
-    const last = state.lines.slice().reverse().find((line) => line.kind === 'err'), account = resolveAccount(), loaded = Boolean(state.mods && state.mods.questStore), best = state.quests.reduce((top, q) => valueRate(q) > (top ? valueRate(top) : 0) ? q : top, null);
-    const missing = !account ? 'Open Discord while signed in.' : !loaded ? 'Open the Quests page once.' : '';
+    const last = state.lines.slice().reverse().find((line) => line.kind === 'err'), account = resolveAccount(), loaded = Boolean(state.mods && state.mods.questStore), best = state.quests.reduce((top, q) => valueRate(q) > (top ? valueRate(top) : 0) ? q : top, null), missing = !account ? 'Open Discord while signed in.' : !loaded ? 'Open the Quests page once.' : '';
     let storage = true; try { localStorage.setItem('dqc-doctor-probe', '1'); storage = localStorage.getItem('dqc-doctor-probe') === '1'; localStorage.removeItem('dqc-doctor-probe'); } catch (err) { storage = false; }
     const store = state.mods && state.mods.questStore, blockRaw = enrollBlockedUntil(state.mods), blockAt = blockRaw ? new Date(blockRaw).getTime() : 0, suspended = suspendedUntil(state.mods);
     return { version: VERSION, latest: state.latestRelease || '', checking: Boolean(state.doctorChecking), account, quests: state.quests.length, loaded, storage, rewards: state.quests.filter((q) => laneOf(q) === 'ready').reduce((sum, q) => sum + orbsOf(q), 0), topOrbs: state.quests.reduce((max, q) => Math.max(max, orbsOf(q)), 0), bestValue: best ? rateText(valueRate(best)) + ' · ' + taskOf(best).name : 'none', missing, lastError: last ? last.text : '', enrollBlock: Number.isFinite(blockAt) && blockAt > Date.now() ? 'blocked until ' + new Date(blockAt).toLocaleString() : 'none', access: suspended ? (suspended.getTime() === 0 ? 'suspended' : 'suspended until ' + suspended.toLocaleString()) : 'clear', excluded: apiExcluded ? String(apiExcluded) : 'none' };
   }
-  function renderDoctor(rows) {
-    const box = state.ui && state.ui.querySelector('[data-doctor]'); if (!box) return;
-    box.textContent = ''; for (const row of rows) { const line = document.createElement('div'); line.className = 'dqc-doctor-row'; line.innerHTML = '<span>' + esc(row.label) + '</span><b>' + esc(row.value) + '</b>'; box.appendChild(line); }
-  }
+  function renderDoctor(rows) { const box = state.ui && state.ui.querySelector('[data-doctor]'); if (!box) return; box.textContent = ''; for (const row of rows) { const line = document.createElement('div'); line.className = 'dqc-doctor-row'; line.innerHTML = '<span>' + esc(row.label) + '</span><b>' + esc(row.value) + '</b>'; box.appendChild(line); } }
   function closeDoctor(restore) { const panel = state.ui, doctor = panel && panel.querySelector('#dqc-doctor'); if (!doctor || doctor.hidden) return; doctor.hidden = true; const opener = panel.querySelector('#dqc-doctor-open'); if (restore && opener && opener.focus) opener.focus(); }
   function openDoctor() {
     const doctor = state.ui && state.ui.querySelector('#dqc-doctor'), close = doctor && doctor.querySelector('#dqc-doctor-close'); if (!doctor) return;
@@ -317,7 +308,7 @@
     } catch (err) { return null; }
   }
   const beating = new Set();
-  const activityDriven = (quest, task) => task && state.running && state.selected.has(quest.id) && !isHidden(quest.id) && !paused.has(quest.id) && !blocked.has(quest.id) && questValue(quest, task.key) < task.target;
+  const activityDriven = (quest, task) => task && state.running && state.selected.has(quest.id) && !isHidden(quest.id) && !paused.has(quest.id) && !blocked.has(quest.id) && !(quest.userStatus && quest.userStatus.completedAt) && questValue(quest, task.key) < task.target;
   function beatIfDriven(mods, quest) {
     const task = taskOf(quest);
     if (task && task.type === 'ACTIVITY' && activityDriven(quest, task)) beat(mods, quest, task).catch(() => {});
@@ -333,11 +324,12 @@
       while (activityDriven(quest, task)) {
         if (suspendedStop(mods)) break;
         const res = await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: false });
-        const progress = (res && res.body && res.body.progress) || {}, reported = progressEntry(progress, task.key) || progressEntry(progress, 'PLAY_ACTIVITY'), value = Number(reported && reported.value);
-        if (Number.isFinite(value)) setQuestValue(quest, task.key, value);
-        if (Number.isFinite(value) && value > last) { last = value; idle = 0; } else idle++;
+        mergeStatus(quest, res);
+        const value = questValue(quest, task.key);
+        if (quest.userStatus && quest.userStatus.completedAt) break;
+        if (value > last) { last = value; idle = 0; } else idle++;
         if (idle >= 4) { log(task.name + ': Discord is not accepting activity beats', 'err'); stalled = true; break; }
-        if (Number.isFinite(value) && value >= task.target) break;
+        if (value >= task.target) break;
         if (!(await sleep(15000))) break;
         const fresh = refreshQuests(mods); if (fresh.length) state.quests = fresh;
         quest = state.quests.find((q) => q.id === quest.id) || quest;

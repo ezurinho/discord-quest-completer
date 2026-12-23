@@ -145,7 +145,9 @@ amount and, when Discord sends a Nitro amount, the bonus too:
 `200 Orbs · 240 with Nitro`. Quests without Orbs name the reward:
 `collectible: Goose Thug`, `reward code: Orange Buddy Jetpack`,
 `in-game item: Methane Mask` or `Nitro trial: 1 day of Nitro`. A quest with no
-reward adds nothing.
+reward adds nothing. A completed unclaimed quest with `rewards_expire_at` adds
+`claim by 2h` (or the matching hours, days or minutes) or `claim window ended`
+to the meta line.
 
 The `details` line shows the task type and target, the app, the reward,
 `starts <date>` when the quest has not started yet, the end date,
@@ -197,8 +199,10 @@ builds and launchers, prefers a bare exe and does not double a rooted folder.
 With no client API or a failed read, the stand-in keeps the name-based
 fallback. The game lane waits for the join before it starts a stand-in: an
 unjoined quest gets no fake process, a captcha join leaves none behind, and a
-good join fills the lane right away. Stop clears the stand-in table, so Start
-in the same page creates and announces the stand-in again. The `hide activity`
+good join fills the lane right away. An active game or stream quest shows the
+`RUNNING` pill and the live card style, and counts as running in the chart.
+Stop clears the stand-in table, so Start in the same page creates and announces
+the stand-in again. The `hide activity`
 toggle flips Discord's `status.showCurrentGame` off while a stand-in is alive
 and restores it when the last one closes, on Stop and on pagehide; a restore
 marker in localStorage lets the next load put it back after a crash.
@@ -206,12 +210,19 @@ marker in localStorage lets the next load put it back after a crash.
 ## Content notes
 
 The card meta and progress bar read quest progress from a Map or a plain object,
-and a video progress reply paints the new value at once. The pill tooltip and
-task note name both consoles when a quest has Xbox and PlayStation tasks.
-Details add `reward expires <date>` and `code expires <date>` when Discord
-sends those dates. The name box also matches the reward name. On an account
+and a video progress reply paints the new value at once. A quest with more than
+one task key and `join_operator: "or"` reads the best progress across its task
+keys. Enroll and heartbeat replies merge the returned quest user status, and a
+completed activity stops beating. The pill tooltip and task note name both
+consoles when a quest has Xbox and PlayStation tasks. Details add
+`reward expires <date>` and `code expires <date>` when Discord sends those
+dates. The name box also matches the reward name. A fresh `GET /quests/@me`
+clears an old API block, suspension or excluded count, and Start clears the old
+API state before the suspension check. When the client API is missing or fails,
+`GET /quests/@me/claimed` is read from `/api/v9` or `/api/v10`. On an account
 switch the balance starts at `—` until the new account is read, and old
-reward codes, alerts and session lines are cleared.
+reward codes, alerts, API state, retry state, stream key and session lines are
+cleared.
 
 ## Tests and renders
 
