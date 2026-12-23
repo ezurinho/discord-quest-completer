@@ -242,6 +242,18 @@ the quest end date. A failed game data read retries, the balance falls back
 to `/api/v9`, and Start stops with a clear line when the client API is
 missing. The setup check counts quests loaded from the client API.
 
+Details show how to redeem a reward: `redeem: <how>` from
+`redemption_instructions_by_platform` and `redeem at <link>` from
+`redemption_link`, with placeholder text skipped and a `{reward_code}` link
+filled with the stored code. A fetched reward code keeps its platform and tier,
+so details show `code <code> · Xbox · tier 2` (or `PlayStation`, `Switch`,
+`PC`). A new unclaimed quest sends one desktop notification with its name,
+reward and end time (`New quest` or `N new quests`); the first list and an
+account switch take a quiet baseline, and a new quest that is already ready
+sends only the ready note. A game with no Windows exe in Discord's
+public list logs `no exe listed for <name> · Discord may need the real game`
+and details show `no exe listed · Discord may need the real game`.
+
 ## Tests and renders
 
 - `tools/panel-theme.test.js`, `tools/panel-layout.test.js`,
