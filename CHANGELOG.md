@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.50.0 — 2026-12-23
+
+- **Claims follow Discord's reward modal**: `claimBody` picks the reward modal kind from the reward list (Nitro trial, collectible, in-game, Orbs, reward code). A reward code claims from the reward modal (`location: 25`), an in-game reward claims with the first configured platform, and every other reward claims cross-platform from Quest Home (`location: 11`).
+- **Already claimed and nested replies**: a `260010` already-claimed reply counts as done, logs `already claimed <name>` and is not retried. `claimOutcome` reads a nested `user_status`, `userStatus`, `quest_user_status` or `questUserStatus` claimed time.
+- **CTA subtitle and old quest fields**: details add the CTA subtitle (`cta: Get Tickets · In Theatres Christmas Day · https://...`), an old quest shows its `get_game_link` and `application_name`, and `reward_code_platforms` fills the platform list.
+- **Tiered Orbs keep base and Nitro apart**: `orbsOf` uses the base tier amount, and `orbPair` picks the higher Nitro amount when two tiers share the same base.
+- Tests: `tools/round449.test.js`.
+
 ## 4.49.0 — 2026-12-23
 
 - **Reward expiry notes the Nitro perk**: `rewardExpiryText` shows `reward expires <date>` and adds `Nitro keeps it` for a premium permanent reward, `Nitro until <date>` for a premium extension with a date, or `Nitro lasts longer` for a premium extension without a date. It reads snake_case and camelCase fields.

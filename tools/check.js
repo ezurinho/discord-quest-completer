@@ -140,7 +140,15 @@ const invariants = [
   ['a new quest note counts the rest', "' more'"],
   ['the reward expiry notes the Nitro perk', 'function rewardExpiryText'],
   ['a manual quest shows its CTA link', 'function ctaText'],
-  ['an old tag 1 reward reads as a reward code', 'Number(first.tag) === 1']
+  ['an old tag 1 reward reads as a reward code', 'Number(first.tag) === 1'],
+  ['claims follow the reward modal', 'function claimBody'],
+  ['an already claimed reply counts as done', '260010'],
+  ['a nested claim reply is read', "'claimed_at' in status"],
+  ['the CTA subtitle is shown', 'subtitle'],
+  ['an old quest shows its game link', 'get_game_link'],
+  ['an old quest shows its application name', 'application_name'],
+  ['an old reward code platform list is read', 'reward_code_platforms'],
+  ['a tiered reward keeps base and Nitro apart', 'return base || prem']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

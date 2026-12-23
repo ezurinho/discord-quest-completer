@@ -1,5 +1,5 @@
   function sealedFor(quest) { if (!quest) return null; const direct = quest.trafficMetadataSealed || quest.traffic_metadata_sealed; if (direct) return direct; try { const store = state.mods && state.mods.questStore, hit = store && typeof store.getQuest === 'function' ? store.getQuest(quest.id) : null; return (hit && (hit.trafficMetadataSealed || hit.traffic_metadata_sealed)) || null; } catch (err) { return null; } }
-  function enrollBody(quest) { return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) }; }
+  function enrollBody(quest) { return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) }; } function claimModalKind(quest) { const types = rewardList(quest).map((r) => Number(r && r.type) || (Number(r && r.tag) === 1 ? 1 : 0)); if (types.indexOf(5) >= 0) return 'fractionalPremium'; if (types.indexOf(3) >= 0) return 'collectible'; if (types.indexOf(2) >= 0) return 'inGame'; if (types.indexOf(4) >= 0) return 'virtualCurrency'; return 'rewardCode'; } function claimBody(quest) { const kind = claimModalKind(quest), rc = rewardsConfigOf(quest), raw = Array.isArray(rc.platforms) ? rc.platforms : [], platforms = raw.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 4), platform = kind === 'inGame' ? (platforms[0] || 0) : 0, location = kind === 'rewardCode' ? 25 : 11; return { platform, location, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) }; }
   // Joins and claims go out one at a time with a random gap: a person cannot accept or claim ten quests in five seconds, and a burst is the loudest pattern this tool can make.
   const actionQueue = []; let actionTimer = null, actionBusy = false, actionGen = 0;
   function actionGapMs(rand = Math.random) { const r = Math.min(1, Math.max(0, Number(rand()) || 0)); return 2500 + Math.round(r * 4000); }
@@ -108,26 +108,26 @@
     if (soon) log('diagnose: ' + soon + ' quest(s) have not started yet');
     if (sample) { const task = taskOf(sample); log('diagnose: ' + task.name + ' · keys ' + taskKeysOf(configOf(sample).tasks).join('|') + ' · app ' + (task.appId || 'none') + ' · ' + orbsOf(sample) + ' orbs'); }
   }
-  function claimOutcome(res) { const body = res && (res.body !== undefined ? res.body : res); if (!body || typeof body !== 'object') return { ok: true, note: '', at: '' }; const errors = Array.isArray(body.errors) ? body.errors : [], hasAt = 'claimed_at' in body || 'claimedAt' in body, at = body.claimed_at || body.claimedAt || '', first = errors[0], note = errors.length ? String((first && (first.message || first.code)) || 'reward error') : ''; return { ok: hasAt ? Boolean(at) : !errors.length, note, at }; }
+  function claimOutcome(res) { const body = res && (res.body !== undefined ? res.body : res); if (!body || typeof body !== 'object') return { ok: true, note: '', at: '' }; const errors = Array.isArray(body.errors) ? body.errors : [], nested = body.user_status || body.userStatus || body.quest_user_status || body.questUserStatus || {}, status = nested && typeof nested === 'object' ? nested : {}, hasAt = 'claimed_at' in body || 'claimedAt' in body || 'claimed_at' in status || 'claimedAt' in status, at = body.claimed_at || body.claimedAt || status.claimed_at || status.claimedAt || '', first = errors[0], note = errors.length ? String((first && (first.message || first.code)) || 'reward error') : ''; return { ok: hasAt ? Boolean(at) : !errors.length, note, at }; }
   const stalls = new Map();
   async function claim(quest, manual) {
     if (!quest || claimBusy.has(quest.id)) return;
     claimBusy.add(quest.id);
     const name = taskOf(quest) ? taskOf(quest).name : quest.id;
-    let hit = null, lastErr = null, captcha = false, tries = 0;
+    let hit = null, lastErr = null, captcha = false, already = false, tries = 0;
     try {
       // One retry: a claim that lost a race with the completion heartbeat is worth another try, a 404 or a captcha is not. A 2xx without claimed_at, or with errors, did not claim the reward.
       for (let attempt = 0; attempt < 2 && !hit; attempt += 1) {
         if (attempt && !(await sleep(3000))) break;
         tries += 1;
-        try { const res = await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest)), out = claimOutcome(res); if (out.ok) hit = { res, note: out.note, at: out.at }; else lastErr = { status: 0, body: { message: out.note || 'reward not confirmed' } }; }
-        catch (err) { lastErr = err; captcha = Boolean(err && err.body && (err.body.captcha_key || err.body.captcha_sitekey)); if (captcha || (err && err.status === 404)) break; }
+        try { const res = await enqueue('/quests/' + quest.id + '/claim-reward', claimBody(quest)), out = claimOutcome(res); if (out.ok) hit = { res, note: out.note, at: out.at }; else lastErr = { status: 0, body: { message: out.note || 'reward not confirmed' } }; }
+        catch (err) { lastErr = err; captcha = Boolean(err && err.body && (err.body.captcha_key || err.body.captcha_sitekey)); if (err && err.body && Number(err.body.code) === 260010) { already = true; break; } if (captcha || (err && err.status === 404)) break; }
       }
-      if (!hit) { const fresh = state.mods && typeof refreshQuests === 'function' ? refreshQuests(state.mods).find((row) => row.id === quest.id) : null; if (fresh && fresh.userStatus && fresh.userStatus.claimedAt) hit = { res: null, note: '', quest: fresh }; }
+      if (!hit) { const fresh = state.mods && typeof refreshQuests === 'function' ? refreshQuests(state.mods).find((row) => row.id === quest.id) : null; if (fresh && fresh.userStatus && fresh.userStatus.claimedAt) hit = { res: null, note: '', quest: fresh, already }; else if (already) hit = { res: null, note: '', at: '', already: true }; }
       if (hit) {
         if (hit.note) log('claim for ' + name + ' had a reward error: ' + hit.note, 'warn');
         if (hit.quest && hit.quest.userStatus) mergeStatus(quest, hit.quest.userStatus); const claimedAt = (hit.quest && hit.quest.userStatus && hit.quest.userStatus.claimedAt) || hit.at || (quest.userStatus && quest.userStatus.claimedAt) || new Date().toISOString(); quest.userStatus = Object.assign({}, quest.userStatus || {}, { claimedAt });
-        rememberClaimed(quest.id); histAdd(quest.id, name, claimedOrbsOf(quest), Date.parse(claimedAt) || Date.now()); log('claimed ' + name + (tries > 1 ? ' (second try)' : ''), 'ok');
+        rememberClaimed(quest.id); histAdd(quest.id, name, claimedOrbsOf(quest), Date.parse(claimedAt) || Date.now()); log((hit.already ? 'already claimed ' : 'claimed ') + name + (tries > 1 && !hit.already ? ' (second try)' : ''), 'ok');
         await afterClaimCode(quest, name, hit.res);
         if (state.balance !== null) refreshBalance(false);
       } else {

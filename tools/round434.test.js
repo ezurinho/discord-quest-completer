@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.49.0: the voice stream key follows the voice channel the user is in, the
+// 4.50.0: the voice stream key follows the voice channel the user is in, the
 // REST client is found by its real shape (get, post, put, patch, del), quest
 // ids with quotes or slashes never enter the list, the prefs snapshot has no
 // account id, and the paste build keeps free room under the line wall.
@@ -16,7 +16,7 @@ const root = path.join(__dirname, '..');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
 
 (async () => {
-  assert.equal(version, '4.49.0', 'the package carries the new version');
+  assert.equal(version, '4.50.0', 'the package carries the new version');
 
   // ---- streamKey: the voice channel the user is in wins over a DM --------
   const panel = loadPanel(QUESTS);
@@ -122,9 +122,9 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8').replace(/\
   assert.match(lanesSrc, /mods\.selectedChanStore\.getVoiceChannelId/, 'the stream key reads the selected voice channel');
   assert.ok(!panelSrc.includes('account: resolveAccount()'), 'the prefs export drops the account id');
   assert.match(read('package.json'), /tools\/round434\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.49\.0/, 'the changelog names 4.49.0');
-  assert.match(read('README.md'), /4\.49\.0/, 'the README names 4.49.0');
-  assert.match(read('docs/VERIFY.md'), /4\.49\.0/, 'VERIFY has the 4.49.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.50\.0/, 'the changelog names 4.50.0');
+  assert.match(read('README.md'), /4\.50\.0/, 'the README names 4.50.0');
+  assert.match(read('docs/VERIFY.md'), /4\.50\.0/, 'VERIFY has the 4.50.0 steps');
 
   console.log('round434 ok');
 })().catch((err) => { console.error(err); process.exit(1); });
