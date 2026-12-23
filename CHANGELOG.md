@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.49.0 — 2026-12-23
+
+- **Reward expiry notes the Nitro perk**: `rewardExpiryText` shows `reward expires <date>` and adds `Nitro keeps it` for a premium permanent reward, `Nitro until <date>` for a premium extension with a date, or `Nitro lasts longer` for a premium extension without a date. It reads snake_case and camelCase fields.
+- **Manual quests show their CTA link**: details add `cta: <label> · <link>` for a quest the script cannot drive, such as a movie activity, console quest or mobile quest. A supported quest adds no CTA link.
+- **Old reward tag reads as a reward code**: a reward with `tag: 1` and no `type` now reads as a reward code, so the card names it and a claim fetches its code.
+- Tests: `tools/round448.test.js`.
+
 ## 4.48.0 — 2026-12-23
 
 - **Redemption steps follow the code platform**: `redeemText` now picks the instruction for the reward code platform (`Xbox`, `PlayStation`, `Switch`, `PC`) first, then the cross-platform step. When the quest has no cross-platform step and the code platform is unknown, it lists the platforms the reward works on (`redeem on Xbox, PlayStation, PC`) instead of showing one wrong platform. Single-star markdown is cleaned too.

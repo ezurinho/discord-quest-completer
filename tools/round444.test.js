@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.48.0: the footer shows a store suspension and an enrolment block, the
+// 4.49.0: the footer shows a store suspension and an enrolment block, the
 // history sync button, reward code fetch and game data fetch work in the web
 // userscript without the client API, a claim with no code fetches the code on
 // the web, and the copied plan shows the claim deadline.
@@ -29,7 +29,7 @@ function codeQuest(id = 'code1') {
 }
 
 (async () => {
-  assert.equal(version, '4.48.0', 'the package carries the new version');
+  assert.equal(version, '4.49.0', 'the package carries the new version');
 
   // ---- footer shows a store suspension and an enrolment block -------------
   const footPanel = loadPanel([]);
@@ -154,9 +154,9 @@ function codeQuest(id = 'code1') {
   assert.match(lanesSrc, /\/api\/' \+ ver \+ '\/quests\/' \+ quest\.id \+ '\/reward-code'/, 'the reward code fetch has a web fallback');
   assert.match(lanesSrc, /\/api\/' \+ ver \+ '\/applications\/public\?application_ids='/, 'the game data fetch has a web fallback');
   assert.match(read('package.json'), /tools\/round444\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.48\.0/, 'the changelog names 4.48.0');
-  assert.match(read('README.md'), /4\.48\.0/, 'the README names 4.48.0');
-  assert.match(read('docs/VERIFY.md'), /4\.48\.0/, 'VERIFY has the 4.48.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.49\.0/, 'the changelog names 4.49.0');
+  assert.match(read('README.md'), /4\.49\.0/, 'the README names 4.49.0');
+  assert.match(read('docs/VERIFY.md'), /4\.49\.0/, 'VERIFY has the 4.49.0 steps');
   const lines = source.split('\n').length - 1;
   assert.ok(BUDGET - lines >= 25, 'the paste build keeps 25 free lines: ' + lines);
 

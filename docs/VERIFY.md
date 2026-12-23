@@ -1,3 +1,10 @@
+## Reward expiry Nitro note, manual CTA link and old reward tag (4.49.0)
+
+1. Open a collectible quest with `expiration_mode: 3` and `expires_at`: details show `reward expires <date> · Nitro keeps it`. A quest with `expiration_mode: 2` and `expires_at_premium` shows `Nitro until <date>`, and one without a premium date shows `Nitro lasts longer`. A normal reward shows only `reward expires <date>`.
+2. Open a manual quest with `cta_config` (for example a movie activity): details end with `cta: Get Tickets · https://...`. A supported video or game quest with `cta_config` adds no CTA link.
+3. Open an old reward with `tag: 1` and no `type`: the card and details show `reward code · <name>`, and a claim fetches its code.
+4. Run `npm run test:round448` and `npm run check`.
+
 ## Platform redemption steps, Nitro total, manual reasons and new quest count (4.48.0)
 
 1. Open a reward-code quest whose `redemption_instructions_by_platform` has a cross-platform step and a platform step. With no code platform, details show the cross-platform step. After a code with `platform: 1` is fetched, details show the Xbox step; a `platform: 2` code shows the PlayStation step.

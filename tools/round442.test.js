@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.48.0: quest progress can arrive as a Map, a video progress reply updates
+// 4.49.0: quest progress can arrive as a Map, a video progress reply updates
 // the card at once, a console quest with both console keys stays a console
 // quest, the render signature follows names, dates and joins, claimed history
 // uses Discord's claimed Orb amount, an account switch drops the old balance
@@ -17,7 +17,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8').replace(/\
 const now = () => new Date().toISOString();
 
 (async () => {
-  assert.equal(version, '4.48.0', 'the package carries the new version');
+  assert.equal(version, '4.49.0', 'the package carries the new version');
 
   // ---- Map progress, console pair, video key and video reply --------------
   const mapQuest = {
