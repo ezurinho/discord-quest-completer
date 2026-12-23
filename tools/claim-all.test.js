@@ -38,6 +38,8 @@ const runningQuest = {
 (async () => {
   const panel = loadPanel([readyQuest('r1', 'First ready', 10), readyQuest('r2', 'Second ready', 20), runningQuest]);
   const { document, api } = panel;
+  // Claims are paced 2.5 to 6.5 s apart; pin the gap to its shortest so the test is quick and stable.
+  panel.context.Math = Object.assign(Object.create(Math), { random: () => 0 });
   api.state.running = true;
   const button = document.querySelector('[data-claim-all]');
   assert.equal(button.hidden, false, 'the claim all bar shows when rewards are ready');
@@ -53,8 +55,8 @@ const runningQuest = {
   button.click();
   assert.equal(button.textContent, 'claiming…');
   assert.equal(button.disabled, true);
-  for (let i = 0; i < 60 && posts.length < 2; i += 1) await sleep(50);
-  for (let i = 0; i < 60 && (api.state.journal.get('r2') || {}).state !== 'done'; i += 1) await sleep(50);
+  for (let i = 0; i < 120 && posts.length < 2; i += 1) await sleep(50);
+  for (let i = 0; i < 120 && (api.state.journal.get('r2') || {}).state !== 'done'; i += 1) await sleep(50);
   assert.equal(posts.length, 2, 'one claim request per ready quest');
   assert.match(posts[0].url, /\/quests\/r1\/claim-reward$/);
   assert.match(posts[1].url, /\/quests\/r2\/claim-reward$/);

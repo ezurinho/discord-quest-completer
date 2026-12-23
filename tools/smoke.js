@@ -771,7 +771,7 @@ if (earlySaved.indexOf('q-game2') < 0) failures.push('a pre-Start opt-out was no
   if (!doneCard || pillOf(doneCard).indexOf('title="Done"') < 0) failures.push('a done card does not say Done');
   if (pillOf(doneCard).indexOf('data-id') >= 0) failures.push('a done pill is still clickable');
   if (pillOf(consoleCard).indexOf('data-id') >= 0) failures.push('a console pill is still clickable');
-  if (pillOf(consoleCard).indexOf('title="Needs a linked console"') < 0) failures.push('a console card does not explain itself');
+  if (pillOf(consoleCard).indexOf('title="Needs a linked Xbox"') < 0) failures.push('a console card does not explain itself');
   const optCard = cardOf('q-opt');
   if (pillOf(optCard).indexOf('data-id') >= 0) failures.push('an opted-out pill is still clickable');
   if (pillOf(optCard).indexOf('title="Not selected"') < 0) failures.push('an opted-out card does not say it is not selected');

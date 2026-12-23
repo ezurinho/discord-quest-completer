@@ -135,7 +135,7 @@ const textOf = (bytes) => Buffer.from(bytes).toString('utf8');
   assert.ok(!lanes.includes('new Function'), 'a verified download is never executed in place');
   assert.match(lanes, /navigator\.clipboard\.writeText\(text\)/, 'a verified download is copied to the clipboard');
   assert.match(lanes, /assetInfo\.digest/, 'the release asset digest is the checksum source');
-  assert.match(lanes, /histAdd\(quest\.id, name, orbsOf\(quest\)\)/, 'a claimed quest lands in the history');
+  assert.match(lanes, /histAdd\(quest\.id, name, claimedOrbsOf\(quest\)\)/, 'a claimed quest lands in the history');
   assert.match(lanes, /const autoClaimTried = new Set\(\);/, 'auto-claim remembers what it tried');
   assert.match(panel, /id="dqc-upd-get"[^>]*>download &amp; verify<\/a>/, 'the update note carries the download link');
   assert.match(panel, /data-history role="status"/, 'the footer carries the history line');
