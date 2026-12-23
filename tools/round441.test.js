@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.47.0: a claim reply must confirm the reward (claimed_at or a clean errors
+// 4.48.0: a claim reply must confirm the reward (claimed_at or a clean errors
 // list), a claim that Discord reports as Unknown Message recovers when the
 // store already shows claimedAt, a join captcha is named and not retried, a
 // game stand-in waits for the join, Stop and Start announce it again, the
@@ -81,7 +81,7 @@ function withWebpack(context, modules) {
 }
 
 (async () => {
-  assert.equal(version, '4.47.0', 'the package carries the new version');
+  assert.equal(version, '4.48.0', 'the package carries the new version');
 
   const panel = loadPanel([]);
   const { api } = panel;
@@ -475,9 +475,9 @@ function withWebpack(context, modules) {
   assert.match(workSrc, /Claim the reward'/, 'the ready pill says what it does');
   assert.match(panelSrc, /data-hide-activity/, 'the panel has the hide activity toggle');
   assert.match(read('package.json'), /tools\/round441\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.47\.0/, 'the changelog names 4.47.0');
-  assert.match(read('README.md'), /4\.47\.0/, 'the README names 4.47.0');
-  assert.match(read('docs/VERIFY.md'), /4\.47\.0/, 'VERIFY has the 4.47.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.48\.0/, 'the changelog names 4.48.0');
+  assert.match(read('README.md'), /4\.48\.0/, 'the README names 4.48.0');
+  assert.match(read('docs/VERIFY.md'), /4\.48\.0/, 'VERIFY has the 4.48.0 steps');
   assert.ok(fs.existsSync(path.join(root, 'docs', 'ROUND72.md')), 'the round 72 research doc exists');
   const lines = built.split('\n').length - 1;
   const left = BUDGET - lines;

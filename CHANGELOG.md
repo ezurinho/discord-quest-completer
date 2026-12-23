@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.48.0 — 2026-12-23
+
+- **Redemption steps follow the code platform**: `redeemText` now picks the instruction for the reward code platform (`Xbox`, `PlayStation`, `Switch`, `PC`) first, then the cross-platform step. When the quest has no cross-platform step and the code platform is unknown, it lists the platforms the reward works on (`redeem on Xbox, PlayStation, PC`) instead of showing one wrong platform. Single-star markdown is cleaned too.
+- **Nitro total in the footer and Orbs bar**: the count line and the Orbs bar show the total with Nitro when any quest pays a Nitro bonus (`300 Orbs · 340 with Nitro`). `nitroTotalOf` adds the premium amount for each reward and the top tier for a tiered quest.
+- **Manual quests say why**: details and the pill title now explain a game with no app id (`no app id · finish by hand`) and an activity with no voice key (`join a voice channel first`).
+- **New quest note counts the rest**: a note for more than one new quest adds `+N more`, and a hidden or opted-out new quest sends no note.
+- Tests: `tools/round447.test.js`.
+
 ## 4.47.0 — 2026-12-23
 
 - **Reward redemption help**: details now show `redeem: <how>` from `redemption_instructions_by_platform` and `redeem at <link>` from `redemption_link`. Placeholder and default text is skipped, markdown links are cleaned, long text is cut, and a `{reward_code}` link takes the stored code.
