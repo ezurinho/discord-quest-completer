@@ -151,26 +151,19 @@
     claimBusy.add(quest.id);
     const name = taskOf(quest) ? taskOf(quest).name : quest.id;
     try {
-      await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest));
-      rememberClaimed(quest.id);
-      histAdd(quest.id, name, claimedOrbsOf(quest));
-      log('claimed ' + name, 'ok');
+      const res = await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest));
+      rememberClaimed(quest.id); histAdd(quest.id, name, claimedOrbsOf(quest)); log('claimed ' + name, 'ok');
+      await afterClaimCode(quest, name, res);
       if (state.balance !== null) refreshBalance(false);
     } catch (err) {
       // One retry: a claim that lost a race with the completion heartbeat is worth another try, a 404 is not.
-      let done = false;
+      let done = false, res = null;
       if (err && err.status !== 404) {
-        try {
-          if (await sleep(3000)) {
-            await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest));
-            done = true;
-          }
-        } catch (again) { /* the second refusal is the answer */ }
+        try { if (await sleep(3000)) { res = await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest)); done = true; } } catch (again) { /* the second refusal is the answer */ }
       }
       if (done) {
-        rememberClaimed(quest.id);
-        histAdd(quest.id, name, claimedOrbsOf(quest));
-        log('claimed ' + name + ' (second try)', 'ok');
+        rememberClaimed(quest.id); histAdd(quest.id, name, claimedOrbsOf(quest)); log('claimed ' + name + ' (second try)', 'ok');
+        await afterClaimCode(quest, name, res);
         if (state.balance !== null) refreshBalance(false);
       } else {
         rememberClaimFailed(quest.id);
@@ -194,30 +187,22 @@
     log('claimed ' + ok + ' of ' + list.length + (ok < list.length ? ' · press CLAIM on what is left' : ''), ok === list.length ? 'ok' : 'err');
   }
   // A claimed reward-code quest can fetch its code with one read-only GET; the panel shows it in details and copies it.
-  async function fetchRewardCode(quest) {
-    const name = taskOf(quest) ? taskOf(quest).name : quest.id;
-    if (!(quest.userStatus && quest.userStatus.claimedAt)) { log('claim the reward first: ' + name, 'warn'); return; }
-    const copy = async (code) => { try { if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(code); log('reward code copied to the clipboard', 'ok'); } } catch (err) { /* clipboard off */ } };
-    const known = state.codes.get(quest.id);
-    if (known) { log('reward code for ' + name + ': ' + known, 'ok'); await copy(known); return; }
+  async function copyCode(code) { try { if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(code); log('reward code copied to the clipboard', 'ok'); } } catch (err) { /* clipboard off */ } }
+  function claimCode(res) { const body = res && (res.body !== undefined ? res.body : res); return String((body && (body.code || body.claim_code || body.redemption_code || body.reward_code || body.rewardCode)) || '').trim(); }
+  async function afterClaimCode(quest, name, res) { const code = claimCode(res); if (code) { state.codes.set(quest.id, code); log('reward code for ' + name + ': ' + code, 'ok'); await copyCode(code); } else if (rewardInfo(quest).type === 1 && state.mods && state.mods.api) fetchRewardCode(quest, true).catch(() => {}); }
+  async function fetchRewardCode(quest, force) {
+    const name = taskOf(quest) ? taskOf(quest).name : quest.id, known = state.codes.get(quest.id);
+    if (!force && !(quest.userStatus && quest.userStatus.claimedAt)) { log('claim the reward first: ' + name, 'warn'); return; }
+    if (known) { log('reward code for ' + name + ': ' + known, 'ok'); await copyCode(known); return; }
     const api = state.mods && state.mods.api;
     if (!api || typeof api.get !== 'function') { log('reward code needs the client API · open the Quests page and retry', 'err'); return; }
-    try {
-      const res = await api.get({ url: '/quests/' + quest.id + '/reward-code' });
-      const body = res && (res.body !== undefined ? res.body : res), code = String((body && (body.code || body.reward_code || body.rewardCode)) || '').trim();
-      if (!code) { log('no reward code yet for ' + name, 'err'); return; }
-      state.codes.set(quest.id, code);
-      log('reward code for ' + name + ': ' + code, 'ok');
-      await copy(code);
-      state.sig = ''; render();
-    } catch (err) { log('reward code failed for ' + name + ': ' + errorText(err), 'err'); }
+    try { const code = claimCode(await api.get({ url: '/quests/' + quest.id + '/reward-code' })); if (!code) { log('no reward code yet for ' + name, 'err'); return; } state.codes.set(quest.id, code); log('reward code for ' + name + ': ' + code, 'ok'); await copyCode(code); state.sig = ''; render(); } catch (err) { log('reward code failed for ' + name + ': ' + errorText(err), 'err'); }
   }
   // Quests claimed in the app or on another device still belong in the local history, today Orbs and streak.
   async function syncClaimed(mods) {
     const rows = await claimedQuests(mods), known = new Set(histLoad().map((entry) => entry.id)); let added = 0;
     for (const row of rows) { if (known.has(row.id)) continue; histAdd(row.id, row.name, row.orbs, row.at); known.add(row.id); added += 1; }
-    if (added) log('history synced: ' + rows.length + ' claimed on Discord · ' + added + ' new', 'ok');
-    return { total: rows.length, added };
+    if (added) log('history synced: ' + rows.length + ' claimed on Discord · ' + added + ' new', 'ok'); return { total: rows.length, added };
   }
   // One cadence for the whole account, not one per quest: five parallel loops are five times the request rate against the same bucket, which is exactly what earns a 34-minute 429.
   const sent = new Map();

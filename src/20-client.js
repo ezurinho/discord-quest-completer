@@ -138,7 +138,8 @@
     const appId = firstApp.id || app.id || null;
     const name = messages.questName || messages.quest_name || app.name || task.name || quest.id;
     const taskMessages = task.messages || {};
-    const title = String(task.title || taskMessages.task_title || taskMessages.title || '').trim(), description = String(task.description || taskMessages.task_description || taskMessages.description || '').trim(), link = String(task.account_link_instructions || task.accountLinkInstructions || '').trim();
+    const qc = (quest && quest.config) || {}, videoMeta = qc.video_metadata || qc.videoMetadata || config.video_metadata || config.videoMetadata || {}, videoTitle = (videoMeta.messages && videoMeta.messages.video_title) || '';
+    const title = String(task.title || taskMessages.task_title || taskMessages.title || taskMessages.video_title || videoTitle || '').trim(), description = String(task.description || taskMessages.task_description || taskMessages.description || '').trim(), link = String(task.account_link_instructions || task.accountLinkInstructions || '').trim();
     const out = { key, name, type, appId, appName: app.name || '', target: Number(task.target) || 0, title, description, link, eventName: task.event_name || task.eventName || '', unknown }; if (config) taskCache.set(config, out); return out;
   }
   function questValue(quest, key) {

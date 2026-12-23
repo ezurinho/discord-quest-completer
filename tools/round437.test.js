@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.39.0: the game stand-in uses the real game name, exe and path from the
+// 4.40.0: the game stand-in uses the real game name, exe and path from the
 // public application list; a claimed reward code can be fetched and copied;
 // the sealed blob is read in both shapes; the enrolment block is read from
 // the API too; and two quests on the same game share one stand-in.
@@ -51,7 +51,7 @@ const MARVEL = {
 };
 
 (async () => {
-  assert.equal(version, '4.39.0', 'the package carries the new version');
+  assert.equal(version, '4.40.0', 'the package carries the new version');
 
   const panel = loadPanel([]);
   const { api, document } = panel;
@@ -348,16 +348,16 @@ const MARVEL = {
   assert.match(clientSrc, /traffic_metadata_sealed/, 'the client reads the snake_case blob');
   assert.match(lanesSrc, /function pickExecutable\(executables, cleanName\)/, 'pickExecutable is a pure helper');
   assert.match(lanesSrc, /applications\/public\?application_ids=/, 'the game data comes from the public app list');
-  assert.match(lanesSrc, /function fetchRewardCode\(quest\)/, 'the reward code fetch lives in the work helpers');
+  assert.match(lanesSrc, /function fetchRewardCode\(quest, force\)/, 'the reward code fetch lives in the work helpers');
   assert.match(workSrc, /dqc-card-code/, 'the card has a code button');
   assert.match(workSrc, /'code ' \+ code/, 'details show the code');
   assert.match(mainSrc, /const shared = Boolean\(task\.appId\) && apps\.has\(task\.appId\);/, 'a second quest on the same game shares the stand-in');
   assert.match(mainSrc, /quests: activeGames\.size/, 'the lane reports the active quest count');
   assert.match(panelSrc, /dqc-card-code\[data-id\]/, 'the panel listens for the code button');
   assert.match(read('package.json'), /tools\/round437\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.39\.0/, 'the changelog names 4.39.0');
-  assert.match(read('README.md'), /4\.39\.0/, 'the README names 4.39.0');
-  assert.match(read('docs/VERIFY.md'), /4\.39\.0/, 'VERIFY has the 4.39.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.40\.0/, 'the changelog names 4.40.0');
+  assert.match(read('README.md'), /4\.40\.0/, 'the README names 4.40.0');
+  assert.match(read('docs/VERIFY.md'), /4\.40\.0/, 'VERIFY has the 4.40.0 steps');
   assert.ok(fs.existsSync(path.join(root, 'docs', 'ROUND68.md')), 'the round 68 research doc exists');
   const lines = built.split('\n').length - 1;
   const left = BUDGET - lines;
