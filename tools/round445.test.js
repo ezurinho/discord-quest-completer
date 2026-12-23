@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.47.0: DOM quests get their public config, activity quests show DONE and
+// 4.48.0: DOM quests get their public config, activity quests show DONE and
 // RUNNING and only beat when joined, joins and claims wait for the last
 // request, claim history keeps the real claimed time and Orbs, game data
 // retries after a failed read, and the balance falls back to v9.
@@ -47,7 +47,7 @@ function fakeVoiceMods() {
 }
 
 (async () => {
-  assert.equal(version, '4.47.0', 'the package carries the new version');
+  assert.equal(version, '4.48.0', 'the package carries the new version');
 
   // ---- public quest config fills a DOM card --------------------------------
   const cfgPanel = loadPanel([]);
@@ -322,9 +322,9 @@ function fakeVoiceMods() {
   assert.match(read('src/50-lanes.js'), /no client API · cannot send progress/, 'Start stops with a clear line when the client API is missing');
   assert.match(read('src/30-panel.js'), /for \(const ver of \['v10', 'v9'\]\)/, 'the balance falls back to v9');
   assert.match(read('package.json'), /tools\/round445\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.47\.0/, 'the changelog names 4.47.0');
-  assert.match(read('README.md'), /4\.47\.0/, 'the README names 4.47.0');
-  assert.match(read('docs/VERIFY.md'), /4\.47\.0/, 'VERIFY has the 4.47.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.48\.0/, 'the changelog names 4.48.0');
+  assert.match(read('README.md'), /4\.48\.0/, 'the README names 4.48.0');
+  assert.match(read('docs/VERIFY.md'), /4\.48\.0/, 'VERIFY has the 4.48.0 steps');
   const lines = source.split('\n').length - 1;
   assert.ok(BUDGET - lines >= 25, 'the paste build keeps 25 free lines: ' + lines);
 

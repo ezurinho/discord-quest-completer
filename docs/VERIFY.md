@@ -1,3 +1,12 @@
+## Platform redemption steps, Nitro total, manual reasons and new quest count (4.48.0)
+
+1. Open a reward-code quest whose `redemption_instructions_by_platform` has a cross-platform step and a platform step. With no code platform, details show the cross-platform step. After a code with `platform: 1` is fetched, details show the Xbox step; a `platform: 2` code shows the PlayStation step.
+2. Open a quest with platform steps but no cross-platform step and no code platform yet: details show `redeem on Xbox, PlayStation, PC` (or the matching platforms) instead of one wrong step. After a code with `platform: 2` is fetched, details show the PlayStation step.
+3. Add a quest that pays `200 Orbs` and `240 with Nitro` next to a `100 Orbs` quest: the footer count shows `300 Orbs · 340 with Nitro` and the Orbs bar shows `340 with Nitro`. A base-only list adds no Nitro total.
+4. Open a game quest with no app id: details and the pill title show `no app id · finish by hand`. Open an activity quest with no voice channel: details show `join a voice channel first`.
+5. Turn notifications on and add two new quests: one note shows `2 new quests` and its body ends with `+1 more`. A hidden or opted-out new quest sends no note.
+6. Run `npm run test:round447` and `npm run check`.
+
 ## Redemption help, code platform, new quest notes and missing exe notes (4.47.0)
 
 1. Open a reward-code quest with `redemption_instructions_by_platform` and expand details: the line shows `redeem: <how>` with markdown links cleaned and placeholder text skipped. A quest with `redemption_link` shows `redeem at <link>`, and a `{reward_code}` link takes the stored code.

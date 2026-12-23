@@ -81,7 +81,9 @@ do not jump.
   Orbs, streak, Orbs open, queue line, balance) and the tool buttons sit in
   `#dqc-tools`, one row that scrolls sideways. The count line adds
   `QUEST ACCESS SUSPENDED` for a store or API suspension and `ENROLMENT BLOCKED`
-  for an enrolment block; its title names the date.
+  for an enrolment block; its title names the date. When any quest pays a
+  Nitro bonus, the count line and the Orbs bar also show the total with Nitro
+  (`300 Orbs · 340 with Nitro`).
 - Dialogs: Check my setup, panel prefs and claim history cover the panel with
   a full-height sheet. The close button is easy to hit.
 - History rows: each row is a card with the quest name and a mono line for
@@ -159,8 +161,9 @@ claimed dates, `code <value>` after a reward code is fetched, and a short note
 for tasks the script cannot drive: `link your
 Xbox account`, `link your PlayStation account`, `finish in the Discord mobile
 app`, `go live with a friend in a call`, `credited by the activity`,
-`credited by the game`, `credited by the app` or `finish this quest in the
-app`. When Discord sends a task title or description, the note shows it, and
+`credited by the game`, `credited by the app`, `finish this quest in the
+app`, `no app id · finish by hand` or `join a voice channel first`. When
+Discord sends a task title or description, the note shows it, and
 `account_link_instructions` adds `link your account first`. A video quest
 shows its video title from `task.messages.video_title` or
 `config.video_metadata.messages.video_title`. Details show `game <game_title>`
@@ -245,12 +248,16 @@ missing. The setup check counts quests loaded from the client API.
 Details show how to redeem a reward: `redeem: <how>` from
 `redemption_instructions_by_platform` and `redeem at <link>` from
 `redemption_link`, with placeholder text skipped and a `{reward_code}` link
-filled with the stored code. A fetched reward code keeps its platform and tier,
-so details show `code <code> · Xbox · tier 2` (or `PlayStation`, `Switch`,
-`PC`). A new unclaimed quest sends one desktop notification with its name,
-reward and end time (`New quest` or `N new quests`); the first list and an
-account switch take a quiet baseline, and a new quest that is already ready
-sends only the ready note. A game with no Windows exe in Discord's
+filled with the stored code. The steps follow the reward code platform first,
+then the cross-platform step; when the platform is unknown and the quest has
+no cross-platform step, details list the platforms the reward works on
+(`redeem on Xbox, PlayStation, PC`). A fetched reward code keeps its platform
+and tier, so details show `code <code> · Xbox · tier 2` (or `PlayStation`,
+`Switch`, `PC`). A new unclaimed quest sends one desktop notification with its
+name, reward and end time (`New quest` or `N new quests`); the first list and
+an account switch take a quiet baseline, a new quest that is already ready
+sends only the ready note, and a note for more than one new quest adds
+`+N more`. A game with no Windows exe in Discord's
 public list logs `no exe listed for <name> · Discord may need the real game`
 and details show `no exe listed · Discord may need the real game`.
 

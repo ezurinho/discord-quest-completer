@@ -132,7 +132,12 @@ const invariants = [
   ['the reward code shows its platform', 'function codeMetaText'],
   ['the reward code keeps its platform', 'function codeMetaOf'],
   ['a new quest sends a notification', "'dqc-new-'"],
-  ['a game with no exe is named', 'no exe listed · Discord may need the real game']
+  ['a game with no exe is named', 'no exe listed · Discord may need the real game'],
+  ['redemption steps follow the code platform', 'function platformsText'],
+  ['the Nitro total is shown', 'function nitroTotalOf'],
+  ['a game without an app id says why', 'no app id · finish by hand'],
+  ['an activity without a voice key says why', 'join a voice channel first'],
+  ['a new quest note counts the rest', "' more'"]
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);
