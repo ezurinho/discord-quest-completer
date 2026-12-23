@@ -136,15 +136,24 @@ amount and, when Discord sends a Nitro amount, the bonus too:
 `in-game item: Methane Mask` or `Nitro trial: 1 day of Nitro`. A quest with no
 reward adds nothing.
 
-The `details` line shows the task type and target, the app, the reward, the
-end date, `claim by <date>` when `rewards_expire_at` is set, the enrolled and
+The `details` line shows the task type and target, the app, the reward,
+`starts <date>` when the quest has not started yet, the end date,
+`claim by <date>` when `rewards_expire_at` is set, the enrolled and
 claimed dates, `code <value>` after a reward code is fetched, and a short note
 for tasks the script cannot drive: `link your
 Xbox account`, `link your PlayStation account`, `finish in the Discord mobile
 app`, `go live with a friend in a call`, `credited by the activity`,
 `credited by the game`, `credited by the app` or `finish this quest in the
 app`. When Discord sends a task title or description, the note shows it, and
-`account_link_instructions` adds `link your account first`.
+`account_link_instructions` adds `link your account first`. A quest that has
+not started yet gets a `SOON` pill whose tooltip starts with `Starts <date>`.
+
+The setup check shows an `Excluded quests` row with the count from
+`GET /quests/@me` (or `none`), and the `Quest access` row reads the store and
+the API suspension fields. The daily line says `cap 3 (13-17)` because
+Discord's three-a-day cap applies to ages 13 to 17. Claimed quests from
+`GET /quests/@me/claimed` are added to the local history with their real
+claimed time and Orbs.
 
 ## Game stand-in
 

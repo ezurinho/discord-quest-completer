@@ -1,3 +1,15 @@
+## Claimed history sync and API suspension (4.39.0)
+
+1. Claim a quest in the Discord app, then press Start. The log says `history synced: N claimed on Discord · M new`, and `history` lists the quest with its claimed time and Orbs. Press Start again: nothing new is added and no sync line is logged.
+2. When `GET /quests/@me` returns `quest_access_suspended_until`, Start stops with `Discord suspended quest access until <date> · stopping` and the setup check shows `Quest access suspended until <date>`. The later of the store and API dates wins.
+3. When `GET /quests/@me` returns `is_quest_access_suspended: true`, the setup check shows `Quest access suspended` and the run stops.
+4. When `GET /quests/@me` returns `excluded_quests`, the setup check shows `Excluded quests <N>` and `Info` logs `diagnose: N quest(s) excluded on this account`.
+5. Open `details` on a quest with a future `starts_at`: the line shows `starts <date>`. The card pill says `SOON` and its tooltip starts with `Starts <date>`.
+6. Start two quests on the same game with the game lane limit at 1: the log says `same game: <name> · 2 quests on one stand-in`.
+7. Look at the daily line: it says `cap 3 (13-17)`.
+
+Pass: `tools/round438.test.js` passes. Run `npm run check`.
+
 ## Real game data and reward codes (4.38.0)
 
 1. Start a desktop game quest. The log says `game started: <name>`. After a moment the stand-in uses the real game name, icon, exe name, exe path and command line from the public application list. With no client API, the stand-in keeps the name-based fallback.

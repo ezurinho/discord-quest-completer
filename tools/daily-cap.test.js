@@ -35,11 +35,11 @@ function run(quests) {
 const quest = (id, completedAt) => ({ id, userStatus: { completedAt } });
 const empty = run([]);
 assert.equal(empty.count, 0);
-assert.equal(empty.text, 'Daily 0 completed · cap 3 (est.) · 3 left');
+assert.equal(empty.text, 'Daily 0 completed · cap 3 (13-17) · 3 left');
 
 const one = run([quest('a', today)]);
 assert.equal(one.count, 1);
-assert.equal(one.text, 'Daily 1 completed · cap 3 (est.) · 2 left');
+assert.equal(one.text, 'Daily 1 completed · cap 3 (13-17) · 2 left');
 
 const old = run([quest('a', yesterday), quest('b', today)]);
 assert.equal(old.count, 1, 'yesterday does not count');

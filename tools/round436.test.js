@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.38.0: rewards tell the truth (Nitro bonus Orbs, non-Orb reward names, the
+// 4.39.0: rewards tell the truth (Nitro bonus Orbs, non-Orb reward names, the
 // claim window, claimed Orbs), task types are named right (mobile, stream,
 // console, achievement, unknown), and joins and claims go out one at a time
 // with a random gap instead of a burst.
@@ -41,7 +41,7 @@ function quest(id, tasks, extra) {
 }
 
 (async () => {
-  assert.equal(version, '4.38.0', 'the package carries the new version');
+  assert.equal(version, '4.39.0', 'the package carries the new version');
 
   const panel = loadPanel([]);
   const { api, document } = panel;
@@ -255,9 +255,9 @@ function quest(id, tasks, extra) {
   assert.match(mainSrc, /joins\.sort\(/, 'joins go out in deadline order');
   assert.match(mainSrc, /actionQueue\.length = 0;/, 'Stop clears the action queue');
   assert.match(read('package.json'), /tools\/round436\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.38\.0/, 'the changelog names 4.38.0');
-  assert.match(read('README.md'), /4\.38\.0/, 'the README names 4.38.0');
-  assert.match(read('docs/VERIFY.md'), /4\.38\.0/, 'VERIFY has the 4.38.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.39\.0/, 'the changelog names 4.39.0');
+  assert.match(read('README.md'), /4\.39\.0/, 'the README names 4.39.0');
+  assert.match(read('docs/VERIFY.md'), /4\.39\.0/, 'VERIFY has the 4.39.0 steps');
   assert.ok(fs.existsSync(path.join(root, 'docs', 'ROUND67.md')), 'the round 67 research doc exists');
   const lines = built.split('\n').length - 1;
   const left = BUDGET - lines;
