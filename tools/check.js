@@ -85,7 +85,10 @@ const invariants = [
   ['claimed quests sync into history', 'syncClaimed'],
   ['the API suspension is read', 'quest_access_suspended_until'],
   ['excluded quests are read', 'excluded_quests'],
-  ['a shared game is logged', 'same game: ']
+  ['a shared game is logged', 'same game: '],
+  ['a claim reply code is saved', 'afterClaimCode'],
+  ['video titles are shown', 'video_title'],
+  ['history has a sync button', 'syncHistory']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

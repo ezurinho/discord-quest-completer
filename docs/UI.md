@@ -83,8 +83,9 @@ do not jump.
 - Dialogs: Check my setup, panel prefs and claim history cover the panel with
   a full-height sheet. The close button is easy to hit.
 - History rows: each row is a card with the quest name and a mono line for
-  the local date, time and Orbs. The clear button turns red after the first
-  click and waits for the second.
+  the local date, time and Orbs. The `sync` button reads the claimed quests
+  from Discord and adds the missing ones. The clear button turns red after
+  the first click and waits for the second.
 
 ## Simple and Advanced
 
@@ -145,8 +146,13 @@ Xbox account`, `link your PlayStation account`, `finish in the Discord mobile
 app`, `go live with a friend in a call`, `credited by the activity`,
 `credited by the game`, `credited by the app` or `finish this quest in the
 app`. When Discord sends a task title or description, the note shows it, and
-`account_link_instructions` adds `link your account first`. A quest that has
+`account_link_instructions` adds `link your account first`. A video quest
+shows its video title from `task.messages.video_title` or
+`config.video_metadata.messages.video_title`. A quest that has
 not started yet gets a `SOON` pill whose tooltip starts with `Starts <date>`.
+When a claim reply carries a reward code, the code is stored, logged and
+copied at once; when the reply has no code, the panel reads
+`GET /quests/<id>/reward-code` right away.
 
 The setup check shows an `Excluded quests` row with the count from
 `GET /quests/@me` (or `none`), and the `Quest access` row reads the store and

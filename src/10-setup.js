@@ -1,5 +1,5 @@
   const NAME = 'Quest Completer';
-  const VERSION = '4.39.0';
+  const VERSION = '4.40.0';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
   const VIDEO_MIN_MS = 7000, VIDEO_MAX_MS = 9500;
   // Progress may never outrun the clock. A store that lags a climbing `sent` is how a timestamp ends up ahead of the player it claims to be, which is what the endpoint answers with "not accepting progress".

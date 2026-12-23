@@ -1,3 +1,12 @@
+## Reward code on claim and video titles (4.40.0)
+
+1. Claim a reward-code quest whose claim reply carries a code: the log says `claimed <name>` and `reward code for <name>: <code>`, the code is copied to the clipboard, and `details` shows `code <code>`.
+2. Claim a reward-code quest whose claim reply has no code: the panel reads `GET /quests/<id>/reward-code` right away and logs the code.
+3. Open `details` on a video quest with `video_metadata.messages.video_title` or `task.messages.video_title`: the line shows the video title.
+4. Open `history` and press `sync`: the panel reads `GET /quests/@me/claimed`, adds missing claimed quests and logs `history synced: N claimed on Discord · M new`. Press `sync` again: it logs `history is up to date · N claimed on Discord`. With no client API it logs `history sync needs the client API · open the Quests page and retry`.
+
+Pass: `tools/round439.test.js` passes. Run `npm run check`.
+
 ## Claimed history sync and API suspension (4.39.0)
 
 1. Claim a quest in the Discord app, then press Start. The log says `history synced: N claimed on Discord · M new`, and `history` lists the quest with its claimed time and Orbs. Press Start again: nothing new is added and no sync line is logged.

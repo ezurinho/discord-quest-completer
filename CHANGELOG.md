@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.40.0 — 2026-12-23
+
+- **Reward code on claim**: when `POST /quests/<id>/claim-reward` returns a code (`code`, `claim_code`, `redemption_code` or `reward_code`), the panel stores it, logs `reward code for <name>: <code>` and copies it to the clipboard. When the claim reply has no code and the quest pays a reward code, the panel reads `GET /quests/<id>/reward-code` right away. The `code` chip and details show the code without a second click.
+- **Video title in details**: a video quest shows its video title from `task.messages.video_title` or `config.video_metadata.messages.video_title`, so details name the video to watch.
+- **History sync button**: the claim history dialog has a `sync` button. It reads `GET /quests/@me/claimed`, adds missing claimed quests to the local history and logs `history is up to date · N claimed on Discord` or `no claimed quests on Discord` when nothing new arrives. With no client API it logs a clear line.
+- **Docs**: `docs/ROUND70.md` lists the round 7 research sources (Orion issues #113 to #118, QuestUI v1.6.1 and claim compat, the Discord Multi-Quests press release, the refreshed public quest dataset scan of 1,423 quests, Discord Userdoccers quests docs) and the safety notes.
+- Tests: `tools/round439.test.js` (claim code capture, auto fetch, video title, history sync button, source pins), wired into `npm run check`.
+
 ## 4.39.0 — 2026-12-23
 
 - **Claimed history sync**: at Start and on a quest re-read, the panel reads `GET /quests/@me/claimed` and adds any claimed quest missing from the local history with its real claimed time and Orbs. History, today Orbs, streak and the session summary now include quests claimed in the app or on another device. A sync with nothing new logs nothing.

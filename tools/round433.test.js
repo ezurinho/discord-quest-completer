@@ -38,7 +38,7 @@ function fakeNotification(permission = 'granted', requestResult = 'granted', mod
 }
 
 (async () => {
-  assert.equal(version, '4.39.0', 'the package carries the new version');
+  assert.equal(version, '4.40.0', 'the package carries the new version');
 
   // ---- pure helpers: balance value, store read and number text -----------
   const panel = loadPanel(QUESTS);
@@ -290,9 +290,9 @@ function fakeNotification(permission = 'granted', requestResult = 'granted', mod
   assert.equal(api.historyWhen('nope'), 'unknown date');
   assert.equal(api.historyRows(null).length, 0);
   assert.equal(api.historyRows([{ id: 'a', name: 'Old', orbs: 25, at: t1 }, { id: 'b', name: 'New', orbs: 1500, at: t2 }, { id: 'junk' }]).map((entry) => entry.name).join(','), 'New,Old', 'newest first, junk dropped');
-  assert.equal(api.historyText([]), 'quest history v4.39.0 · 0 quests · 0 Orbs');
-  assert.equal(api.historyText([{ id: 'a', name: 'One', orbs: 25, at: t1 }]), 'quest history v4.39.0 · 1 quest · 25 Orbs\n2026-12-20 09:05 · One · 25 Orbs');
-  assert.equal(api.historyText([{ id: 'a', name: 'One', orbs: 25, at: t1 }, { id: 'b', name: 'Two', orbs: 1500, at: t2 }]).split('\n')[0], 'quest history v4.39.0 · 2 quests · 1,525 Orbs');
+  assert.equal(api.historyText([]), 'quest history v4.40.0 · 0 quests · 0 Orbs');
+  assert.equal(api.historyText([{ id: 'a', name: 'One', orbs: 25, at: t1 }]), 'quest history v4.40.0 · 1 quest · 25 Orbs\n2026-12-20 09:05 · One · 25 Orbs');
+  assert.equal(api.historyText([{ id: 'a', name: 'One', orbs: 25, at: t1 }, { id: 'b', name: 'Two', orbs: 1500, at: t2 }]).split('\n')[0], 'quest history v4.40.0 · 2 quests · 1,525 Orbs');
 
   const histPanel = loadPanel([]);
   const histDoc = histPanel.document;

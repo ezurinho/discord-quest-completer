@@ -64,6 +64,6 @@ assert.match(source, /data-streak role="status"/);
 assert.ok(source.includes('function claimStreak('));
 assert.ok(source.includes("querySelector('[data-streak]')"));
 assert.ok(!/token|cookie|Authorization/i.test(grab('claimStreak')), 'the helper reads history only');
-assert.equal(version, '4.39.0');
+assert.equal(version, '4.40.0');
 
 console.log('round429 ok');
