@@ -1,5 +1,12 @@
   function sealedFor(quest) { return (quest && quest.trafficMetadataSealed) || null; }
   function enrollBody(quest) { return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) }; }
+  // Joins and claims go out one at a time with a random gap: a person cannot accept or claim ten quests in five seconds, and a burst is the loudest pattern this tool can make.
+  const actionQueue = []; let actionTimer = null;
+  function actionGapMs(rand = Math.random) { const r = Math.min(1, Math.max(0, Number(rand()) || 0)); return 2500 + Math.round(r * 4000); }
+  function queueAction(id, run) { if (id && actionQueue.some((row) => row.id === id)) return; actionQueue.push({ id, run }); pumpActions(); }
+  function pumpActions() { if (actionTimer || !actionQueue.length) return; if (!state.running) { actionQueue.length = 0; return; } const row = actionQueue.shift(); try { row.run(); } catch (err) { /* the action logs its own error */ } if (actionQueue.length) actionTimer = ownedTimeout(() => { actionTimer = null; pumpActions(); }, actionGapMs()); }
+  function queueJoin(quest, task) { queueAction('join:' + quest.id, () => { if (state.running && state.selected.has(quest.id) && !paused.has(quest.id) && !isHidden(quest.id) && !blocked.has(quest.id) && !(quest.userStatus && quest.userStatus.enrolledAt)) joinOrRetry(quest, task); }); }
+  function queueClaim(quest) { queueAction('claim:' + quest.id, () => { if (state.running && !claimBusy.has(quest.id) && !(quest.userStatus && quest.userStatus.claimedAt) && journalState(quest.id) !== 'done') claim(quest).catch(() => {}); }); }
   async function enroll(quest) {
     if (suspendedStop(state.mods)) return false;
     if (quest.userStatus && quest.userStatus.enrolledAt) return true;
@@ -84,13 +91,14 @@
   function doctorRows(info) {
     const i = info || {};
     const newer = i.checking ? 'checking…' : !i.latest ? 'not checked' : newerRelease(i.latest, i.version) ? 'yes · ' + i.latest : 'no';
-    return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.loaded ? i.quests + ' quests loaded' : 'not loaded'], ['Panel storage', i.storage ? 'read and write' : 'blocked'], ['Ready Orbs', i.rewards ? i.rewards + ' ready to claim' + (i.topOrbs ? ' · top ' + i.topOrbs : '') : 'none'], ['Best value', i.bestValue || 'none'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none']].map(([label, value]) => ({ label, value }));
+    return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.loaded ? i.quests + ' quests loaded' : 'not loaded'], ['Panel storage', i.storage ? 'read and write' : 'blocked'], ['Ready Orbs', i.rewards ? i.rewards + ' ready to claim' + (i.topOrbs ? ' · top ' + i.topOrbs : '') : 'none'], ['Best value', i.bestValue || 'none'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none'], ['Enrolment block', i.enrollBlock || 'none'], ['Quest access', i.access || 'clear']].map(([label, value]) => ({ label, value }));
   }
   function doctorInfo() {
     const last = state.lines.slice().reverse().find((line) => line.kind === 'err'), account = resolveAccount(), loaded = Boolean(state.mods && state.mods.questStore), best = state.quests.reduce((top, q) => valueRate(q) > (top ? valueRate(top) : 0) ? q : top, null);
     const missing = !account ? 'Open Discord while signed in.' : !loaded ? 'Open the Quests page once.' : '';
     let storage = true; try { localStorage.setItem('dqc-doctor-probe', '1'); storage = localStorage.getItem('dqc-doctor-probe') === '1'; localStorage.removeItem('dqc-doctor-probe'); } catch (err) { storage = false; }
-    return { version: VERSION, latest: state.latestRelease || '', checking: Boolean(state.doctorChecking), account, quests: state.quests.length, loaded, storage, rewards: state.quests.filter((q) => laneOf(q) === 'ready').reduce((sum, q) => sum + orbsOf(q), 0), topOrbs: state.quests.reduce((max, q) => Math.max(max, orbsOf(q)), 0), bestValue: best ? rateText(valueRate(best)) + ' · ' + taskOf(best).name : 'none', missing, lastError: last ? last.text : '' };
+    const store = state.mods && state.mods.questStore, blockRaw = store && store.questEnrollmentBlockedUntil, blockAt = blockRaw ? new Date(blockRaw).getTime() : 0, suspended = suspendedUntil(store);
+    return { version: VERSION, latest: state.latestRelease || '', checking: Boolean(state.doctorChecking), account, quests: state.quests.length, loaded, storage, rewards: state.quests.filter((q) => laneOf(q) === 'ready').reduce((sum, q) => sum + orbsOf(q), 0), topOrbs: state.quests.reduce((max, q) => Math.max(max, orbsOf(q)), 0), bestValue: best ? rateText(valueRate(best)) + ' · ' + taskOf(best).name : 'none', missing, lastError: last ? last.text : '', enrollBlock: Number.isFinite(blockAt) && blockAt > Date.now() ? 'blocked until ' + new Date(blockAt).toLocaleString() : 'none', access: suspended ? (suspended.getTime() === 0 ? 'suspended' : 'suspended until ' + suspended.toLocaleString()) : 'clear' };
   }
   function renderDoctor(rows) {
     const box = state.ui && state.ui.querySelector('[data-doctor]'); if (!box) return;
@@ -144,7 +152,7 @@
     try {
       await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest));
       rememberClaimed(quest.id);
-      histAdd(quest.id, name, orbsOf(quest));
+      histAdd(quest.id, name, claimedOrbsOf(quest));
       log('claimed ' + name, 'ok');
       if (state.balance !== null) refreshBalance(false);
     } catch (err) {
@@ -160,7 +168,7 @@
       }
       if (done) {
         rememberClaimed(quest.id);
-        histAdd(quest.id, name, orbsOf(quest));
+        histAdd(quest.id, name, claimedOrbsOf(quest));
         log('claimed ' + name + ' (second try)', 'ok');
         if (state.balance !== null) refreshBalance(false);
       } else {
@@ -181,7 +189,7 @@
     if (!list.length) return;
     if (!state.running) { log('press Start first · claims run while the panel is started', 'warn'); return; }
     claimAllBusy.on = true; state.armAt = 0; render(); let ok = 0;
-    try { for (const quest of list) { if (!state.running) break; await claim(quest, true); if (journalState(quest.id) === 'done') ok += 1; } } finally { claimAllBusy.on = false; state.sig = ''; render(); }
+    try { for (let i = 0; i < list.length; i += 1) { if (!state.running) break; const quest = list[i]; await claim(quest, true); if (journalState(quest.id) === 'done') ok += 1; if (state.running && i < list.length - 1) await sleep(actionGapMs()); } } finally { claimAllBusy.on = false; state.sig = ''; render(); }
     log('claimed ' + ok + ' of ' + list.length + (ok < list.length ? ' · press CLAIM on what is left' : ''), ok === list.length ? 'ok' : 'err');
   }
   // One cadence for the whole account, not one per quest: five parallel loops are five times the request rate against the same bucket, which is exactly what earns a 34-minute 429.

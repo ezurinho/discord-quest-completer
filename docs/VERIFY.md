@@ -1,3 +1,17 @@
+## Reward truth and paced joins (4.37.0)
+
+1. Open a quest with Orb rewards and a Nitro amount (for example 200 base, 240 with Nitro). The card meta shows `200 Orbs · 240 with Nitro`; `details` shows the same reward text.
+2. Open a quest without Orbs (collectible, reward code, in-game item or Nitro trial). The card meta shows `collectible: <name>` and `details` shows `collectible · <name>` instead of `no Orbs`.
+3. Open `details` on a quest with `rewards_expire_at`: the line shows `claim by <date>`.
+4. Claim a quest with a Nitro bonus: history, today Orbs and the session summary use the claimed Orb amount Discord reports.
+5. Check a `PLAY_ON_MOBILE` quest: it is MANUAL and the pill says `Needs the mobile app`. A stream quest says `Needs Go Live with a friend`. Console quests say `Needs a linked Xbox` or `Needs a linked PlayStation`. Achievements say `Credited by the activity`, `Credited by the game` or `Credited by the app`. An unknown key with an event or title is credited by the app, not driven as a game.
+6. Open `details` on an achievement quest with a task title or `account_link_instructions`: the line shows the task title and `link your account first`.
+7. Press Start with several unjoined quests: the log says `joining N quests one by one · a few seconds apart`, the first join goes out at once, and the next one waits 2.5 to 6.5 seconds. The quest that ends first is joined first.
+8. Press `claim all` with several ready quests: claims go out one at a time with the same gap. Press Stop while a join or claim is queued: nothing else goes out.
+9. Open `Check my setup`: the last rows show `Enrolment block` and `Quest access`.
+
+Pass: `tools/round436.test.js` passes. Run `npm run check`.
+
 ## Panel look pass (4.36.0)
 
 1. Open the panel. The header shows the logo, the serif title, the version chip and the deadline chip. Start has a play mark; Stop has a stop mark when a run is live.

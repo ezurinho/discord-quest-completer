@@ -81,7 +81,7 @@ fetchBody = { quests: [snakeQuest] };
   assert.ok(built.includes('rewards_config'), 'built script carries the snake_case rewards');
   assert.ok(built.includes('data-list-item-id'), 'built script carries the Orbs Quest Home selector');
   assert.ok(built.includes('quest_name'), 'built script carries the snake_case quest name');
-  assert.equal(version, '4.36.0');
+  assert.equal(version, '4.37.0');
 
   console.log('round431 ok');
 })().catch((err) => { console.error(err); process.exit(1); });

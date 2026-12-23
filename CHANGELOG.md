@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.37.0 — 2026-12-22
+
+- **Nitro bonus Orbs**: cards and details show the base reward and the Nitro amount when Discord sends both, such as `200 Orbs · 240 with Nitro`. The base amount stays the sort, filter and goal number.
+- **Non-Orb rewards**: cards and details now name collectibles, reward codes, in-game items and Nitro trials, such as `collectible: Goose Thug`. Before, these quests showed no reward on the card and `no Orbs` in details.
+- **Claim window**: details show `claim by <date>` from `rewards_expire_at`, so a finished quest with a reward waiting has a clear deadline.
+- **Claimed Orbs**: the claim history uses `orbQuantityClaimed` when Discord reports it, so a Nitro user sees the real amount in history, today Orbs and the session summary.
+- **Tiered rewards**: a tiered quest (`assignment_method: 2`) shows the top tier instead of adding every tier.
+- **Task names**: `PLAY_ON_MOBILE` is a manual mobile quest, not a desktop game. Stream quests say `Needs Go Live with a friend`. Console quests name Xbox or PlayStation. Achievements name the activity, the game or the app. An unknown key with an event or a title is credited by the app, not faked as a desktop game. Details show the task title, the task description and a link note when Discord sends `account_link_instructions`.
+- **Paced joins and claims**: joins and auto-claims go out one at a time with a random 2.5 to 6.5 second gap. At Start, the quest that ends first is joined first. `claim all` waits the same gap between claims. Stop clears the queue. A manual single claim stays immediate.
+- **Setup check**: two new rows show the enrolment block date and the quest access state.
+- **Docs**: `docs/ROUND67.md` lists the research sources (Discord Quests FAQ, Discord Userdoccers quests docs, a scan of 1,419 public quests, Masterain98 issue #237, Orion issue #59, QuestUI, the Orbs FAQ and other quest tools) and the safety notes.
+- Tests: `tools/round436.test.js` (reward info, Nitro Orbs, claim window, claimed Orbs, task types, pill titles, details, action gap, join and claim pacing, Stop clears the queue, setup check rows, source pins), wired into `npm run check`.
+
 ## 4.36.0 — 2026-12-22
 
 - **Panel look pass**: the Quest Log skin is cleaner and easier to read. Cards are rounded boxes with a 1 px border and a 3 px state rail. Live, ready and claimed cards get a soft tint. Status pills are round. The progress bar is 6 px tall. The checkbox is drawn by the panel, so it matches the theme.

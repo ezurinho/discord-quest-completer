@@ -71,7 +71,12 @@ const invariants = [
   ['the pulse is drivable from the console', 'state.pulseFn'],
   ['a channel switch closes the panel', 'onRoute'],
   ['a console quest is not a desktop game', 'consoleKey'],
-  ['an achievement is not driven', 'ACHIEVEMENT']
+  ['an achievement is not driven', 'ACHIEVEMENT'],
+  ['joins and claims are paced', 'actionGapMs'],
+  ['the Nitro bonus is shown', 'nitroOrbsOf'],
+  ['the claim window is shown', 'claimByAt'],
+  ['a mobile play quest is not a desktop game', 'PLAY_ON_MOBILE'],
+  ['claimed Orbs come from Discord', 'claimedOrbsOf']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

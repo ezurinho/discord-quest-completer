@@ -126,6 +126,24 @@ and saves the choice under `dqc-mode`.
 - Reduce motion turns off every animation and transition.
 - The log, dialogs and scroll area use `overscroll-behavior: contain`.
 
+## Card text
+
+The card meta line shows the reward in plain words. Orb quests show the base
+amount and, when Discord sends a Nitro amount, the bonus too:
+`200 Orbs · 240 with Nitro`. Quests without Orbs name the reward:
+`collectible: Goose Thug`, `reward code: Orange Buddy Jetpack`,
+`in-game item: Methane Mask` or `Nitro trial: 1 day of Nitro`. A quest with no
+reward adds nothing.
+
+The `details` line shows the task type and target, the app, the reward, the
+end date, `claim by <date>` when `rewards_expire_at` is set, the enrolled and
+claimed dates, and a short note for tasks the script cannot drive: `link your
+Xbox account`, `link your PlayStation account`, `finish in the Discord mobile
+app`, `go live with a friend in a call`, `credited by the activity`,
+`credited by the game`, `credited by the app` or `finish this quest in the
+app`. When Discord sends a task title or description, the note shows it, and
+`account_link_instructions` adds `link your account first`.
+
 ## Tests and renders
 
 - `tools/panel-theme.test.js`, `tools/panel-layout.test.js`,
