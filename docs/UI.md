@@ -148,11 +148,26 @@ app`, `go live with a friend in a call`, `credited by the activity`,
 app`. When Discord sends a task title or description, the note shows it, and
 `account_link_instructions` adds `link your account first`. A video quest
 shows its video title from `task.messages.video_title` or
-`config.video_metadata.messages.video_title`. A quest that has
+`config.video_metadata.messages.video_title`. Details show `game <game_title>`
+from `config.messages.game_title` (or `gameTitle`) when it adds something: a
+video quest with app `Discord` shows the game name instead of `app Discord`, a
+test app name like `[Prod] Full-moon` is hidden, and a game title that matches
+the app or quest name is not repeated. A quest that has
 not started yet gets a `SOON` pill whose tooltip starts with `Starts <date>`.
 When a claim reply carries a reward code, the code is stored, logged and
 copied at once; when the reply has no code, the panel reads
 `GET /quests/<id>/reward-code` right away.
+
+A claim that Discord answers with a captcha (`captcha_key` or
+`captcha_sitekey`) is not retried: the log says `claim needs the captcha for
+<name> · claim it in the Discord Quests tab` and the card keeps the `CLAIM`
+pill. A skipped quest pill says `UNAVAILABLE` and its tooltip reads `This
+quest is skipped for now`. A game quest with no progress for 3 minutes closes
+its stand-in and logs `no progress from Discord for <name> · game closed`; a
+shared stand-in stays while another quest on the same game still wants it.
+`Info` logs `diagnose: modules native`, `vencord` or `none`, and with no
+modules it names Discord Phoenix (`Discord Phoenix has no webpack · use the
+Electron client or the web userscript`).
 
 The setup check shows an `Excluded quests` row with the count from
 `GET /quests/@me` (or `none`), and the `Quest access` row reads the store and

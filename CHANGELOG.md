@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.41.0 — 2026-12-23
+
+- **Vencord and largest webpack runtime**: the module scan now picks the webpack runtime with the largest module cache, because Discord ships a small Sentry runtime beside the real one. When `webpackChunkdiscord_app` is missing or empty, it falls back to `window.Vencord.Webpack` (`cache` or `wreq.c`). `diagnose` logs `diagnose: modules native`, `vencord` or `none`, and with no modules it names Discord Phoenix (`Discord Phoenix has no webpack · use the Electron client or the web userscript`).
+- **Claim captcha**: a claim that Discord answers with `captcha_key` or `captcha_sitekey` is not retried. The panel logs `claim needs the captcha for <name> · claim it in the Discord Quests tab` and keeps the `CLAIM` pill.
+- **Game stall watchdog**: Discord beats a running game quest every 60 s. If a game quest shows no progress for 3 minutes, the panel closes its stand-in, marks the quest skipped for the run and logs `no progress from Discord for <name> · game closed`. A shared stand-in stays while another quest on the same game still wants it. A skipped card pill tooltip says `This quest is skipped for now`.
+- **Game title in details**: details show `game <game_title>` from `config.messages.game_title` (or `gameTitle`) when it adds something: a video quest with app `Discord` shows the game name instead of `app Discord`, a test app name like `[Prod] Full-moon` is hidden, and a game title that matches the app or quest name is not repeated.
+- **Docs**: `docs/ROUND71.md` lists the round 8 research sources (Orion issues #113 to #118 and README v4.11.7, Orion userscript Vencord fallback and captcha handling, QuestUI v1.6.2, Discord Update December 22 2026 Phoenix rollout, Discord Userdoccers captcha handling and quests docs, the refreshed public quest dataset scan of 1,423 quests, the Discord Quests FAQ and the Reddit suspension megathread) and the safety notes.
+- Tests: `tools/round440.test.js` (module scan, Vencord fallback, diagnose source, claim captcha, game stall, game title, source pins), wired into `npm run check`.
+
 ## 4.40.0 — 2026-12-23
 
 - **Reward code on claim**: when `POST /quests/<id>/claim-reward` returns a code (`code`, `claim_code`, `redemption_code` or `reward_code`), the panel stores it, logs `reward code for <name>: <code>` and copies it to the clipboard. When the claim reply has no code and the quest pays a reward code, the panel reads `GET /quests/<id>/reward-code` right away. The `code` chip and details show the code without a second click.

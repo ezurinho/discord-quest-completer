@@ -1,6 +1,15 @@
   // ---- client internals -------------------------------------------------
   // The mangled export keys (A, Bo, h, Ay) change between Discord builds, so each module is found by a method that cannot be anything else, and the key is read from the object that actually has it.
-  function allModules() { const chunk = window.webpackChunkdiscord_app; if (!chunk) return []; const req = chunk.push([[Symbol()], {}, (r) => r]); chunk.pop(); return Object.values(req.c || {}).map((mod) => mod && mod.exports); }
+  let moduleSource = 'none';
+  function allModules() {
+    const chunk = window.webpackChunkdiscord_app, vc = window.Vencord && window.Vencord.Webpack, cache = vc && (vc.cache || (vc.wreq && vc.wreq.c));
+    let best = null, ret = null;
+    if (chunk) { try { ret = chunk.push([[Symbol()], {}, (r) => { if (r && r.c && (!best || Object.keys(r.c).length > Object.keys(best.c).length)) best = r; }]); chunk.pop(); } catch (err) { /* fall through to Vencord */ } }
+    if (!best && ret && ret.c) best = ret;
+    if (best && best.c) { moduleSource = 'native'; return Object.values(best.c).map((mod) => mod && mod.exports); }
+    if (cache) { moduleSource = 'vencord'; return Object.values(cache).map((mod) => mod && mod.exports); }
+    moduleSource = 'none'; return [];
+  }
   // Discord's i18n message modules export a Proxy that answers every property with a function, so a shape check alone matches it. A real store or REST client is a plain object.
   function plainObject(v) { if (!v || typeof v !== 'object') return false; try { return Object.prototype.toString.call(v) === '[object Object]'; } catch (err) { return false; } }
   // Minified keys change between builds; the class name survives.
