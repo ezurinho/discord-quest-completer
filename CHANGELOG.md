@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.45.0 — 2026-12-23
+
+- **Footer account gates**: the footer passed the quest store to `suspendedUntil` instead of the modules, so a store suspension never showed there. It now shows `QUEST ACCESS SUSPENDED` for a store or API suspension and `ENROLMENT BLOCKED` for an enrolment block, and the count title names the date.
+- **Web history sync**: the history dialog `sync` button now works without the client API. It reads `/api/v9` and then `/api/v10` `/quests/@me/claimed` with cookies and no cache. With no client API and no web session it keeps the old clear log line.
+- **Web reward codes**: `fetchRewardCode` and `afterClaimCode` now work without the client API. A claimed reward-code quest reads `/api/v9` and then `/api/v10` `/quests/<id>/reward-code` with cookies, and a claim reply with no code fetches the code right away. The old log lines stay for the client API and empty-code paths.
+- **Web game data**: `loadGameData` now falls back to `/api/v9` and `/api/v10` `/applications/public?application_ids=<id>` when the client API is missing or fails, so the web userscript gets the real game name and exe.
+- **Plan claim deadline**: `copy plan` now adds `claim by 2h` or `claim window ended` to ready quests.
+- Tests: `tools/round444.test.js`.
+
 ## 4.44.0 — 2026-12-23
 
 - **OR task progress**: a quest with more than one task key and `join_operator: "or"` reads the best progress across its task keys. The card, percent, ETA, filters and video clock show the real amount when Discord credits another key, such as mobile video or console play. An `and` quest keeps the chosen task value.

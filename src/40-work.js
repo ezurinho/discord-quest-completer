@@ -68,13 +68,14 @@
   function tally() {
     const count = state.ui && state.ui.querySelector('[data-count]'); if (!count) return;
     const pauseAll = state.ui.querySelector('[data-pause-all]'); if (pauseAll) { const live = state.quests.filter((quest) => state.selected.has(quest.id) && !(quest.userStatus && quest.userStatus.completedAt) && isSupported(taskOf(quest), quest)); const label = live.some((quest) => !paused.has(quest.id)) ? 'pause all' : 'resume all'; pauseAll.textContent = label; pauseAll.setAttribute('aria-label', label + ' · ' + live.length + ' quest' + (live.length === 1 ? '' : 's')); }
-    const done = state.quests.filter((q) => q.userStatus && q.userStatus.claimedAt).length, orbs = state.quests.reduce((sum, quest) => sum + orbsOf(quest), 0), wait = Math.round(coolDownLeft() / 1000), mmss = Math.floor(wait / 60) + ':' + String(wait % 60).padStart(2, '0'), suspended = suspendedUntil(state.mods && state.mods.questStore);
+    const done = state.quests.filter((q) => q.userStatus && q.userStatus.claimedAt).length, orbs = state.quests.reduce((sum, quest) => sum + orbsOf(quest), 0), wait = Math.round(coolDownLeft() / 1000), mmss = Math.floor(wait / 60) + ':' + String(wait % 60).padStart(2, '0'), suspended = suspendedUntil(state.mods), blockedUntil = enrollBlockedUntil(state.mods);
     count.textContent = done + ' / ' + state.quests.length + ' claimed'
       + (orbs ? ' · ' + orbs + ' Orbs' : '')
       + (wait ? ' · rate limited, ' + mmss + ' left · until ' + coolDownClock(Date.now() + coolDownLeft()) + (coolDownStrike() ? ' · strike ' + coolDownStrike() : '') : '')
       + (suspended ? ' · QUEST ACCESS SUSPENDED' : '')
+      + (blockedUntil ? ' · ENROLMENT BLOCKED' : '')
       + (state.waitingNext ? ' · waiting for quests' + (() => { const left = Math.max(0, Math.ceil(((state.pulseAt || 0) - Date.now()) / 1000)); return state.pulseAt ? ' · next check ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : ''; })() : '')
-      + (journalNote() ? ' · ' + journalNote() : ''); const nextBox = state.ui.querySelector('[data-next-deadline]'); if (nextBox) nextBox.textContent = nextDeadlineText(state.quests);
+      + (journalNote() ? ' · ' + journalNote() : ''); count.title = blockedUntil ? 'Enrolment blocked until ' + new Date(blockedUntil).toLocaleString() : suspended ? 'Quest access suspended' + (suspended.getTime() ? ' until ' + suspended.toLocaleString() : '') : ''; const nextBox = state.ui.querySelector('[data-next-deadline]'); if (nextBox) nextBox.textContent = nextDeadlineText(state.quests);
     const laneBox = state.ui.querySelector('[data-lanes]');
     if (laneBox) { const known = Array.from(activeGames).map((id) => desktopAccepted(state.mods, id)).filter((value) => value !== null), ok = known.filter(Boolean).length, accepted = known.length ? ' · ' + ok + '/' + known.length + ' accepted' : '', apps = new Set(Array.from(gameApp.values())).size, shared = activeGames.size > apps ? ' · ' + activeGames.size + ' quests' : '';
       laneBox.textContent = 'Video ' + (state.video ? 1 : 0) + '/1 · Game ' + apps + '/' + gameLimit() + shared + accepted + (paused.size ? ' · ' + paused.size + ' paused' : '');

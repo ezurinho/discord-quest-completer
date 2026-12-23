@@ -111,7 +111,13 @@ const invariants = [
   ['claimed history reads the web endpoint', 'function claimedRows'],
   ['ready cards show the claim deadline', 'function claimByText'],
   ['active game quests show RUNNING', 'activeGames.has(quest.id)'],
-  ['a completed activity stops beating', '!(quest.userStatus && quest.userStatus.completedAt)']
+  ['a completed activity stops beating', '!(quest.userStatus && quest.userStatus.completedAt)'],
+  ['the footer shows a store suspension', 'suspendedUntil(state.mods)'],
+  ['the footer shows an enrolment block', 'ENROLMENT BLOCKED'],
+  ['the history sync works on the web', "typeof fetch !== 'function'"],
+  ['the reward code fetch has a web fallback', "'/api/' + ver + '/quests/' + quest.id + '/reward-code'"],
+  ['the game data fetch has a web fallback', "'/api/' + ver + '/applications/public?application_ids='"],
+  ['the copied plan shows the claim deadline', 'endsIn(quest) + claimByText(quest)']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

@@ -1,3 +1,12 @@
+## Footer account gates and web userscript parity (4.45.0)
+
+1. Set a quest store suspension on the account: the footer count shows `QUEST ACCESS SUSPENDED`, and its title names the date. Clear the store: the text and title clear. Set an enrolment block: the footer count shows `ENROLMENT BLOCKED`, and its title names the block date.
+2. Open the web userscript without the client API and click `sync` in the history dialog: the panel reads `/api/v9` and then `/api/v10` `/quests/@me/claimed` with cookies, adds missing claimed quests to history and logs `history synced`. With no client API and no web session it logs the old clear line.
+3. Open a claimed reward-code quest without the client API and click `code`: the panel reads `/api/v9` and then `/api/v10` `/quests/<id>/reward-code` with cookies, stores the code, shows it in details and copies it. A claim reply with no code fetches the code right away.
+4. Start a game quest without the client API: the panel reads `/api/v9` and then `/api/v10` `/applications/public?application_ids=<id>` with cookies and uses the real game name and exe. A failed client API read falls back to the web read.
+5. Complete a quest with `rewards_expire_at` in the future and copy the plan: the ready line ends with `claim by 2h` (or the matching time). A past claim window shows `claim window ended`.
+6. Run `npm run test:round444` and `npm run check`.
+
 ## OR progress, reply merge and web claimed history (4.44.0)
 
 1. Open a quest with two task keys and `join_operator: "or"`, such as `WATCH_VIDEO` and `WATCH_VIDEO_ON_MOBILE`, where Discord credits the mobile key: the card meta, percent, ETA, filters and video clock use the best task progress. A quest with `join_operator: "and"` keeps the chosen task value.
