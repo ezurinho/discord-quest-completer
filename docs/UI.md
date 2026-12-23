@@ -68,8 +68,9 @@ do not jump.
 - Cards: a rounded box with a 1 px border and a 3 px state rail. The checkbox
   is a rounded square drawn by the panel; the check mark follows the theme.
   The icon tile and the round status pill use the same colour. The progress
-  bar is 6 px tall with round ends. Pin, hide and details are small quiet
-  chips under the meta line; they brighten when the card is hovered.
+  bar is 6 px tall with round ends. Pin, hide, details and code are small
+  quiet chips under the meta line; they brighten when the card is hovered.
+  The `code` chip shows only on a claimed reward-code quest.
 - Chart (Advanced): the Next up card sits on top with a quiet Show button.
   The four state tiles are filters with a colour edge that matches the bar.
   The filter row, name box (with a search mark) and More stats block follow.
@@ -137,12 +138,24 @@ reward adds nothing.
 
 The `details` line shows the task type and target, the app, the reward, the
 end date, `claim by <date>` when `rewards_expire_at` is set, the enrolled and
-claimed dates, and a short note for tasks the script cannot drive: `link your
+claimed dates, `code <value>` after a reward code is fetched, and a short note
+for tasks the script cannot drive: `link your
 Xbox account`, `link your PlayStation account`, `finish in the Discord mobile
 app`, `go live with a friend in a call`, `credited by the activity`,
 `credited by the game`, `credited by the app` or `finish this quest in the
 app`. When Discord sends a task title or description, the note shows it, and
 `account_link_instructions` adds `link your account first`.
+
+## Game stand-in
+
+The game lane counts games, not quests. Two quests on the same application
+share one stand-in and one lane slot, and the lane line shows
+`Game 1/1 · 2 quests` while both are active. Before a stand-in starts, the
+panel reads the public application list for the app id and uses the real game
+name, icon, exe name, exe path and command line. The exe picker skips test
+builds and launchers, prefers a bare exe and does not double a rooted folder.
+With no client API or a failed read, the stand-in keeps the name-based
+fallback.
 
 ## Tests and renders
 

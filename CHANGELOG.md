@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.38.0 — 2026-12-23
+
+- **Real game data**: before a game stand-in starts, the panel reads the public application list (`GET /applications/public?application_ids=<id>`) and uses the real game name, icon, exe name, exe path and command line. The exe picker skips test builds and launchers, prefers a bare exe and does not double a rooted folder. When the client API is missing or the read fails, the old name-based stand-in is used.
+- **Reward codes**: a claimed reward-code quest gets a `code` chip on the card. A click reads `GET /quests/<id>/reward-code`, shows `code <value>` in details, logs the code and copies it to the clipboard. A second click copies it again without a new request. Missing API, empty code, failed read and unclaimed quests each log a clear line.
+- **Sealed blob fix**: the enroll body now reads `traffic_metadata_sealed` as well as `trafficMetadataSealed`, and falls back to the quest store when the list row has no blob. `questList` copies the snake_case blob to the camelCase field.
+- **Enrolment block from the API**: `GET /quests/@me` can return `quest_enrollment_blocked_until`. The panel now reads it, takes the later of the store and API dates, and the setup check shows it.
+- **Shared game stand-in**: two quests on the same application share one stand-in and one lane slot. The lane shows `Game 1/1 · 2 quests` when a game has more than one active quest. The stand-in stays while any quest still wants it and is removed once when the last one leaves.
+- **Docs**: `docs/ROUND68.md` lists the round 5 research sources (cmxau how-it-works, Orion tasks and quest config, Reddit megathread snippets, Discord Userdoccers quests docs, QuestUI, the public quest dataset scan and other quest tools) and the safety notes.
+- Tests: `tools/round437.test.js` (exe picker, game data, stand-in update, prefetch, fallback, shared stand-in, lane limit, sealed blob shapes, enroll body, API block, reward code fetch and copy, source pins), wired into `npm run check`.
+
 ## 4.37.0 — 2026-12-22
 
 - **Nitro bonus Orbs**: cards and details show the base reward and the Nitro amount when Discord sends both, such as `200 Orbs · 240 with Nitro`. The base amount stays the sort, filter and goal number.

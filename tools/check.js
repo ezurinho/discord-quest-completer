@@ -76,7 +76,12 @@ const invariants = [
   ['the Nitro bonus is shown', 'nitroOrbsOf'],
   ['the claim window is shown', 'claimByAt'],
   ['a mobile play quest is not a desktop game', 'PLAY_ON_MOBILE'],
-  ['claimed Orbs come from Discord', 'claimedOrbsOf']
+  ['claimed Orbs come from Discord', 'claimedOrbsOf'],
+  ['the stand-in uses the real game data', 'applications/public?application_ids='],
+  ['the real game exe is picked', 'pickExecutable'],
+  ['a claimed reward code can be fetched', 'fetchRewardCode'],
+  ['the enrolment block is read from the API too', 'enrollBlockedUntil'],
+  ['two quests on one game share a stand-in', 'const shared = Boolean(task.appId) && apps.has(task.appId);']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);
