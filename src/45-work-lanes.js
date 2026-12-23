@@ -1,11 +1,11 @@
   function sealedFor(quest) { if (!quest) return null; const direct = quest.trafficMetadataSealed || quest.traffic_metadata_sealed; if (direct) return direct; try { const store = state.mods && state.mods.questStore, hit = store && typeof store.getQuest === 'function' ? store.getQuest(quest.id) : null; return (hit && (hit.trafficMetadataSealed || hit.traffic_metadata_sealed)) || null; } catch (err) { return null; } }
   function enrollBody(quest) { return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) }; }
   // Joins and claims go out one at a time with a random gap: a person cannot accept or claim ten quests in five seconds, and a burst is the loudest pattern this tool can make.
-  const actionQueue = []; let actionTimer = null;
+  const actionQueue = []; let actionTimer = null, actionBusy = false, actionGen = 0;
   function actionGapMs(rand = Math.random) { const r = Math.min(1, Math.max(0, Number(rand()) || 0)); return 2500 + Math.round(r * 4000); }
   function queueAction(id, run) { if (id && actionQueue.some((row) => row.id === id)) return; actionQueue.push({ id, run }); pumpActions(); }
-  function pumpActions() { if (actionTimer || !actionQueue.length) return; if (!state.running) { actionQueue.length = 0; return; } const row = actionQueue.shift(); try { row.run(); } catch (err) { /* the action logs its own error */ } if (actionQueue.length) actionTimer = ownedTimeout(() => { actionTimer = null; pumpActions(); }, actionGapMs()); }
-  function queueJoin(quest, task) { queueAction('join:' + quest.id, () => { if (state.running && state.selected.has(quest.id) && !paused.has(quest.id) && !isHidden(quest.id) && !blocked.has(quest.id) && !(quest.userStatus && quest.userStatus.enrolledAt)) joinOrRetry(quest, task); }); }
+  async function pumpActions() { if (actionBusy || actionTimer || !actionQueue.length) return; if (!state.running) { actionQueue.length = 0; return; } actionBusy = true; const gen = actionGen, row = actionQueue.shift(); try { await row.run(); } catch (err) { /* the action logs its own error */ } if (gen !== actionGen) return; actionBusy = false; if (actionQueue.length && state.running) actionTimer = ownedTimeout(() => { actionTimer = null; pumpActions(); }, actionGapMs()); }
+  function queueJoin(quest, task) { queueAction('join:' + quest.id, () => { if (state.running && state.selected.has(quest.id) && !paused.has(quest.id) && !isHidden(quest.id) && !blocked.has(quest.id) && !(quest.userStatus && quest.userStatus.enrolledAt)) return joinOrRetry(quest, task); }); }
   function queueClaim(quest) { queueAction('claim:' + quest.id, () => { if (state.running && !claimBusy.has(quest.id) && !(quest.userStatus && quest.userStatus.claimedAt) && journalState(quest.id) !== 'done') claim(quest).catch(() => {}); }); }
   async function enroll(quest) {
     if (suspendedStop(state.mods)) return false;
@@ -23,7 +23,7 @@
   // A quest is marked seen before the request settles, so a timeout or an exhausted 5xx must undo that mark; otherwise every later pulse skips it and the quest stays NOT JOINED until a reload.
   function joinOrRetry(quest, task) {
     log('not joined: ' + task.name + ' · asking to join', 'err');
-    enroll(quest).then((joinedNow) => {
+    return enroll(quest).then((joinedNow) => {
       if (joinedNow) { state.retryUntil.delete(quest.id); state.retries.delete(quest.id); state.sig = ''; render(); return; }
       if (!state.running) return;
       const tries = (state.retries.get(quest.id) || 0) + 1;
@@ -74,7 +74,7 @@
   function newerRelease(latest, current) { const a = String(latest).split('.').map(Number), b = String(current).split('.').map(Number); for (let i = 0; i < Math.max(a.length, b.length); i += 1) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0); return false; }
   function doctorRows(info) { const i = info || {}, newer = i.checking ? 'checking…' : !i.latest ? 'not checked' : newerRelease(i.latest, i.version) ? 'yes · ' + i.latest : 'no'; return [['Installed version', i.version || 'unknown'], ['Newer release', newer], ['Discord account', i.account ? 'connected' : 'not found'], ['Quest data', i.loaded ? i.quests + ' quests loaded' : 'not loaded'], ['Panel storage', i.storage ? 'read and write' : 'blocked'], ['Ready Orbs', i.rewards ? i.rewards + ' ready to claim' + (i.topOrbs ? ' · top ' + i.topOrbs : '') : 'none'], ['Best value', i.bestValue || 'none'], ['What is missing', i.missing || 'nothing'], ['Last error', i.lastError || 'none'], ['Enrolment block', i.enrollBlock || 'none'], ['Quest access', i.access || 'clear'], ['Excluded quests', i.excluded || 'none']].map(([label, value]) => ({ label, value })); }
   function doctorInfo() {
-    const last = state.lines.slice().reverse().find((line) => line.kind === 'err'), account = resolveAccount(), loaded = Boolean(state.mods && state.mods.questStore), best = state.quests.reduce((top, q) => valueRate(q) > (top ? valueRate(top) : 0) ? q : top, null), missing = !account ? 'Open Discord while signed in.' : !loaded ? 'Open the Quests page once.' : '';
+    const last = state.lines.slice().reverse().find((line) => line.kind === 'err'), account = resolveAccount(), loaded = Boolean(state.quests.length || (state.mods && (state.mods.questStore || state.mods.api))), best = state.quests.reduce((top, q) => valueRate(q) > (top ? valueRate(top) : 0) ? q : top, null), missing = !account ? 'Open Discord while signed in.' : !loaded ? 'Open the Quests page once.' : '';
     let storage = true; try { localStorage.setItem('dqc-doctor-probe', '1'); storage = localStorage.getItem('dqc-doctor-probe') === '1'; localStorage.removeItem('dqc-doctor-probe'); } catch (err) { storage = false; }
     const store = state.mods && state.mods.questStore, blockRaw = enrollBlockedUntil(state.mods), blockAt = blockRaw ? new Date(blockRaw).getTime() : 0, suspended = suspendedUntil(state.mods);
     return { version: VERSION, latest: state.latestRelease || '', checking: Boolean(state.doctorChecking), account, quests: state.quests.length, loaded, storage, rewards: state.quests.filter((q) => laneOf(q) === 'ready').reduce((sum, q) => sum + orbsOf(q), 0), topOrbs: state.quests.reduce((max, q) => Math.max(max, orbsOf(q)), 0), bestValue: best ? rateText(valueRate(best)) + ' · ' + taskOf(best).name : 'none', missing, lastError: last ? last.text : '', enrollBlock: Number.isFinite(blockAt) && blockAt > Date.now() ? 'blocked until ' + new Date(blockAt).toLocaleString() : 'none', access: suspended ? (suspended.getTime() === 0 ? 'suspended' : 'suspended until ' + suspended.toLocaleString()) : 'clear', excluded: apiExcluded ? String(apiExcluded) : 'none' };
@@ -108,7 +108,7 @@
     if (soon) log('diagnose: ' + soon + ' quest(s) have not started yet');
     if (sample) { const task = taskOf(sample); log('diagnose: ' + task.name + ' · keys ' + taskKeysOf(configOf(sample).tasks).join('|') + ' · app ' + (task.appId || 'none') + ' · ' + orbsOf(sample) + ' orbs'); }
   }
-  function claimOutcome(res) { const body = res && (res.body !== undefined ? res.body : res); if (!body || typeof body !== 'object') return { ok: true, note: '' }; const errors = Array.isArray(body.errors) ? body.errors : [], hasAt = 'claimed_at' in body || 'claimedAt' in body, at = body.claimed_at || body.claimedAt, first = errors[0], note = errors.length ? String((first && (first.message || first.code)) || 'reward error') : ''; return { ok: hasAt ? Boolean(at) : !errors.length, note }; }
+  function claimOutcome(res) { const body = res && (res.body !== undefined ? res.body : res); if (!body || typeof body !== 'object') return { ok: true, note: '', at: '' }; const errors = Array.isArray(body.errors) ? body.errors : [], hasAt = 'claimed_at' in body || 'claimedAt' in body, at = body.claimed_at || body.claimedAt || '', first = errors[0], note = errors.length ? String((first && (first.message || first.code)) || 'reward error') : ''; return { ok: hasAt ? Boolean(at) : !errors.length, note, at }; }
   const stalls = new Map();
   async function claim(quest, manual) {
     if (!quest || claimBusy.has(quest.id)) return;
@@ -120,14 +120,14 @@
       for (let attempt = 0; attempt < 2 && !hit; attempt += 1) {
         if (attempt && !(await sleep(3000))) break;
         tries += 1;
-        try { const res = await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest)), out = claimOutcome(res); if (out.ok) hit = { res, note: out.note }; else lastErr = { status: 0, body: { message: out.note || 'reward not confirmed' } }; }
+        try { const res = await enqueue('/quests/' + quest.id + '/claim-reward', enrollBody(quest)), out = claimOutcome(res); if (out.ok) hit = { res, note: out.note, at: out.at }; else lastErr = { status: 0, body: { message: out.note || 'reward not confirmed' } }; }
         catch (err) { lastErr = err; captcha = Boolean(err && err.body && (err.body.captcha_key || err.body.captcha_sitekey)); if (captcha || (err && err.status === 404)) break; }
       }
       if (!hit) { const fresh = state.mods && typeof refreshQuests === 'function' ? refreshQuests(state.mods).find((row) => row.id === quest.id) : null; if (fresh && fresh.userStatus && fresh.userStatus.claimedAt) hit = { res: null, note: '', quest: fresh }; }
       if (hit) {
         if (hit.note) log('claim for ' + name + ' had a reward error: ' + hit.note, 'warn');
-        quest.userStatus = Object.assign({}, quest.userStatus || {}, { claimedAt: (hit.quest && hit.quest.userStatus && hit.quest.userStatus.claimedAt) || (quest.userStatus && quest.userStatus.claimedAt) || new Date().toISOString() });
-        rememberClaimed(quest.id); histAdd(quest.id, name, claimedOrbsOf(quest)); log('claimed ' + name + (tries > 1 ? ' (second try)' : ''), 'ok');
+        if (hit.quest && hit.quest.userStatus) mergeStatus(quest, hit.quest.userStatus); const claimedAt = (hit.quest && hit.quest.userStatus && hit.quest.userStatus.claimedAt) || hit.at || (quest.userStatus && quest.userStatus.claimedAt) || new Date().toISOString(); quest.userStatus = Object.assign({}, quest.userStatus || {}, { claimedAt });
+        rememberClaimed(quest.id); histAdd(quest.id, name, claimedOrbsOf(quest), Date.parse(claimedAt) || Date.now()); log('claimed ' + name + (tries > 1 ? ' (second try)' : ''), 'ok');
         await afterClaimCode(quest, name, hit.res);
         if (state.balance !== null) refreshBalance(false);
       } else {
@@ -210,7 +210,7 @@
   function cleanGameName(name) { return String(name || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim() || 'Game'; }
   function pickExecutable(executables, cleanName) { const loose = (v) => String(v).replace(/[^a-z0-9]/gi, '').toLowerCase(), fallback = cleanName.replace(/\s+/g, '') + '.exe', win = (Array.isArray(executables) ? executables : []).filter((x) => x && x.os === 'win32' && typeof x.name === 'string' && x.name.length > 0).map((x) => x.name.replace('>', '').replace(/\\/g, '/')); if (!win.length) return { exeName: fallback, relPath: cleanName + '/' + fallback }; const rank = (n) => [(/(^|[-_./ ])test([-_. ]|\.exe$)/i.test(n) ? '1' : '0'), (/launcher/i.test(n) ? '1' : '0'), (n.includes('/') ? '1' : '0'), n].join(''), chosen = win.slice().sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0))[0], parts = chosen.split('/').filter(Boolean), exeName = parts[parts.length - 1], dirs = parts.slice(0, -1), rooted = dirs.length > 0 && loose(dirs[0]) === loose(cleanName); return { exeName, relPath: (rooted ? parts : [cleanName, ...parts]).join('/') }; }
   function gameDataFrom(appData, appName) { const clean = cleanGameName((appData && appData.name) || appName), picked = pickExecutable(appData && appData.executables, clean); return { name: (appData && appData.name) || appName || clean, icon: (appData && appData.icon) || '', exeName: picked.exeName, exePath: 'c:/program files/' + picked.relPath.toLowerCase(), cmdLine: 'C:\\Program Files\\' + picked.relPath.replace(/\//g, '\\'), executables: [{ os: 'win32', name: picked.exeName, is_launcher: false }] }; }
-  function loadGameData(mods, appId, appName) { const id = String(appId || ''); if (!id) return Promise.resolve(null); if (gameDataCache.has(id)) return gameDataCache.get(id); const api = mods && mods.api, p = (async () => { let res = null; if (api && typeof api.get === 'function') { try { res = await api.get({ url: '/applications/public?application_ids=' + id }); } catch (err) { res = null; } } if ((!res || res.ok === false) && typeof fetch === 'function') { for (const ver of ['v9', 'v10']) { try { const out = await fetch('/api/' + ver + '/applications/public?application_ids=' + id, { credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' } }); if (out && out.ok) { res = await out.json(); break; } } catch (err) { /* next */ } } } const body = res && (res.body !== undefined ? res.body : res), row = Array.isArray(body) ? body[0] : null, data = row ? gameDataFrom(row, appName) : null; if (data) gameDataReady.set(id, data); return data; })(); gameDataCache.set(id, p); return p; }
+  function loadGameData(mods, appId, appName) { const id = String(appId || ''); if (!id) return Promise.resolve(null); if (gameDataCache.has(id)) return gameDataCache.get(id); const api = mods && mods.api, p = (async () => { let res = null; if (api && typeof api.get === 'function') { try { res = await api.get({ url: '/applications/public?application_ids=' + id }); } catch (err) { res = null; } } if ((!res || res.ok === false || (res.status && res.status >= 400)) && typeof fetch === 'function') { for (const ver of ['v9', 'v10']) { try { const out = await fetch('/api/' + ver + '/applications/public?application_ids=' + id, { credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' } }); if (out && out.ok) { res = await out.json(); break; } } catch (err) { /* next */ } } } const body = res && (res.body !== undefined ? res.body : res), row = Array.isArray(body) ? body[0] : null, data = row ? gameDataFrom(row, appName) : null; if (data) gameDataReady.set(id, data); return data; })(); gameDataCache.set(id, p); p.then((data) => { if (!data) gameDataCache.delete(id); }, () => { gameDataCache.delete(id); }); return p; }
   function applyGameData(game, data) { if (!game || !data) return; game.name = data.name; game.icon = data.icon; game.processName = data.name; game.exeName = data.exeName; game.exePath = data.exePath; game.cmdLine = data.cmdLine; game.executables = data.executables; }
   function fakeGame(appId, appName) {
     const id = appId || '000000000000000000';
@@ -307,16 +307,16 @@
     } catch (err) { return null; }
   }
   const beating = new Set();
-  const activityDriven = (quest, task) => task && state.running && state.selected.has(quest.id) && !isHidden(quest.id) && !paused.has(quest.id) && !blocked.has(quest.id) && !(quest.userStatus && quest.userStatus.completedAt) && questValue(quest, task.key) < task.target;
+  const activityDriven = (quest, task) => task && state.running && state.selected.has(quest.id) && Boolean(quest.userStatus && quest.userStatus.enrolledAt) && !isHidden(quest.id) && !paused.has(quest.id) && !blocked.has(quest.id) && !(quest.userStatus && quest.userStatus.completedAt) && questValue(quest, task.key) < task.target;
   function beatIfDriven(mods, quest) {
     const task = taskOf(quest);
     if (task && task.type === 'ACTIVITY' && activityDriven(quest, task)) beat(mods, quest, task).catch(() => {});
   }
   async function beat(mods, quest, task) {
-    if (beating.has(quest.id) || !state.running) return;
+    if (beating.has(quest.id) || !state.running || !activityDriven(quest, task)) return;
     const key = streamKey(mods);
     if (!key) { log(task.name + ': needs a voice channel to heartbeat', 'err'); return; }
-    beating.add(quest.id);
+    beating.add(quest.id); state.sig = ''; render();
     let idle = 0, stalled = false, last = questValue(quest, task.key);
     try {
       // Unticking or pausing a card stops its heartbeat too, not only the next tick.
@@ -334,5 +334,5 @@
         quest = state.quests.find((q) => q.id === quest.id) || quest;
       }
       if (state.running && !stalled) await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: true });
-    } catch (err) { log('activity heartbeat failed: ' + errorText(err), 'err'); } finally { beating.delete(quest.id); }
+    } catch (err) { log('activity heartbeat failed: ' + errorText(err), 'err'); } finally { beating.delete(quest.id); state.sig = ''; render(); }
   }

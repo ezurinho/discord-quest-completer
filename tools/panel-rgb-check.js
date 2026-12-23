@@ -32,6 +32,8 @@ const { chromium } = require('playwright');
     const t0 = await read();
     let t1 = t0;
     for (let i = 0; i < 30 && t1.hue === t0.hue; i += 1) { await page.waitForTimeout(200); t1 = await read(); }
+    await page.waitForTimeout(300);
+    t1 = await read();
     console.log('rgb t0', JSON.stringify(t0));
     console.log('rgb t1', JSON.stringify(t1));
     assert.equal(t0.anim, 'dqc-hue', 'hue animation runs');

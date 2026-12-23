@@ -230,6 +230,18 @@ quests. On an account switch the balance starts at `—` until the new account
 is read, and old reward codes, alerts, API state, retry state, stream key and
 session lines are cleared.
 
+A quest read from the Quests page DOM gets its public config from
+`GET /api/v9/quests/<id>` or `/api/v10/quests/<id>` with no cookies, so the
+card shows the real name, task target, base Orbs, Nitro Orbs, claim deadline
+and end date. A done activity shows `DONE` even when it is blocked, a done
+unclaimed activity shows `CLAIM`, and a beating activity shows `RUNNING`.
+Only a joined activity beats. The join and claim queue waits for the last
+request before the gap timer, and Stop clears it. Claim history keeps the
+real `claimed_at` time and Orbs, and a claimed row without `claimed_at` uses
+the quest end date. A failed game data read retries, the balance falls back
+to `/api/v9`, and Start stops with a clear line when the client API is
+missing. The setup check counts quests loaded from the client API.
+
 ## Tests and renders
 
 - `tools/panel-theme.test.js`, `tools/panel-layout.test.js`,

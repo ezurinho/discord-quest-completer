@@ -117,7 +117,17 @@ const invariants = [
   ['the history sync works on the web', "typeof fetch !== 'function'"],
   ['the reward code fetch has a web fallback', "'/api/' + ver + '/quests/' + quest.id + '/reward-code'"],
   ['the game data fetch has a web fallback', "'/api/' + ver + '/applications/public?application_ids='"],
-  ['the copied plan shows the claim deadline', 'endsIn(quest) + claimByText(quest)']
+  ['the copied plan shows the claim deadline', 'endsIn(quest) + claimByText(quest)'],
+  ['page quests get the public config', 'function fetchQuestConfig'],
+  ['the public config fills DOM quests', 'function enrichDomQuests'],
+  ['a beating activity shows RUNNING', 'beating.has(quest.id)'],
+  ['only a joined activity beats', 'quest.userStatus && quest.userStatus.enrolledAt'],
+  ['the action queue waits for the last request', 'await row.run()'],
+  ['claim history keeps the claimed time', 'Date.parse(claimedAt) || Date.now()'],
+  ['reply status merges progress keys', 'out instanceof Map) out.set(key'],
+  ['a failed game data read retries', 'gameDataCache.delete(id)'],
+  ['the balance falls back to v9', "for (const ver of ['v10', 'v9'])"],
+  ['Start stops without the client API', 'no client API · cannot send progress']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

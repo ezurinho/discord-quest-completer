@@ -62,6 +62,7 @@ test('a channel switch closes the panel and leaves nothing running', async () =>
 test('a channel switch cancels the waits inside the lanes', async () => {
   const { document, api, context } = loadPanel();
   const quest = QUESTS.find((item) => item.id === 'voice');
+  quest.userStatus = Object.assign({}, quest.userStatus, { enrolledAt: new Date().toISOString() });
   api.state.running = true;
   api.state.selected.add('voice');
   api.state.mods = {
@@ -94,6 +95,7 @@ test('a channel switch cancels the waits inside the lanes', async () => {
 test('stop aborts a request that never answers', async () => {
   const { api, context } = loadPanel();
   const quest = QUESTS.find((item) => item.id === 'voice');
+  quest.userStatus = Object.assign({}, quest.userStatus, { enrolledAt: new Date().toISOString() });
   api.state.running = true;
   api.state.selected.add('voice');
   api.state.mods = {
