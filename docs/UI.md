@@ -162,8 +162,10 @@ for tasks the script cannot drive: `link your
 Xbox account`, `link your PlayStation account`, `finish in the Discord mobile
 app`, `go live with a friend in a call`, `credited by the activity`,
 `credited by the game`, `credited by the app`, `finish this quest in the
-app`, `no app id · finish by hand` or `join a voice channel first`. When
-Discord sends a task title or description, the note shows it, and
+app`, `no app id · finish by hand` or `join a voice channel first`. A quest
+the script cannot drive also shows its CTA link (`cta: Get Tickets ·
+https://...`), while a supported quest adds no CTA link. When Discord sends a
+task title or description, the note shows it, and
 `account_link_instructions` adds `link your account first`. A video quest
 shows its video title from `task.messages.video_title` or
 `config.video_metadata.messages.video_title`. Details show `game <game_title>`
@@ -222,7 +224,9 @@ keys. Enroll and heartbeat replies merge the returned quest user status, and a
 completed activity stops beating. The pill tooltip and task note name both
 consoles when a quest has Xbox and PlayStation tasks. Details add
 `reward expires <date>` and `code expires <date>` when Discord sends those
-dates. The name box also matches the reward name. A fresh `GET /quests/@me`
+dates. A premium permanent reward adds `Nitro keeps it`, a premium extension
+with a date adds `Nitro until <date>`, and a premium extension without a date
+adds `Nitro lasts longer`. The name box also matches the reward name. A fresh `GET /quests/@me`
 clears an old API block, suspension or excluded count, and Start clears the old
 API state before the suspension check. When the client API is missing or fails,
 `GET /quests/@me/claimed`, `GET /quests/<id>/reward-code` and

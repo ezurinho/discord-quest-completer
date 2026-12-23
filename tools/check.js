@@ -137,7 +137,10 @@ const invariants = [
   ['the Nitro total is shown', 'function nitroTotalOf'],
   ['a game without an app id says why', 'no app id · finish by hand'],
   ['an activity without a voice key says why', 'join a voice channel first'],
-  ['a new quest note counts the rest', "' more'"]
+  ['a new quest note counts the rest', "' more'"],
+  ['the reward expiry notes the Nitro perk', 'function rewardExpiryText'],
+  ['a manual quest shows its CTA link', 'function ctaText'],
+  ['an old tag 1 reward reads as a reward code', 'Number(first.tag) === 1']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);
