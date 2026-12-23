@@ -1,4 +1,4 @@
-  function sealedFor(quest) { return (quest && quest.trafficMetadataSealed) || null; }
+  function sealedFor(quest) { if (!quest) return null; const direct = quest.trafficMetadataSealed || quest.traffic_metadata_sealed; if (direct) return direct; try { const store = state.mods && state.mods.questStore, hit = store && typeof store.getQuest === 'function' ? store.getQuest(quest.id) : null; return (hit && (hit.trafficMetadataSealed || hit.traffic_metadata_sealed)) || null; } catch (err) { return null; } }
   function enrollBody(quest) { return { platform: 0, location: 11, is_targeted: false, metadata_sealed: null, traffic_metadata_sealed: sealedFor(quest) }; }
   // Joins and claims go out one at a time with a random gap: a person cannot accept or claim ten quests in five seconds, and a burst is the loudest pattern this tool can make.
   const actionQueue = []; let actionTimer = null;
@@ -97,7 +97,7 @@
     const last = state.lines.slice().reverse().find((line) => line.kind === 'err'), account = resolveAccount(), loaded = Boolean(state.mods && state.mods.questStore), best = state.quests.reduce((top, q) => valueRate(q) > (top ? valueRate(top) : 0) ? q : top, null);
     const missing = !account ? 'Open Discord while signed in.' : !loaded ? 'Open the Quests page once.' : '';
     let storage = true; try { localStorage.setItem('dqc-doctor-probe', '1'); storage = localStorage.getItem('dqc-doctor-probe') === '1'; localStorage.removeItem('dqc-doctor-probe'); } catch (err) { storage = false; }
-    const store = state.mods && state.mods.questStore, blockRaw = store && store.questEnrollmentBlockedUntil, blockAt = blockRaw ? new Date(blockRaw).getTime() : 0, suspended = suspendedUntil(store);
+    const store = state.mods && state.mods.questStore, blockRaw = enrollBlockedUntil(state.mods), blockAt = blockRaw ? new Date(blockRaw).getTime() : 0, suspended = suspendedUntil(store);
     return { version: VERSION, latest: state.latestRelease || '', checking: Boolean(state.doctorChecking), account, quests: state.quests.length, loaded, storage, rewards: state.quests.filter((q) => laneOf(q) === 'ready').reduce((sum, q) => sum + orbsOf(q), 0), topOrbs: state.quests.reduce((max, q) => Math.max(max, orbsOf(q)), 0), bestValue: best ? rateText(valueRate(best)) + ' · ' + taskOf(best).name : 'none', missing, lastError: last ? last.text : '', enrollBlock: Number.isFinite(blockAt) && blockAt > Date.now() ? 'blocked until ' + new Date(blockAt).toLocaleString() : 'none', access: suspended ? (suspended.getTime() === 0 ? 'suspended' : 'suspended until ' + suspended.toLocaleString()) : 'clear' };
   }
   function renderDoctor(rows) {
@@ -192,6 +192,25 @@
     try { for (let i = 0; i < list.length; i += 1) { if (!state.running) break; const quest = list[i]; await claim(quest, true); if (journalState(quest.id) === 'done') ok += 1; if (state.running && i < list.length - 1) await sleep(actionGapMs()); } } finally { claimAllBusy.on = false; state.sig = ''; render(); }
     log('claimed ' + ok + ' of ' + list.length + (ok < list.length ? ' · press CLAIM on what is left' : ''), ok === list.length ? 'ok' : 'err');
   }
+  // A claimed reward-code quest can fetch its code with one read-only GET; the panel shows it in details and copies it.
+  async function fetchRewardCode(quest) {
+    const name = taskOf(quest) ? taskOf(quest).name : quest.id;
+    if (!(quest.userStatus && quest.userStatus.claimedAt)) { log('claim the reward first: ' + name, 'warn'); return; }
+    const copy = async (code) => { try { if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(code); log('reward code copied to the clipboard', 'ok'); } } catch (err) { /* clipboard off */ } };
+    const known = state.codes.get(quest.id);
+    if (known) { log('reward code for ' + name + ': ' + known, 'ok'); await copy(known); return; }
+    const api = state.mods && state.mods.api;
+    if (!api || typeof api.get !== 'function') { log('reward code needs the client API · open the Quests page and retry', 'err'); return; }
+    try {
+      const res = await api.get({ url: '/quests/' + quest.id + '/reward-code' });
+      const body = res && (res.body !== undefined ? res.body : res), code = String((body && (body.code || body.reward_code || body.rewardCode)) || '').trim();
+      if (!code) { log('no reward code yet for ' + name, 'err'); return; }
+      state.codes.set(quest.id, code);
+      log('reward code for ' + name + ': ' + code, 'ok');
+      await copy(code);
+      state.sig = ''; render();
+    } catch (err) { log('reward code failed for ' + name + ': ' + errorText(err), 'err'); }
+  }
   // One cadence for the whole account, not one per quest: five parallel loops are five times the request rate against the same bucket, which is exactly what earns a 34-minute 429.
   const sent = new Map();
   // Per quest: the stored value and the moment this run started driving it. The ceiling for every timestamp is that base plus the wall clock.
@@ -228,23 +247,29 @@
   const standIns = new Map(); let nextPid = 2000000000;
   // Canary derives quest eligibility from the visible and candidate views, not only from getRunningGames: a game missing from those never gets a heartbeat scheduled, which is why patching two methods parked every play quest at 0 %.
   const PATCHED = ['getRunningGames', 'getGameForPID', 'getVisibleGame', 'getVisibleRunningGames', 'getRunningDiscordApplicationIds', 'getCandidateGames'];
-  function fakeGame(appId) {
+  // Discord matches a running process against the game's real executable path from its public app list. A stand-in named after the real game and its real exe looks like the game, not like a custom tool.
+  const gameDataCache = new Map(), gameDataReady = new Map();
+  function cleanGameName(name) { return String(name || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim() || 'Game'; }
+  function pickExecutable(executables, cleanName) { const loose = (v) => String(v).replace(/[^a-z0-9]/gi, '').toLowerCase(), fallback = cleanName.replace(/\s+/g, '') + '.exe', win = (Array.isArray(executables) ? executables : []).filter((x) => x && x.os === 'win32' && typeof x.name === 'string' && x.name.length > 0).map((x) => x.name.replace('>', '').replace(/\\/g, '/')); if (!win.length) return { exeName: fallback, relPath: cleanName + '/' + fallback }; const rank = (n) => [(/(^|[-_./ ])test([-_. ]|\.exe$)/i.test(n) ? '1' : '0'), (/launcher/i.test(n) ? '1' : '0'), (n.includes('/') ? '1' : '0'), n].join(''), chosen = win.slice().sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0))[0], parts = chosen.split('/').filter(Boolean), exeName = parts[parts.length - 1], dirs = parts.slice(0, -1), rooted = dirs.length > 0 && loose(dirs[0]) === loose(cleanName); return { exeName, relPath: (rooted ? parts : [cleanName, ...parts]).join('/') }; }
+  function gameDataFrom(appData, appName) { const clean = cleanGameName((appData && appData.name) || appName), picked = pickExecutable(appData && appData.executables, clean); return { name: (appData && appData.name) || appName || clean, icon: (appData && appData.icon) || '', exeName: picked.exeName, exePath: 'c:/program files/' + picked.relPath.toLowerCase(), cmdLine: 'C:\\Program Files\\' + picked.relPath.replace(/\//g, '\\'), executables: [{ os: 'win32', name: picked.exeName, is_launcher: false }] }; }
+  function loadGameData(mods, appId, appName) { const id = String(appId || ''); if (!id) return Promise.resolve(null); if (gameDataCache.has(id)) return gameDataCache.get(id); const api = mods && mods.api, p = api && typeof api.get === 'function' ? Promise.resolve(api.get({ url: '/applications/public?application_ids=' + id })).then((res) => { const body = res && (res.body !== undefined ? res.body : res), row = Array.isArray(body) ? body[0] : null; const data = row ? gameDataFrom(row, appName) : null; if (data) gameDataReady.set(id, data); return data; }).catch(() => null) : Promise.resolve(null); gameDataCache.set(id, p); return p; }
+  function applyGameData(game, data) { if (!game || !data) return; game.name = data.name; game.icon = data.icon; game.processName = data.name; game.exeName = data.exeName; game.exePath = data.exePath; game.cmdLine = data.cmdLine; game.executables = data.executables; }
+  function fakeGame(appId, appName) {
     const id = appId || '000000000000000000';
     if (standIns.has(id)) return standIns.get(id);
-    const now = Date.now();
-    const safe = String(id).replace(/[^0-9]/g, '') || '0';
-    const exe = 'quest-' + safe + '.exe';
+    const now = Date.now(), clean = cleanGameName(appName || 'Quest Activity'), exe = clean.replace(/\s+/g, '') + '.exe';
     const game = {
       pid: nextPid++,
       id,
-      name: 'Quest Activity',
+      name: clean,
+      icon: '',
       start: now,
       createdAt: now,
       pidPath: [],
-      processName: exe,
+      processName: clean,
       exeName: exe,
-      exePath: 'c:/program files/quest activity/' + exe,
-      cmdLine: '"C:\\\\Program Files\\\\Quest Activity\\\\' + exe + '"',
+      exePath: 'c:/program files/' + clean.toLowerCase() + '/' + exe,
+      cmdLine: 'C:\\Program Files\\' + clean + '\\' + exe,
       executables: [{ os: 'win32', name: exe, is_launcher: false }],
       windowHandle: 0,
       fullscreenType: 0,
@@ -257,6 +282,7 @@
       shortcutName: '',
       version: ''
     };
+    const ready = gameDataReady.get(id); if (ready) applyGameData(game, ready);
     // Discord's RUNNING_GAMES_CHANGE handler lowercases fields of its own game objects. A field we never set came back undefined and threw "reading 'toLowerCase'" inside the client, four times a second, on every completed game quest. Own properties are real; any other string field answers '' so the handler reads a name, not a crash.
     const stand = new Proxy(game, {
       get(target, prop, receiver) {

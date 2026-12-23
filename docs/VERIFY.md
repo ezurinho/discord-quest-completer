@@ -1,3 +1,15 @@
+## Real game data and reward codes (4.38.0)
+
+1. Start a desktop game quest. The log says `game started: <name>`. After a moment the stand-in uses the real game name, icon, exe name, exe path and command line from the public application list. With no client API, the stand-in keeps the name-based fallback.
+2. Open `details` on a claimed reward-code quest. The card has a `code` chip. Click it: the log says `reward code for <name>: <code>`, the code is copied to the clipboard, and `details` shows `code <code>`. Click it again: the code is copied again with no new request.
+3. Open `details` on an unclaimed reward-code quest or a claimed Orb quest: there is no `code` chip.
+4. Check the enroll body in the network log: it sends `traffic_metadata_sealed` with the sealed blob from the quest row or the quest store.
+5. When `GET /quests/@me` returns `quest_enrollment_blocked_until`, the setup check shows `Enrolment block blocked until <date>`. The later of the store and API dates wins.
+6. Select two quests on the same game with the game lane limit at 1: both start, the lane shows `Game 1/1 · 2 quests`, and only one stand-in is announced. Hide one quest: the stand-in stays. Hide the last one: the stand-in is removed once.
+7. Select two quests on different games with the limit at 1: only the first game starts.
+
+Pass: `tools/round437.test.js` passes. Run `npm run check`.
+
 ## Reward truth and paced joins (4.37.0)
 
 1. Open a quest with Orb rewards and a Nitro amount (for example 200 base, 240 with Nitro). The card meta shows `200 Orbs · 240 with Nitro`; `details` shows the same reward text.
