@@ -73,7 +73,10 @@ do not jump.
   hovered. The `code` chip shows only on a claimed reward-code quest. The
   `link` chip shows only on a manual quest with a CTA link or an old quest
   with `get_game_link`, and it copies that link. A quest with
-  `colors.primary` shows a small brand dot before its name.
+  `colors.primary` shows a small brand dot before its name. A quest with
+  `assets.game_tile` (or the dark or light tile) shows the game image from the
+  Discord CDN in the icon tile; a placeholder, bad path or broken image keeps
+  the plain icon.
 - Chart (Advanced): the Next up card sits on top with a quiet Show button.
   The four state tiles are filters with a colour edge that matches the bar.
   The filter row, name box (with a search mark) and More stats block follow.
@@ -86,7 +89,8 @@ do not jump.
   `QUEST ACCESS SUSPENDED` for a store or API suspension and `ENROLMENT BLOCKED`
   for an enrolment block; its title names the date. When any quest pays a
   Nitro bonus, the count line and the Orbs bar also show the total with Nitro
-  (`300 Orbs · 340 with Nitro`).
+  (`300 Orbs · 340 with Nitro`). The Orb goal ladder includes `2800` with the
+  `Nitro credit` note and the title `Nitro credit costs 2,800 Orbs`.
 - Dialogs: Check my setup, panel prefs and claim history cover the panel with
   a full-height sheet. The close button is easy to hit.
 - History rows: each row is a card with the quest name and a mono line for
@@ -172,7 +176,11 @@ https://...`), and a CTA subtitle sits between the label and the link
 with no CTA config shows its `get_game_link`, and an old quest shows its
 `application_name` as the app. A supported quest adds no CTA link. When Discord sends a
 task title or description, the note shows it, and
-`account_link_instructions` adds `link your account first`. A video quest
+`account_link_instructions` adds `link your account first`. A reward with
+`approximate_count` adds `limited ~300,000`, a tiered reward adds
+`tiered · 2 tiers`, and a claimed tier adds `claimed tier 2`. A quest with
+feature 36 (`MOBILE_ACTIVITY_QUEST`) says `finish in the Discord mobile app`
+and its pill title says `Needs the mobile app`. A video quest
 shows its video title from `task.messages.video_title` or
 `config.video_metadata.messages.video_title`. Details show `game <game_title>`
 from `config.messages.game_title` (or `gameTitle`) when it adds something: a
@@ -283,7 +291,9 @@ beside the redemption text when it adds something. Tiered Orbs keep the base
 and Nitro amounts apart: `orbsOf` uses the base tier amount and `orbPair`
 picks the higher Nitro amount when two tiers share the same base.
 
-A manual quest card has a `link` chip that copies its CTA link and logs
+An old quest with no reward-level redemption steps reads
+`config.messages.reward_redemption_instructions_by_platform` for the
+`redeem: ...` line. A manual quest card has a `link` chip that copies its CTA link and logs
 `cta link copied for <name>`. A quest with `colors.primary` shows a small
 brand dot before its name; a missing or bad color adds no dot. A Nitro amount
 equal to the base amount adds no `with Nitro` suffix. An already-claimed

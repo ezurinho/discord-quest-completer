@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.52.0 — 2026-12-23
+
+- **Game icon on the card**: a quest with `assets.game_tile` (or the dark or light tile) shows the game image from the Discord CDN. A placeholder or bad path keeps the plain icon, and a broken image is removed.
+- **Reward facts in details**: a reward with `approximate_count` adds `limited ~300,000`, a tiered reward adds `tiered · 2 tiers`, and a claimed tier adds `claimed tier 2`.
+- **Mobile activity note**: a quest with feature 36 (`MOBILE_ACTIVITY_QUEST`) says `finish in the Discord mobile app` and its pill title says `Needs the mobile app`.
+- **Nitro credit Orb goal**: the Orb goal ladder adds `2800` with the `Nitro credit` note and the title `Nitro credit costs 2,800 Orbs`.
+- **Old redemption steps**: `redeemText` reads `config.messages.reward_redemption_instructions_by_platform` when the reward messages have no steps.
+- Tests: `tools/round451.test.js`.
+
 ## 4.51.0 — 2026-12-23
 
 - **CTA link chip**: a manual quest card has a `link` chip that copies its CTA link and logs `cta link copied for <name>`. A supported quest has no link chip. The chip works with click, Enter and Space.

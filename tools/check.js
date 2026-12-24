@@ -155,7 +155,15 @@ const invariants = [
   ['the brand dot is styled', '.dqc-brand{'],
   ['the link chip is styled', '.dqc-card-link{'],
   ['an equal Nitro amount adds no suffix', 'info.nitro > info.orbs'],
-  ['an already claimed code is read from the error', 'err.code']
+  ['an already claimed code is read from the error', 'err.code'],
+  ['a quest card shows its game icon', 'function questIcon'],
+  ['the game icon is styled', '.dqc-icon-img{'],
+  ['a limited reward shows its count', 'limited ~'],
+  ['a tiered reward shows its tiers', 'tiered · '],
+  ['a claimed tier is shown', 'claimed tier '],
+  ['a mobile activity says it needs the mobile app', 'Needs the mobile app'],
+  ['the Orb goal ladder adds the Nitro credit', 'Nitro credit costs 2,800 Orbs'],
+  ['old config messages provide redemption steps', 'reward_redemption_instructions_by_platform']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

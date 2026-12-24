@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.51.0: a manual quest has a link chip that copies its CTA link, a quest
+// 4.52.0: a manual quest has a link chip that copies its CTA link, a quest
 // brand dot shows the quest color, a Nitro amount equal to the base amount
 // adds no suffix, and an already-claimed error code is read from err.code too.
 const assert = require('node:assert/strict');
@@ -54,7 +54,7 @@ function doneQuest(id, name, rewards) {
 }
 
 (async () => {
-  assert.equal(version, '4.51.0', 'the package carries the new version');
+  assert.equal(version, '4.52.0', 'the package carries the new version');
 
   const panel = loadPanel([]);
   const api = panel.api;
@@ -138,9 +138,9 @@ function doneQuest(id, name, rewards) {
   assert.match(panelSrc, /\.dqc-brand\{/, 'the brand dot has a style');
   assert.match(panelSrc, /\.dqc-card-link\[data-id\]/, 'the link chip handles keyboard activation');
   assert.match(read('package.json'), /tools\/round450\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.51\.0/, 'the changelog names 4.51.0');
-  assert.match(read('README.md'), /4\.51\.0/, 'the README names 4.51.0');
-  assert.match(read('docs/VERIFY.md'), /4\.51\.0/, 'VERIFY has the 4.51.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.52\.0/, 'the changelog names 4.52.0');
+  assert.match(read('README.md'), /4\.52\.0/, 'the README names 4.52.0');
+  assert.match(read('docs/VERIFY.md'), /4\.52\.0/, 'VERIFY has the 4.52.0 steps');
   const lines = source.split('\n').length - 1;
   assert.ok(BUDGET - lines >= 25, 'the paste build keeps 25 free lines: ' + lines);
 

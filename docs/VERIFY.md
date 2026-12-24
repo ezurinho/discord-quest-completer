@@ -1,3 +1,11 @@
+## Game icon, reward facts, mobile activity note, Nitro credit goal and old redemption steps (4.52.0)
+
+1. Open a quest with `assets.game_tile` (or `game_tile_dark` / `game_tile_light`): the card icon shows the game image from `https://cdn.discordapp.com/quests/<id>/<file>`. A quest with `PLACEHOLDER` or no tile keeps the plain icon. A broken image is removed and the plain icon stays.
+2. Open a reward with `approximate_count: 300000`: details show `limited ~300,000`. Open a tiered quest with two rewards: details show `tiered · 2 tiers`. Claim a tiered quest with `claimed_tier: 2`: details show `claimed tier 2`.
+3. Open an `ACHIEVEMENT_IN_ACTIVITY` quest with feature `36`: the pill title says `Needs the mobile app` and details say `finish in the Discord mobile app`. A quest without feature 36 keeps `credited by the activity`.
+4. Click the Orb goal button until it reads `Orb goal 2800 · ... · Nitro credit`: the title says `Nitro credit costs 2,800 Orbs`. The next click goes to `5000`.
+5. Open an old quest with `config.messages.reward_redemption_instructions_by_platform` and no reward-level steps: details show `redeem: ...` from the config messages.
+
 ## CTA link chip, quest brand dot, equal Nitro suffix and err.code already claimed (4.51.0)
 
 1. Open a manual quest with `cta_config` (or an old quest with `get_game_link`): the card has a `link` chip. Click it: the CTA link is copied to the clipboard and the log says `cta link copied for <name>`. A supported quest has no `link` chip.
