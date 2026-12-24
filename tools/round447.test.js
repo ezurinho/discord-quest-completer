@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.52.0: redemption steps follow the code platform, the footer shows the
+// 4.53.0: redemption steps follow the code platform, the footer shows the
 // Nitro total, unsupported quests say why, and a new quest note counts the rest.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -55,7 +55,7 @@ function videoQuest(id, extra = {}) {
 }
 
 (async () => {
-  assert.equal(version, '4.52.0', 'the package carries the new version');
+  assert.equal(version, '4.53.0', 'the package carries the new version');
 
   // ---- redemption steps follow the code platform ---------------------------
   const panel = loadPanel([]);
@@ -182,9 +182,9 @@ function videoQuest(id, extra = {}) {
   assert.match(workSrc, /no app id · finish by hand/, 'details explain a game without an app id');
   assert.match(workSrc, /join a voice channel first/, 'details explain an activity without a voice key');
   assert.match(read('package.json'), /tools\/round447\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.52\.0/, 'the changelog names 4.52.0');
-  assert.match(read('README.md'), /4\.52\.0/, 'the README names 4.52.0');
-  assert.match(read('docs/VERIFY.md'), /4\.52\.0/, 'VERIFY has the 4.52.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.53\.0/, 'the changelog names 4.53.0');
+  assert.match(read('README.md'), /4\.53\.0/, 'the README names 4.53.0');
+  assert.match(read('docs/VERIFY.md'), /4\.53\.0/, 'VERIFY has the 4.53.0 steps');
   const lines = source.split('\n').length - 1;
   assert.ok(BUDGET - lines >= 25, 'the paste build keeps 25 free lines: ' + lines);
 

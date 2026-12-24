@@ -53,6 +53,6 @@ assert.ok(source.includes('function todayOrbs('));
 assert.ok(source.includes("querySelector('[data-orbtoday]')"));
 assert.ok(source.includes("'today ' + items.length + (items.length === 1 ? ' quest' : ' quests')"));
 assert.ok(!/token|cookie|Authorization/i.test(grab('todayOrbs')), 'the helper reads history only');
-assert.equal(version, '4.52.0');
+assert.equal(version, '4.53.0');
 
 console.log('round427 ok');

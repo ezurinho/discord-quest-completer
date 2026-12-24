@@ -1,3 +1,11 @@
+## Theme game icon, reward code platform, co-sponsor and reward filter (4.53.0)
+
+1. Open a quest with `game_tile_dark` and `game_tile_light`: in the dark theme the card shows the dark tile; click the theme button to light and the card shows the light tile. A quest with only `game_tile` keeps it in both themes.
+2. Open a reward code quest with `rewards_config.platforms` `[4]` or `[1, 2, 4]`: the `claim-reward` request sends `platform: 4`. A quest with `[0, 1, 2, 3, 4]` sends `platform: 0`, and an old `reward_code_platforms: [4]` sends `platform: 4`. An in-game reward with `[4]` sends `platform: 4`, and a collectible stays `0`.
+3. Open a quest with `cosponsor_metadata`: details show `co-sponsor <name>`. When the reward has no steps and no link, details show `redeem: <co-sponsor steps>`.
+4. Click the reward filter: it cycles `all`, `orbs`, `code`, `collectible`, `nitro`, `ingame`, `other`. A reward code, collectible, Nitro trial and in-game quest each show under their own filter, and the empty view names the active filter.
+5. Run `npm run test:round452` and `npm run check`.
+
 ## Game icon, reward facts, mobile activity note, Nitro credit goal and old redemption steps (4.52.0)
 
 1. Open a quest with `assets.game_tile` (or `game_tile_dark` / `game_tile_light`): the card icon shows the game image from `https://cdn.discordapp.com/quests/<id>/<file>`. A quest with `PLACEHOLDER` or no tile keeps the plain icon. A broken image is removed and the plain icon stays.

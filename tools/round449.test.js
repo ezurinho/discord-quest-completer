@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.52.0: claims follow Discord's reward modal (platform and location), an
+// 4.53.0: claims follow Discord's reward modal (platform and location), an
 // already-claimed reply counts as done, a nested claim reply is read, CTA
 // subtitles and old quest fields show in details, and tiered Orbs keep the
 // base and Nitro amounts apart.
@@ -57,7 +57,7 @@ function manualQuest(id, cta, extra = {}) {
 }
 
 (async () => {
-  assert.equal(version, '4.52.0', 'the package carries the new version');
+  assert.equal(version, '4.53.0', 'the package carries the new version');
 
   const panel = loadPanel([]);
   const api = panel.api;
@@ -185,9 +185,9 @@ function manualQuest(id, cta, extra = {}) {
   assert.match(workSrc, /subtitle/, 'the CTA helper reads the subtitle');
   assert.match(workSrc, /get_game_link/, 'the CTA helper reads the old game link');
   assert.match(read('package.json'), /tools\/round449\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.52\.0/, 'the changelog names 4.52.0');
-  assert.match(read('README.md'), /4\.52\.0/, 'the README names 4.52.0');
-  assert.match(read('docs/VERIFY.md'), /4\.52\.0/, 'VERIFY has the 4.52.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.53\.0/, 'the changelog names 4.53.0');
+  assert.match(read('README.md'), /4\.53\.0/, 'the README names 4.53.0');
+  assert.match(read('docs/VERIFY.md'), /4\.53\.0/, 'VERIFY has the 4.53.0 steps');
   const lines = source.split('\n').length - 1;
   assert.ok(BUDGET - lines >= 25, 'the paste build keeps 25 free lines: ' + lines);
 

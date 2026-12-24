@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.52.0: a quest card shows its game icon, details show limited and tiered
+// 4.53.0: a quest card shows its game icon, details show limited and tiered
 // reward facts plus a claimed tier, a mobile activity says it needs the mobile
 // app, the Orb goal ladder adds the 2,800 Nitro credit goal, and old quests
 // read redemption steps from the config messages too.
@@ -28,7 +28,7 @@ function videoQuest(id, extra = {}) {
 }
 
 (async () => {
-  assert.equal(version, '4.52.0', 'the package carries the new version');
+  assert.equal(version, '4.53.0', 'the package carries the new version');
 
   const panel = loadPanel([]);
   const api = panel.api;
@@ -96,14 +96,14 @@ function videoQuest(id, extra = {}) {
   assert.match(clientSrc, /function rewardFacts\(quest\)/, 'the reward facts helper lives with the client helpers');
   assert.match(clientSrc, /mobileActivity: Boolean/, 'the task parser marks mobile activities');
   const workSrc = read('src/40-work.js');
-  assert.match(workSrc, /function questIcon\(quest\)/, 'the quest icon helper lives with the work helpers');
+  assert.match(workSrc, /function questIcon\(quest, theme\)/, 'the quest icon helper lives with the work helpers');
   assert.match(workSrc, /iconImg\.addEventListener\('error'/, 'a broken icon is removed so the plain icon stays');
   const panelSrc = read('src/30-panel.js');
   assert.match(panelSrc, /\.dqc-icon-img\{/, 'the game icon has a style');
   assert.match(read('package.json'), /tools\/round451\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.52\.0/, 'the changelog names 4.52.0');
-  assert.match(read('README.md'), /4\.52\.0/, 'the README names 4.52.0');
-  assert.match(read('docs/VERIFY.md'), /4\.52\.0/, 'VERIFY has the 4.52.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.53\.0/, 'the changelog names 4.53.0');
+  assert.match(read('README.md'), /4\.53\.0/, 'the README names 4.53.0');
+  assert.match(read('docs/VERIFY.md'), /4\.53\.0/, 'VERIFY has the 4.53.0 steps');
   const lines = source.split('\n').length - 1;
   assert.ok(BUDGET - lines >= 25, 'the paste build keeps 25 free lines: ' + lines);
 
