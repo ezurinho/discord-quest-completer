@@ -75,8 +75,10 @@ do not jump.
   with `get_game_link`, and it copies that link. A quest with
   `colors.primary` shows a small brand dot before its name. A quest with
   `assets.game_tile` (or the dark or light tile) shows the game image from the
-  Discord CDN in the icon tile; a placeholder, bad path or broken image keeps
-  the plain icon.
+  Discord CDN in the icon tile; the light theme uses `game_tile_light` and the
+  dark and rgb themes use `game_tile_dark`, then `game_tile` and the other
+  tile. A placeholder, bad path or broken image keeps the plain icon. The
+  theme button re-renders the cards so the icon swaps at once.
 - Chart (Advanced): the Next up card sits on top with a quiet Show button.
   The four state tiles are filters with a colour edge that matches the bar.
   The filter row, name box (with a search mark) and More stats block follow.
@@ -159,7 +161,10 @@ amount and, when Discord sends a Nitro amount, the bonus too:
 `in-game item: Methane Mask` or `Nitro trial: 1 day of Nitro`. A quest with no
 reward adds nothing. A completed unclaimed quest with `rewards_expire_at` adds
 `claim by 2h` (or the matching hours, days or minutes) or `claim window ended`
-to the meta line.
+to the meta line. The reward filter cycles `all`, `orbs`, `code`,
+`collectible`, `nitro`, `ingame` and `other`; a reward code, collectible,
+Nitro trial and in-game reward each have their own filter, and the empty view
+names the active filter.
 
 The `details` line shows the task type and target, the app, the reward,
 `starts <date>` when the quest has not started yet, the end date,
@@ -174,7 +179,8 @@ the script cannot drive also shows its CTA link (`cta: Get Tickets ·
 https://...`), and a CTA subtitle sits between the label and the link
 (`cta: Get Tickets · In Theatres Christmas Day · https://...`). An old quest
 with no CTA config shows its `get_game_link`, and an old quest shows its
-`application_name` as the app. A supported quest adds no CTA link. When Discord sends a
+`application_name` as the app. A quest with `cosponsor_metadata` adds
+`co-sponsor <name>`. A supported quest adds no CTA link. When Discord sends a
 task title or description, the note shows it, and
 `account_link_instructions` adds `link your account first`. A reward with
 `approximate_count` adds `limited ~300,000`, a tiered reward adds
@@ -280,9 +286,11 @@ public list logs `no exe listed for <name> · Discord may need the real game`
 and details show `no exe listed · Discord may need the real game`.
 
 A claim follows Discord's reward modal. A reward code claims from the reward
-modal (`location: 25`), an in-game reward claims with the first configured
-platform, and every other reward claims cross-platform from Quest Home
-(`location: 11`). A `260010` already-claimed reply counts as done, logs
+modal (`location: 25`) and picks platform `0` when the list has cross-platform,
+else `4` (PC) when the list has PC, else the first valid platform. An in-game
+reward claims with the first configured platform, and every other reward
+claims cross-platform from Quest Home (`location: 11`). A `260010`
+already-claimed reply counts as done, logs
 `already claimed <name>` and is not retried. A claim reply with a nested
 `user_status`, `userStatus`, `quest_user_status` or `questUserStatus` claimed
 time is read. An old reward code quest reads `reward_code_platforms` when
@@ -293,7 +301,8 @@ picks the higher Nitro amount when two tiers share the same base.
 
 An old quest with no reward-level redemption steps reads
 `config.messages.reward_redemption_instructions_by_platform` for the
-`redeem: ...` line. A manual quest card has a `link` chip that copies its CTA link and logs
+`redeem: ...` line. When a reward has no steps and no link, `redeemText` uses
+the co-sponsor redemption steps. A manual quest card has a `link` chip that copies its CTA link and logs
 `cta link copied for <name>`. A quest with `colors.primary` shows a small
 brand dot before its name; a missing or bad color adds no dot. A Nitro amount
 equal to the base amount adds no `with Nitro` suffix. An already-claimed

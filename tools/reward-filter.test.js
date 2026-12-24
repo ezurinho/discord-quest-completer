@@ -1,8 +1,9 @@
 'use strict';
 
-// The reward filter cycles all, orbs and other, narrows the rendered cards
-// together with the state filter, the type filter and the name box, keeps the
-// state counts on the full list and saves the choice per account.
+// The reward filter cycles all, orbs, code, collectible, nitro trial, in-game
+// and other, narrows the rendered cards together with the state filter, the
+// type filter and the name box, keeps the state counts on the full list and
+// saves the choice per account.
 const assert = require('node:assert/strict');
 const { loadPanel } = require('./panel-harness');
 
@@ -68,12 +69,43 @@ button.click();
 assert.equal(button.textContent, 'reward orbs');
 assert.equal(button.getAttribute('aria-pressed'), 'true');
 assert.equal(context.localStorage.getItem('dqc-reward'), 'orbs');
-assert.equal(button.getAttribute('aria-label'), 'Reward filter Orbs only. Activate to show quests without Orbs only.');
-assert.equal(button.title, 'Show quests without Orbs only');
+assert.equal(button.getAttribute('aria-label'), 'Reward filter Orbs only. Activate to show code reward quests only.');
+assert.equal(button.title, 'Show code reward quests only');
 assert.deepEqual(order(), ['orbdone', 'orbgame', 'orbvideo', 'voice'], 'only Orb reward quests stay in the list');
 assert.equal(stateLine(), 'Showing all \u00b7 orbs \u00b7 4 of 5');
 assert.equal(document.querySelector('[data-filter="done"] b').textContent, '1', 'state counts stay on the full list');
 assert.equal(document.querySelector('[data-chart-total]').textContent, '1 / 5 claimed');
+
+button.click();
+assert.equal(button.textContent, 'reward code');
+assert.equal(context.localStorage.getItem('dqc-reward'), 'code');
+assert.equal(button.getAttribute('aria-label'), 'Reward filter code. Activate to show collectible reward quests only.');
+assert.equal(button.title, 'Show collectible reward quests only');
+assert.deepEqual(order(), [], 'no reward code quest is in this list');
+assert.equal(stateLine(), 'Showing all \u00b7 code \u00b7 0 of 5');
+assert.match(document.querySelector('#dqc-body').textContent, /No code quests/);
+
+button.click();
+assert.equal(button.textContent, 'reward collectible');
+assert.equal(context.localStorage.getItem('dqc-reward'), 'collectible');
+assert.equal(button.getAttribute('aria-label'), 'Reward filter collectible. Activate to show nitro trial reward quests only.');
+assert.equal(button.title, 'Show nitro trial reward quests only');
+assert.deepEqual(order(), ['ornament'], 'only the collectible quest stays in the list');
+assert.equal(stateLine(), 'Showing all \u00b7 collectible \u00b7 1 of 5');
+
+button.click();
+assert.equal(button.textContent, 'reward nitro');
+assert.equal(context.localStorage.getItem('dqc-reward'), 'nitro');
+assert.equal(button.getAttribute('aria-label'), 'Reward filter nitro trial. Activate to show in-game reward quests only.');
+assert.equal(button.title, 'Show in-game reward quests only');
+assert.deepEqual(order(), [], 'no Nitro trial quest is in this list');
+
+button.click();
+assert.equal(button.textContent, 'reward ingame');
+assert.equal(context.localStorage.getItem('dqc-reward'), 'ingame');
+assert.equal(button.getAttribute('aria-label'), 'Reward filter in-game. Activate to show quests without Orbs only.');
+assert.equal(button.title, 'Show quests without Orbs only');
+assert.deepEqual(order(), [], 'no in-game reward quest is in this list');
 
 button.click();
 assert.equal(button.textContent, 'reward other');
@@ -81,8 +113,8 @@ assert.equal(button.getAttribute('aria-pressed'), 'true');
 assert.equal(context.localStorage.getItem('dqc-reward'), 'other');
 assert.equal(button.getAttribute('aria-label'), 'Reward filter no Orbs. Activate to show every quest reward.');
 assert.equal(button.title, 'Show every quest reward');
-assert.deepEqual(order(), ['ornament'], 'only the quest without Orbs stays in the list');
-assert.equal(stateLine(), 'Showing all \u00b7 no orbs \u00b7 1 of 5');
+assert.deepEqual(order(), [], 'no quest without Orbs is in this list');
+assert.equal(stateLine(), 'Showing all \u00b7 no orbs \u00b7 0 of 5');
 
 button.click();
 assert.equal(button.textContent, 'reward all');
@@ -128,9 +160,9 @@ assert.deepEqual(order(), ['orbdone']);
 document.querySelector('[data-filter="all"]').click();
 
 // The select-all count follows the reward filter.
-api.setQuestReward('other');
+api.setQuestReward('collectible');
 document.querySelector('[data-select-all]').click();
-assert.match(document.querySelector('[data-select-all]').textContent, /^clear \(1\)$/, 'only the visible no-Orb quest is ticked');
+assert.match(document.querySelector('[data-select-all]').textContent, /^clear \(1\)$/, 'only the visible collectible quest is ticked');
 document.querySelector('[data-select-all]').click();
 api.setQuestReward('all');
 
@@ -153,9 +185,34 @@ api.render();
 assert.equal(button.textContent, 'reward all', 'a second account starts from all');
 button.click();
 button.click();
-assert.equal(context.localStorage.getItem('dqc-reward:t2'), 'other');
+assert.equal(context.localStorage.getItem('dqc-reward:t2'), 'code');
 api.state.mods = { userStore: { getCurrentUser: () => ({ id: 't1' }) } };
 api.render();
 assert.equal(button.textContent, 'reward orbs', 'the first account choice returns');
 
-console.log('reward filter: all, orbs and other cycle, combine, clear and save per account');
+// Each reward type has its own filter value.
+const TYPES = [
+  { id: 'codeq', config: { messages: { questName: 'Code quest' }, rewards: [{ type: 1, messages: { name: 'Code' } }], taskConfigV2: { tasks: { WATCH_VIDEO: { target: 60 } } } }, userStatus: {} },
+  { id: 'collectq', config: { messages: { questName: 'Collect quest' }, rewards: [{ type: 3, messages: { name: 'Ornament' } }], taskConfigV2: { tasks: { WATCH_VIDEO: { target: 60 } } } }, userStatus: {} },
+  { id: 'nitroq', config: { messages: { questName: 'Nitro quest' }, rewards: [{ type: 5, messages: { name: '1 day of Nitro' } }], taskConfigV2: { tasks: { WATCH_VIDEO: { target: 60 } } } }, userStatus: {} },
+  { id: 'ingameq', config: { messages: { questName: 'In game quest' }, rewards: [{ type: 2, messages: { name: 'Mask' } }], taskConfigV2: { tasks: { WATCH_VIDEO: { target: 60 } } } }, userStatus: {} },
+];
+const typePanel = loadPanel(TYPES);
+const typeApi = typePanel.api;
+const typeOrder = () => [...typePanel.document.querySelectorAll('.dqc-card')].map((card) => card.dataset.quest).sort();
+assert.equal(typeApi.rewardKind(TYPES[0]), 'code', 'a reward code quest is a code quest');
+assert.equal(typeApi.rewardKind(TYPES[1]), 'collectible', 'a collectible quest is a collectible quest');
+assert.equal(typeApi.rewardKind(TYPES[2]), 'nitro', 'a Nitro trial quest is a nitro quest');
+assert.equal(typeApi.rewardKind(TYPES[3]), 'ingame', 'an in-game reward quest is an ingame quest');
+typeApi.setQuestReward('code');
+assert.deepEqual(typeOrder(), ['codeq'], 'the code filter keeps only reward code quests');
+typeApi.setQuestReward('collectible');
+assert.deepEqual(typeOrder(), ['collectq'], 'the collectible filter keeps only collectible quests');
+typeApi.setQuestReward('nitro');
+assert.deepEqual(typeOrder(), ['nitroq'], 'the nitro filter keeps only Nitro trial quests');
+typeApi.setQuestReward('ingame');
+assert.deepEqual(typeOrder(), ['ingameq'], 'the ingame filter keeps only in-game reward quests');
+typeApi.setQuestReward('other');
+assert.deepEqual(typeOrder(), [], 'the other filter keeps only quests with no known reward');
+
+console.log('reward filter: all, orbs, code, collectible, nitro, ingame and other cycle, combine, clear and save per account');

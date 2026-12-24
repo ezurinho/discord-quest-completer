@@ -163,7 +163,12 @@ const invariants = [
   ['a claimed tier is shown', 'claimed tier '],
   ['a mobile activity says it needs the mobile app', 'Needs the mobile app'],
   ['the Orb goal ladder adds the Nitro credit', 'Nitro credit costs 2,800 Orbs'],
-  ['old config messages provide redemption steps', 'reward_redemption_instructions_by_platform']
+  ['old config messages provide redemption steps', 'reward_redemption_instructions_by_platform'],
+  ['the game icon follows the panel theme', 'function questIcon(quest, theme)'],
+  ['a reward code claim picks the PC platform', 'function claimPlatform'],
+  ['a co-sponsor shows in details', 'co-sponsor '],
+  ['a co-sponsor supplies redemption steps', 'function cosponsorOf'],
+  ['the reward filter names reward types', "REWARD_KEYS = ['all', 'orbs', 'code', 'collectible', 'nitro', 'ingame', 'other']"]
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

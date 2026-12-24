@@ -51,9 +51,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   // Reward filter orbs keeps every paying quest; the other mode leaves none.
   document.querySelector('[data-reward-filter]').click();
   assert.equal(api.planText().split('\n').length, 5, '4 visible plus the header');
-  document.querySelector('[data-reward-filter]').click();
+  api.setQuestReward('other');
   assert.equal(api.planText(), 'quest plan v' + version + ' · 0 visible · 1 hidden');
-  document.querySelector('[data-reward-filter]').click();
+  api.setQuestReward('all');
   assert.equal(api.planText().split('\n').length, 5);
 
   // Keyboard Enter on the footer control copies the same plan.

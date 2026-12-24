@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.53.0 — 2026-12-23
+
+- **Theme game icon**: `questIcon` picks `game_tile_light` in the light theme and `game_tile_dark` in the dark and rgb themes, then falls back to `game_tile` and the other tile. The theme button re-renders the cards so the icon swaps at once.
+- **Reward code claim platform**: a reward code claim picks platform `0` when the list has cross-platform, else `4` (PC) when the list has PC, else the first valid platform. Old `reward_code_platforms` lists are read too. An in-game reward keeps the first configured platform, and other rewards stay cross-platform.
+- **Co-sponsor**: details add `co-sponsor <name>` from `cosponsor_metadata`. When a reward has no steps and no link, `redeemText` uses the co-sponsor redemption steps.
+- **Reward filter**: the reward filter cycles `all`, `orbs`, `code`, `collectible`, `nitro`, `ingame` and `other`. A reward code, collectible, Nitro trial and in-game reward each have their own filter, and the empty view names the active filter.
+- Tests: `tools/round452.test.js`.
+
 ## 4.52.0 — 2026-12-23
 
 - **Game icon on the card**: a quest with `assets.game_tile` (or the dark or light tile) shows the game image from the Discord CDN. A placeholder or bad path keeps the plain icon, and a broken image is removed.

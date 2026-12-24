@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.52.0: OR task progress takes the best key, enroll and heartbeat replies
+// 4.53.0: OR task progress takes the best key, enroll and heartbeat replies
 // merge the quest status, API block and suspension state clears on a fresh
 // read and on an account switch, the web claimed endpoint is read without the
 // client API, ready cards show the claim deadline, and active game quests
@@ -62,7 +62,7 @@ function fakeMods(events = []) {
 }
 
 (async () => {
-  assert.equal(version, '4.52.0', 'the package carries the new version');
+  assert.equal(version, '4.53.0', 'the package carries the new version');
 
   // ---- OR multi-task progress takes the best key --------------------------
   const orPanel = loadPanel([]);
@@ -253,9 +253,9 @@ function fakeMods(events = []) {
   assert.ok(runHead.includes('resetApiState();'), 'Start clears the old API state');
   assert.ok(runHead.indexOf('resetApiState();') < runHead.indexOf('suspendedUntil(mods)'), 'Start clears the old API state before the suspension check');
   assert.match(read('package.json'), /tools\/round443\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.52\.0/, 'the changelog names 4.52.0');
-  assert.match(read('README.md'), /4\.52\.0/, 'the README names 4.52.0');
-  assert.match(read('docs/VERIFY.md'), /4\.52\.0/, 'VERIFY has the 4.52.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.53\.0/, 'the changelog names 4.53.0');
+  assert.match(read('README.md'), /4\.53\.0/, 'the README names 4.53.0');
+  assert.match(read('docs/VERIFY.md'), /4\.53\.0/, 'VERIFY has the 4.53.0 steps');
   const lines = source.split('\n').length - 1;
   assert.ok(BUDGET - lines >= 25, 'the paste build keeps 25 free lines: ' + lines);
 
