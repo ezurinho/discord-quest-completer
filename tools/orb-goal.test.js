@@ -16,7 +16,11 @@ goal.click();
 assert.equal(panel.context.localStorage.getItem('dqc-orb-goal'), '2000');
 assert.equal(goal.textContent, 'Orb goal 2000 · 25 / 2000 · 1%');
 
-// 2000 -> 5000 -> 10000 -> off -> 500. The last step wraps, so one control sets every goal.
+// 2000 -> 2800 -> 5000 -> 10000 -> off -> 500. The last step wraps, so one control sets every goal.
+goal.click();
+assert.equal(goal.textContent, 'Orb goal 2800 · 25 / 2800 · 1% · Nitro credit');
+assert.match(goal.getAttribute('aria-label'), /Orb goal 2800 \(Nitro credit\)/);
+assert.equal(goal.getAttribute('title'), 'Nitro credit costs 2,800 Orbs');
 for (let i = 0; i < 3; i += 1) goal.click();
 assert.match(goal.textContent, /^Orb goal off · 25 claimed · click to set$/);
 assert.match(goal.getAttribute('aria-label'), /No Orb goal/);
