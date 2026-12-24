@@ -1,3 +1,19 @@
+## UI/UX pass (4.54.0)
+
+1. Open the panel in Simple (default): the header shows Start, light, advanced and hide; Stop is hidden until a run is live. Cards show details only; pin and hide are hidden. The footer hides empty closing, ready and next lines.
+2. Switch to Advanced: the chart, queue, log, extra footer stats and tools row show. The search box takes its own row, More stats and the time budget are cards, and cards show pin, hide and details.
+3. A ready quest has a filled gold claim pill. A checked box gets a soft accent ring. Open details on a quest with a reward image: the image is 48 px and sits on the right. An empty list shows the dashed empty card.
+4. Open Check my setup, panel prefs and claim history: each sheet has a larger title and a primary close button. History rows brighten on hover.
+5. Run `npm run test:round454`, `npm run check`, `node tools/panel-renders.js` and `node tools/panel-shot.js`; inspect the new renders in `docs/renders/`.
+
+## Placeholder names, test task title, Nitro trial days and reward image (4.54.0)
+
+1. Open a quest with `messages.quest_name: "PLACEHOLDER"` and a real `game_title`: the card shows the game title. With all names `PLACEHOLDER`, the card shows the quest id. Details do not show `app PLACEHOLDER`, `game PLACEHOLDER` or `by PLACEHOLDER`.
+2. Open a mobile activity quest with `task_title: "[Prod] Full-moon"` and a real `task_description`: details show the description and not `[Prod]`.
+3. Open a Nitro trial reward with `type: 5`, `quantity: 3` and no name: the card meta reads `Nitro trial: 3 days of Nitro`.
+4. Open a quest with a reward image asset (`asset: "quests/<id>/<file>.png"` or an old bare `reward.jpg`): open `details` and the reward image shows in the details box. A placeholder, video asset or bad path adds no image.
+5. Run `npm run test:round453` and `npm run check`.
+
 ## Theme game icon, reward code platform, co-sponsor and reward filter (4.53.0)
 
 1. Open a quest with `game_tile_dark` and `game_tile_light`: in the dark theme the card shows the dark tile; click the theme button to light and the card shows the light tile. A quest with only `game_tile` keeps it in both themes.

@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.53.0: rewards show how to redeem them and the code platform, a new quest
+// 4.54.0: rewards show how to redeem them and the code platform, a new quest
 // sends a notification, and a game with no listed exe says so.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -45,7 +45,7 @@ function gameQuest(id, appId, name) {
 }
 
 (async () => {
-  assert.equal(version, '4.53.0', 'the package carries the new version');
+  assert.equal(version, '4.54.0', 'the package carries the new version');
 
   // ---- redemption instructions and links -----------------------------------
   const redeemPanel = loadPanel([]);
@@ -178,9 +178,9 @@ function gameQuest(id, appId, name) {
   assert.match(lanesSrc, /function gameDataNote\(quest\)/, 'the missing exe note helper lives in the lanes');
   assert.match(lanesSrc, /no exe listed for /, 'the log names a game with no listed exe');
   assert.match(read('package.json'), /tools\/round446\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.53\.0/, 'the changelog names 4.53.0');
-  assert.match(read('README.md'), /4\.53\.0/, 'the README names 4.53.0');
-  assert.match(read('docs/VERIFY.md'), /4\.53\.0/, 'VERIFY has the 4.53.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.54\.0/, 'the changelog names 4.54.0');
+  assert.match(read('README.md'), /4\.54\.0/, 'the README names 4.54.0');
+  assert.match(read('docs/VERIFY.md'), /4\.54\.0/, 'VERIFY has the 4.54.0 steps');
   const lines = source.split('\n').length - 1;
   assert.ok(BUDGET - lines >= 25, 'the paste build keeps 25 free lines: ' + lines);
 

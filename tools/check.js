@@ -168,7 +168,20 @@ const invariants = [
   ['a reward code claim picks the PC platform', 'function claimPlatform'],
   ['a co-sponsor shows in details', 'co-sponsor '],
   ['a co-sponsor supplies redemption steps', 'function cosponsorOf'],
-  ['the reward filter names reward types', "REWARD_KEYS = ['all', 'orbs', 'code', 'collectible', 'nitro', 'ingame', 'other']"]
+  ['the reward filter names reward types', "REWARD_KEYS = ['all', 'orbs', 'code', 'collectible', 'nitro', 'ingame', 'other']"],
+  ['placeholder names are skipped', 'function labelText'],
+  ['a test task title is skipped', 'rawTitle'],
+  ['a Nitro trial uses its day count', "qty + ' day'"],
+  ['a reward image shows in details', 'function rewardIcon'],
+  ['the reward image is styled', '.dqc-detail-img{'],
+  ['Simple hides the disabled Stop button', '#dqc-panel[data-mode=simple] #dqc-stop:disabled'],
+  ['Simple hides pin and hide on cards', '#dqc-panel[data-mode=simple] .dqc-card-pin'],
+  ['Simple hides empty footer lines', 'data-none="1"'],
+  ['the ready claim pill is filled', '.dqc-card.ready .dqc-pill.dqc-claim'],
+  ['the details reward image is larger', '.dqc-detail-img{width:48px'],
+  ['the header actions are a toolbar', 'id="dqc-actions" role="toolbar"'],
+  ['the tools row is a toolbar', 'id="dqc-tools" role="toolbar"'],
+  ['the footer is a region', 'id="dqc-foot" role="region"']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

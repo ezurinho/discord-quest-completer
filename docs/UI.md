@@ -63,38 +63,51 @@ do not jump.
 - Header: logo mark, title, version chip, deadline chip and one row of
   buttons. Start is the filled accent button with a play mark. Stop turns red
   and gets a stop mark when a run is live. Copy, Info and Hide are quiet
-  buttons. Light and Advanced are toggle chips. In Simple, Copy and Info are
-  hidden, so the row is Start, Stop, Light, Advanced and Hide.
+  buttons. Light and Advanced are toggle chips; the theme chip has a small
+  colour dot. Simple hides the disabled Stop button, Copy and Info, so the
+  row is Start, Light, Advanced and Hide; Stop appears when a run is live.
 - Cards: a rounded box with a 1 px border and a 3 px state rail. The checkbox
-  is a rounded square drawn by the panel; the check mark follows the theme.
-  The icon tile and the round status pill use the same colour. The progress
-  bar is 6 px tall with round ends. Pin, hide, details, code and link are
-  small quiet chips under the meta line; they brighten when the card is
-  hovered. The `code` chip shows only on a claimed reward-code quest. The
-  `link` chip shows only on a manual quest with a CTA link or an old quest
-  with `get_game_link`, and it copies that link. A quest with
+  is a rounded square drawn by the panel; the check mark follows the theme and
+  a checked box gets a soft accent ring. The icon tile and the round status
+  pill use the same colour. The progress bar is 6 px tall with round ends.
+  Pin, hide, details, code and link are small quiet chips under the meta line;
+  they brighten when the card is hovered. In Simple, the pin and hide chips
+  are hidden and details stays. A ready claim pill is a filled gold claim pill
+  so the claim action stands out. The `code` chip shows only on a claimed reward-code
+  quest. The `link` chip shows only on a manual quest with a CTA link or an
+  old quest with `get_game_link`, and it copies that link. A quest with
   `colors.primary` shows a small brand dot before its name. A quest with
   `assets.game_tile` (or the dark or light tile) shows the game image from the
   Discord CDN in the icon tile; the light theme uses `game_tile_light` and the
   dark and rgb themes use `game_tile_dark`, then `game_tile` and the other
   tile. A placeholder, bad path or broken image keeps the plain icon. The
-  theme button re-renders the cards so the icon swaps at once.
+  theme button re-renders the cards so the icon swaps at once. An open details
+  box is a quiet inset card with a 48 px reward image on the right when the
+  reward has an image asset; a placeholder, video asset, bad path or broken
+  image adds no image.
 - Chart (Advanced): the Next up card sits on top with a quiet Show button.
   The four state tiles are filters with a colour edge that matches the bar.
-  The filter row, name box (with a search mark) and More stats block follow.
+  The filter row, name box (with a search mark) and More stats card follow.
+  The name box takes its own row and the filter chips wrap under it. The time
+  budget card uses the same card shape as the other tiles.
 - Footer: the count line spans the full width and starts with a teal dot. The
   next deadline and closing soon lines span the full width. In Simple, the
-  footer stops there plus the pending/claimed and ready-to-claim lines. In
-  Advanced, the other stats sit in two columns (time left, history, today
-  Orbs, streak, Orbs open, queue line, balance) and the tool buttons sit in
-  `#dqc-tools`, one row that scrolls sideways. The count line adds
-  `QUEST ACCESS SUSPENDED` for a store or API suspension and `ENROLMENT BLOCKED`
-  for an enrolment block; its title names the date. When any quest pays a
-  Nitro bonus, the count line and the Orbs bar also show the total with Nitro
-  (`300 Orbs · 340 with Nitro`). The Orb goal ladder includes `2800` with the
-  `Nitro credit` note and the title `Nitro credit costs 2,800 Orbs`.
+  footer keeps the count, the next deadline when there is one, the closing
+  soon line when a quest ends soon, the pending/claimed line and the ready to
+  claim line when a reward is ready. Empty closing, ready and next lines are
+  hidden in Simple. In Advanced, the other stats sit in two columns (time
+  left, history, today Orbs, streak, Orbs open, queue line, balance) and the
+  tool buttons sit in `#dqc-tools`, one row that scrolls sideways. The count
+  line adds `QUEST ACCESS SUSPENDED` for a store or API suspension and
+  `ENROLMENT BLOCKED` for an enrolment block; its title names the date. When
+  any quest pays a Nitro bonus, the count line and the Orbs bar also show the
+  total with Nitro (`300 Orbs · 340 with Nitro`). The Orb goal ladder includes
+  `2800` with the `Nitro credit` note and the title `Nitro credit costs 2,800
+  Orbs`.
 - Dialogs: Check my setup, panel prefs and claim history cover the panel with
-  a full-height sheet. The close button is easy to hit.
+  a full-height sheet. The title is larger, the rows have more room and the
+  close button is the primary action. The history empty state is a dashed
+  card.
 - History rows: each row is a card with the quest name and a mono line for
   the local date, time and Orbs. The `sync` button reads the claimed quests
   from Discord and adds the missing ones; it works with the client API or the
@@ -103,21 +116,27 @@ do not jump.
 
 ## Simple and Advanced
 
-Simple is the default. It hides the chart, the queue, the log, the Copy and
-Info buttons and the extra footer stats. Advanced shows every control and
-stat. The header toggle names the next mode, keeps its `aria-pressed` state
-and saves the choice under `dqc-mode`.
+Simple is the default and is truly simple. It hides the chart, the queue, the
+log, the Copy and Info buttons, the disabled Stop button, the pin and hide
+chips on cards and the extra footer stats. Empty closing, ready and next lines
+are hidden in Simple, so the footer only shows what is true now. Advanced
+shows every control and stat: the Next up card, state tiles, filters, search,
+More stats, time budget, queue, log, extra footer stats and the tools row.
+The header toggle names the next mode, keeps its `aria-pressed` state and
+saves the choice under `dqc-mode`.
 
 ## States and feedback
 
 - Running: the Start button is disabled and shows a pulsing dot. The Stop
   button turns red. The live card gets a teal rail, a teal tint and a pulsing
   pill dot.
-- Ready to claim: gold rail, gold icon, gold pill and gold progress bar.
+- Ready to claim: gold rail, gold icon, filled gold claim pill and gold
+  progress bar.
 - Claimed: green rail, green icon, green pill, green progress bar and a
   muted name so the card recedes.
-- Hover: cards brighten their border and background. Buttons and state tiles
-  lift 1 px. Pressed controls go down and scale to 0.97.
+- Hover: cards brighten their border and background without moving. Buttons
+  and state tiles lift 1 px. Pressed controls go down and scale to 0.97.
+- Empty: a dashed card with a clear title, one short line and a reset button.
 - Focus: a Focus jump draws a short teal ring around the card.
 - Loading: the split line turns teal and gets a pulsing dot.
 - Errors: the split line turns red, gets a dot and stays clickable to read
@@ -144,13 +163,23 @@ and saves the choice under `dqc-mode`.
 
 - Every control has a visible focus ring in the accent colour.
 - Header buttons have `aria-label` text. Theme and mode labels follow the next
-  choice.
+  choice. The header actions and the Advanced tools are named toolbars, and
+  the footer is a named region.
 - The panel sets `color-scheme` for dark and light, so scrollbars and inputs
   match the theme.
 - Text contrast is at least 4.5:1 in both themes. The old light-theme Stop
   button was 1.26:1 and is fixed.
 - Reduce motion turns off every animation and transition.
 - The log, dialogs and scroll area use `overscroll-behavior: contain`.
+
+## Renders
+
+`docs/renders/` holds the full-page renders from `tools/panel-renders.js`:
+`panel-1920x1080.png`, `panel-1440x900.png`, `panel-1366x768.png`,
+`panel-390x844.png`, the time budget set `budget-*.png`, `rgb-1920x1080.png`,
+and the UI pass set: `advanced-1440x900.png`, `light-1440x900.png`,
+`details-1440x900.png`, `doctor-1440x900.png`, `prefs-1440x900.png`,
+`history-1440x900.png`, `empty-1440x900.png` and `advanced-390x844.png`.
 
 ## Card text
 
@@ -164,7 +193,12 @@ reward adds nothing. A completed unclaimed quest with `rewards_expire_at` adds
 to the meta line. The reward filter cycles `all`, `orbs`, `code`,
 `collectible`, `nitro`, `ingame` and `other`; a reward code, collectible,
 Nitro trial and in-game reward each have their own filter, and the empty view
-names the active filter.
+names the active filter. A `PLACEHOLDER` quest, app, game, publisher, task or
+reward name is skipped: a quest name falls back to the game title, a real app
+name or the quest id, and details hide placeholder app, game and publisher
+names. A task title that starts with `[` (like `[Prod] Full-moon`) is skipped
+so details show the real task description. A Nitro trial reward without a name
+uses its `quantity` field (`3 days of Nitro`).
 
 The `details` line shows the task type and target, the app, the reward,
 `starts <date>` when the quest has not started yet, the end date,

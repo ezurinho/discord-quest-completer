@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.53.0: the game icon follows the panel theme, a reward code claim picks the
+// 4.54.0: the game icon follows the panel theme, a reward code claim picks the
 // PC platform when the quest lists one, a co-sponsor shows in details and
 // supplies redemption steps when the reward has none, and the reward filter
 // names code, collectible, Nitro trial and in-game rewards.
@@ -42,7 +42,7 @@ function rewardQuest(id, rewards, extra = {}) {
 }
 
 (async () => {
-  assert.equal(version, '4.53.0', 'the package carries the new version');
+  assert.equal(version, '4.54.0', 'the package carries the new version');
 
   // ---- theme-aware game icon ------------------------------------------------
   const allTiles = videoQuest('t1', { config: { messages: { questName: 'Tiles' }, assets: { game_tile: 'quests/t1/main.png', game_tile_dark: 'quests/t1/dark.png', game_tile_light: 'quests/t1/light.png' }, taskConfigV2: { tasks: { WATCH_VIDEO: { target: 60 } } } } });
@@ -122,9 +122,9 @@ function rewardQuest(id, rewards, extra = {}) {
   const panelSrc = read('src/30-panel.js');
   assert.match(panelSrc, /panelTheme\(\{ dark: 'light', light: 'rgb', rgb: 'dark' \}\[panelTheme\(\)\] \|\| 'light'\); state\.sig = ''; render\(\);/, 'the theme switch re-renders the card icons');
   assert.match(read('package.json'), /tools\/round452\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.53\.0/, 'the changelog names 4.53.0');
-  assert.match(read('README.md'), /4\.53\.0/, 'the README names 4.53.0');
-  assert.match(read('docs/VERIFY.md'), /4\.53\.0/, 'VERIFY has the 4.53.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.54\.0/, 'the changelog names 4.54.0');
+  assert.match(read('README.md'), /4\.54\.0/, 'the README names 4.54.0');
+  assert.match(read('docs/VERIFY.md'), /4\.54\.0/, 'VERIFY has the 4.54.0 steps');
   const lines = source.split('\n').length - 1;
   assert.ok(BUDGET - lines >= 25, 'the paste build keeps 25 free lines: ' + lines);
 

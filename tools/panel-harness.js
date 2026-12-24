@@ -168,12 +168,16 @@ function css(document) {
 }
 
 function buildHtml(options = {}) {
-  const { document, api } = loadPanel(QUESTS, options);
+  const { document, api } = loadPanel(options.quests || QUESTS, options);
+  if (options.open === 'doctor') api.openDoctor();
+  if (options.open === 'prefs') { api.togglePrefs(true); const box = document.querySelector('#dqc-prefs-text'); if (box && box.value) box.textContent = box.value; }
+  if (options.open === 'history') { if (options.history) api.state.account = 'render'; api.toggleHistory(true); }
+  if (options.openDetails) api.toggleDetails(options.openDetails);
   return `<!doctype html><html><head><meta charset="utf-8">
 <style>${css(document)}
 html,body{margin:0;min-height:100%;background:#101116}
 body{font-family:Inter,system-ui,sans-serif}
-#dqc-panel{position:static;margin:12px;width:min(360px,calc(100vw - 24px));max-width:none}
+#dqc-panel{position:relative;top:auto;right:auto;bottom:auto;left:auto;margin:12px;width:min(360px,calc(100vw - 24px));max-width:none}
 </style></head><body>${document.body.innerHTML}</body></html>`;
 }
 

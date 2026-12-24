@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.54.0 — 2026-12-23
+
+- **Placeholder names**: `labelText` drops `PLACEHOLDER` from quest, app, game, publisher, task and reward names. A quest with a placeholder name falls back to the game title, a real app name or its id. Details skip placeholder app, game and publisher names.
+- **Test task title**: a task title that starts with `[` (like `[Prod] Full-moon`) is skipped, so details show the real task description instead.
+- **Nitro trial day count**: a Nitro trial reward without a name uses its `quantity` field (`3 days of Nitro`).
+- **Reward image in details**: an open details box shows the reward image from the Discord CDN when the reward has an image asset. A placeholder, video or bad path adds no image, and a broken image is removed.
+- **UI/UX pass**: Simple is truly simple: it hides the disabled Stop button, the pin and hide chips and empty closing, ready and next lines. Advanced keeps every control and stat, with a full-width search box, card-like More stats and time budget blocks, and a compact tools row. The header, cards, details box, empty state, dialogs and history rows share one look. A ready claim pill is filled gold, a checked box gets a soft ring, and the header actions, Advanced tools and footer have named roles. New renders cover Advanced, light, details, setup check, prefs, history, empty and mobile Advanced.
+- Tests: `tools/round453.test.js` and `tools/round454.test.js`.
+
 ## 4.53.0 — 2026-12-23
 
 - **Theme game icon**: `questIcon` picks `game_tile_light` in the light theme and `game_tile_dark` in the dark and rgb themes, then falls back to `game_tile` and the other tile. The theme button re-renders the cards so the icon swaps at once.
