@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.50.0: reward expiry notes the Nitro perk, manual quests show their CTA
+// 4.51.0: reward expiry notes the Nitro perk, manual quests show their CTA
 // link, and an old reward with tag 1 reads as a reward code.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -40,7 +40,7 @@ function manualQuest(id, extra = {}) {
 }
 
 (async () => {
-  assert.equal(version, '4.50.0', 'the package carries the new version');
+  assert.equal(version, '4.51.0', 'the package carries the new version');
 
   // ---- reward expiry notes the Nitro perk --------------------------------
   const panel = loadPanel([]);
@@ -99,9 +99,9 @@ function manualQuest(id, extra = {}) {
   assert.match(workSrc, /function ctaText\(quest\)/, 'the CTA helper lives in the work helpers');
   assert.match(workSrc, /ctaText\(quest\)/, 'details show the CTA link');
   assert.match(read('package.json'), /tools\/round448\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.50\.0/, 'the changelog names 4.50.0');
-  assert.match(read('README.md'), /4\.50\.0/, 'the README names 4.50.0');
-  assert.match(read('docs/VERIFY.md'), /4\.50\.0/, 'VERIFY has the 4.50.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.51\.0/, 'the changelog names 4.51.0');
+  assert.match(read('README.md'), /4\.51\.0/, 'the README names 4.51.0');
+  assert.match(read('docs/VERIFY.md'), /4\.51\.0/, 'VERIFY has the 4.51.0 steps');
   const lines = source.split('\n').length - 1;
   assert.ok(BUDGET - lines >= 25, 'the paste build keeps 25 free lines: ' + lines);
 

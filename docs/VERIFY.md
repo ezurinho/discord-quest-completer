@@ -1,3 +1,11 @@
+## CTA link chip, quest brand dot, equal Nitro suffix and err.code already claimed (4.51.0)
+
+1. Open a manual quest with `cta_config` (or an old quest with `get_game_link`): the card has a `link` chip. Click it: the CTA link is copied to the clipboard and the log says `cta link copied for <name>`. A supported quest has no `link` chip.
+2. Open a quest with `colors.primary` (for example `#FF4655`): a small brand dot shows next to the name. A quest with no color or a bad color has no dot.
+3. Open a reward with `orbQuantity: 200` and `premiumOrbQuantity: 200`: the card and details show `200 Orbs`, with no `with Nitro` suffix. A reward with `240` still shows `200 Orbs · 240 with Nitro`.
+4. Claim a quest where Discord answers code `260010` on the error object (`err.code`, not only `err.body.code`): the log says `already claimed <name>`, the card says `DONE`, and the panel sends no second request.
+5. Run `npm run test:round450` and `npm run check`.
+
 ## Reward modal claim body, already claimed reply, CTA subtitle and old quest fields (4.50.0)
 
 1. Claim a reward-code quest: the `claim-reward` request sends `location: 25` and `platform: 0`. Claim an in-game reward with `rewards_config.platforms: [4]`: the request sends `location: 11` and `platform: 4`. Claim an Orbs or collectible quest: the request sends `location: 11` and `platform: 0`.

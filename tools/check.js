@@ -148,7 +148,14 @@ const invariants = [
   ['an old quest shows its game link', 'get_game_link'],
   ['an old quest shows its application name', 'application_name'],
   ['an old reward code platform list is read', 'reward_code_platforms'],
-  ['a tiered reward keeps base and Nitro apart', 'return base || prem']
+  ['a tiered reward keeps base and Nitro apart', 'return base || prem'],
+  ['a manual quest card copies its CTA link', 'function ctaLink'],
+  ['the CTA link chip copies the link', 'cta link copied for '],
+  ['the quest brand dot reads the quest color', 'function brandColor'],
+  ['the brand dot is styled', '.dqc-brand{'],
+  ['the link chip is styled', '.dqc-card-link{'],
+  ['an equal Nitro amount adds no suffix', 'info.nitro > info.orbs'],
+  ['an already claimed code is read from the error', 'err.code']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

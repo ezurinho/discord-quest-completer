@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.51.0 — 2026-12-23
+
+- **CTA link chip**: a manual quest card has a `link` chip that copies its CTA link and logs `cta link copied for <name>`. A supported quest has no link chip. The chip works with click, Enter and Space.
+- **Quest brand dot**: a quest with `colors.primary` shows a small brand dot next to its name; a missing or bad color adds no dot.
+- **Equal Nitro suffix**: a Nitro amount equal to the base amount adds no `with Nitro` suffix on the card or in details.
+- **Already claimed error code**: a `260010` reply is read from `err.code` too, not only `err.body.code`.
+- Tests: `tools/round450.test.js`.
+
 ## 4.50.0 — 2026-12-23
 
 - **Claims follow Discord's reward modal**: `claimBody` picks the reward modal kind from the reward list (Nitro trial, collectible, in-game, Orbs, reward code). A reward code claims from the reward modal (`location: 25`), an in-game reward claims with the first configured platform, and every other reward claims cross-platform from Quest Home (`location: 11`).

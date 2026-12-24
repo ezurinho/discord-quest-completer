@@ -121,7 +121,7 @@
         if (attempt && !(await sleep(3000))) break;
         tries += 1;
         try { const res = await enqueue('/quests/' + quest.id + '/claim-reward', claimBody(quest)), out = claimOutcome(res); if (out.ok) hit = { res, note: out.note, at: out.at }; else lastErr = { status: 0, body: { message: out.note || 'reward not confirmed' } }; }
-        catch (err) { lastErr = err; captcha = Boolean(err && err.body && (err.body.captcha_key || err.body.captcha_sitekey)); if (err && err.body && Number(err.body.code) === 260010) { already = true; break; } if (captcha || (err && err.status === 404)) break; }
+        catch (err) { lastErr = err; captcha = Boolean(err && err.body && (err.body.captcha_key || err.body.captcha_sitekey)); if (Number((err && err.body && err.body.code) || (err && err.code)) === 260010) { already = true; break; } if (captcha || (err && err.status === 404)) break; }
       }
       if (!hit) { const fresh = state.mods && typeof refreshQuests === 'function' ? refreshQuests(state.mods).find((row) => row.id === quest.id) : null; if (fresh && fresh.userStatus && fresh.userStatus.claimedAt) hit = { res: null, note: '', quest: fresh, already }; else if (already) hit = { res: null, note: '', at: '', already: true }; }
       if (hit) {
@@ -153,7 +153,7 @@
     log('claimed ' + ok + ' of ' + list.length + (ok < list.length ? ' · press CLAIM on what is left' : ''), ok === list.length ? 'ok' : 'err');
   }
   // A claimed reward-code quest can fetch its code with one read-only GET; the panel shows it in details and copies it.
-  async function copyCode(code) { try { if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(code); log('reward code copied to the clipboard', 'ok'); } } catch (err) { /* clipboard off */ } }
+  async function copyCode(code) { try { if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(code); log('reward code copied to the clipboard', 'ok'); } } catch (err) { /* clipboard off */ } } async function copyCta(quest) { const link = ctaLink(quest), name = taskOf(quest) ? taskOf(quest).name : quest.id; if (!link) { log('no CTA link for ' + name, 'warn'); return; } try { if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(link); log('cta link copied for ' + name, 'ok'); } } catch (err) { /* clipboard off */ } }
   function claimCode(res) { const body = res && (res.body !== undefined ? res.body : res); return String((body && (body.code || body.claim_code || body.redemption_code || body.reward_code || body.rewardCode)) || '').trim(); } function codeMetaOf(res) { const body = res && (res.body !== undefined ? res.body : res), platform = Number(body && body.platform) || 0, rawTier = body && body.tier, tier = rawTier === null || rawTier === undefined || rawTier === '' ? null : Number(rawTier); return { platform, tier: Number.isFinite(tier) ? tier : null }; }
   async function afterClaimCode(quest, name, res) { const code = claimCode(res); if (code) { state.codes.set(quest.id, code); const meta = codeMetaOf(res); if (meta.platform || meta.tier !== null) state.codeMeta.set(quest.id, meta); log('reward code for ' + name + ': ' + code, 'ok'); await copyCode(code); } else if (rewardInfo(quest).type === 1) fetchRewardCode(quest, true).catch(() => {}); }
   async function fetchRewardCode(quest, force) {
