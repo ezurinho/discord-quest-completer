@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.50.0: the module scan picks the largest webpack runtime and falls back to
+// 4.51.0: the module scan picks the largest webpack runtime and falls back to
 // Vencord, a claim captcha is named and not retried, a game quest with no
 // progress for 3 minutes closes its stand-in, details show the game title,
 // and a skipped quest says so in its pill tooltip.
@@ -48,7 +48,7 @@ function fakeMods(events) {
 }
 
 (async () => {
-  assert.equal(version, '4.50.0', 'the package carries the new version');
+  assert.equal(version, '4.51.0', 'the package carries the new version');
 
   const panel = loadPanel([]);
   const { api, context } = panel;
@@ -240,9 +240,9 @@ function fakeMods(events) {
   assert.match(workSrc, /game_title/, 'details read the game title');
   assert.match(workSrc, /This quest is skipped for now/, 'the skipped pill has a clear tooltip');
   assert.match(read('package.json'), /tools\/round440\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.50\.0/, 'the changelog names 4.50.0');
-  assert.match(read('README.md'), /4\.50\.0/, 'the README names 4.50.0');
-  assert.match(read('docs/VERIFY.md'), /4\.50\.0/, 'VERIFY has the 4.50.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.51\.0/, 'the changelog names 4.51.0');
+  assert.match(read('README.md'), /4\.51\.0/, 'the README names 4.51.0');
+  assert.match(read('docs/VERIFY.md'), /4\.51\.0/, 'VERIFY has the 4.51.0 steps');
   assert.ok(fs.existsSync(path.join(root, 'docs', 'ROUND71.md')), 'the round 71 research doc exists');
   const lines = built.split('\n').length - 1;
   const left = BUDGET - lines;

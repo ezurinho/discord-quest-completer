@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.50.0: the game stand-in uses the real game name, exe and path from the
+// 4.51.0: the game stand-in uses the real game name, exe and path from the
 // public application list; a claimed reward code can be fetched and copied;
 // the sealed blob is read in both shapes; the enrolment block is read from
 // the API too; and two quests on the same game share one stand-in.
@@ -51,7 +51,7 @@ const MARVEL = {
 };
 
 (async () => {
-  assert.equal(version, '4.50.0', 'the package carries the new version');
+  assert.equal(version, '4.51.0', 'the package carries the new version');
 
   const panel = loadPanel([]);
   const { api, document } = panel;
@@ -355,9 +355,9 @@ const MARVEL = {
   assert.match(mainSrc, /quests: activeGames\.size/, 'the lane reports the active quest count');
   assert.match(panelSrc, /dqc-card-code\[data-id\]/, 'the panel listens for the code button');
   assert.match(read('package.json'), /tools\/round437\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.50\.0/, 'the changelog names 4.50.0');
-  assert.match(read('README.md'), /4\.50\.0/, 'the README names 4.50.0');
-  assert.match(read('docs/VERIFY.md'), /4\.50\.0/, 'VERIFY has the 4.50.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.51\.0/, 'the changelog names 4.51.0');
+  assert.match(read('README.md'), /4\.51\.0/, 'the README names 4.51.0');
+  assert.match(read('docs/VERIFY.md'), /4\.51\.0/, 'VERIFY has the 4.51.0 steps');
   assert.ok(fs.existsSync(path.join(root, 'docs', 'ROUND68.md')), 'the round 68 research doc exists');
   const lines = built.split('\n').length - 1;
   const left = BUDGET - lines;

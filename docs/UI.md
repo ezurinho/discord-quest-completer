@@ -68,9 +68,12 @@ do not jump.
 - Cards: a rounded box with a 1 px border and a 3 px state rail. The checkbox
   is a rounded square drawn by the panel; the check mark follows the theme.
   The icon tile and the round status pill use the same colour. The progress
-  bar is 6 px tall with round ends. Pin, hide, details and code are small
-  quiet chips under the meta line; they brighten when the card is hovered.
-  The `code` chip shows only on a claimed reward-code quest.
+  bar is 6 px tall with round ends. Pin, hide, details, code and link are
+  small quiet chips under the meta line; they brighten when the card is
+  hovered. The `code` chip shows only on a claimed reward-code quest. The
+  `link` chip shows only on a manual quest with a CTA link or an old quest
+  with `get_game_link`, and it copies that link. A quest with
+  `colors.primary` shows a small brand dot before its name.
 - Chart (Advanced): the Next up card sits on top with a quiet Show button.
   The four state tiles are filters with a colour edge that matches the bar.
   The filter row, name box (with a search mark) and More stats block follow.
@@ -279,6 +282,12 @@ time is read. An old reward code quest reads `reward_code_platforms` when
 beside the redemption text when it adds something. Tiered Orbs keep the base
 and Nitro amounts apart: `orbsOf` uses the base tier amount and `orbPair`
 picks the higher Nitro amount when two tiers share the same base.
+
+A manual quest card has a `link` chip that copies its CTA link and logs
+`cta link copied for <name>`. A quest with `colors.primary` shows a small
+brand dot before its name; a missing or bad color adds no dot. A Nitro amount
+equal to the base amount adds no `with Nitro` suffix. An already-claimed
+`260010` reply is read from `err.code` too, not only `err.body.code`.
 
 ## Tests and renders
 

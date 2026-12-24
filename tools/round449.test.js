@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.50.0: claims follow Discord's reward modal (platform and location), an
+// 4.51.0: claims follow Discord's reward modal (platform and location), an
 // already-claimed reply counts as done, a nested claim reply is read, CTA
 // subtitles and old quest fields show in details, and tiered Orbs keep the
 // base and Nitro amounts apart.
@@ -57,7 +57,7 @@ function manualQuest(id, cta, extra = {}) {
 }
 
 (async () => {
-  assert.equal(version, '4.50.0', 'the package carries the new version');
+  assert.equal(version, '4.51.0', 'the package carries the new version');
 
   const panel = loadPanel([]);
   const api = panel.api;
@@ -177,7 +177,7 @@ function manualQuest(id, cta, extra = {}) {
   const lanesSrc = read('src/45-work-lanes.js');
   assert.match(lanesSrc, /function claimBody\(quest\)/, 'the claim body helper lives with the claim');
   assert.match(lanesSrc, /function claimModalKind\(quest\)/, 'the reward modal helper lives with the claim');
-  assert.match(lanesSrc, /Number\(err\.body\.code\) === 260010/, 'an already claimed reply is handled');
+  assert.match(lanesSrc, /=== 260010/, 'an already claimed reply is handled');
   const clientSrc = read('src/20-client.js');
   assert.match(clientSrc, /reward_code_platforms/, 'the platform helper reads the old reward code platform list');
   assert.match(clientSrc, /cfg\.application_name/, 'the task helper reads the old application name');
@@ -185,9 +185,9 @@ function manualQuest(id, cta, extra = {}) {
   assert.match(workSrc, /subtitle/, 'the CTA helper reads the subtitle');
   assert.match(workSrc, /get_game_link/, 'the CTA helper reads the old game link');
   assert.match(read('package.json'), /tools\/round449\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.50\.0/, 'the changelog names 4.50.0');
-  assert.match(read('README.md'), /4\.50\.0/, 'the README names 4.50.0');
-  assert.match(read('docs/VERIFY.md'), /4\.50\.0/, 'VERIFY has the 4.50.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.51\.0/, 'the changelog names 4.51.0');
+  assert.match(read('README.md'), /4\.51\.0/, 'the README names 4.51.0');
+  assert.match(read('docs/VERIFY.md'), /4\.51\.0/, 'VERIFY has the 4.51.0 steps');
   const lines = source.split('\n').length - 1;
   assert.ok(BUDGET - lines >= 25, 'the paste build keeps 25 free lines: ' + lines);
 
