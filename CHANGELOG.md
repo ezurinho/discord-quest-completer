@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.58.0 — 2026-12-29
+
+- **Repo agent**: the repo now has one small agent with no LLM and no chat. The loop is OBSERVE (version pins, build freshness, checksums, `tools/check.js`, the English gate, README truth, docs, the panel map, tests, CI state, dependencies and memory health), DECIDE with rules, ACT with safe idempotent fixes, and LEARN from `.agent/memory.json`. The score is `base * (0.25 + 0.75 * rate(kind))`, where `rate` is the learned success rate with a Laplace prior of 0.5. An action that fails twice for the same kind and context is blocked and skipped; a success clears the block.
+- **CLI**: `node tools/agent-cli.mjs run [--dry-run] [--json]`, `status [--json]` and `reset-memory`. Memory lives in `.agent/memory.json` and archives to `.agent/memory.archive-<ts>.json` on reset.
+- **Actions**: sync version pins, rebuild the console script and userscript, refresh `SHA256SUMS.txt`, refresh `docs/PANEL-MAP.md` line numbers, repair agent memory, and honest failure for steps that need a person (English copy, README truth, docs sections, failing tests).
+- **Panel**: one agent line in the footer with its own flat style and light theme colours. It shows the last decision, hit rate and blocked count, and a click or Enter runs a browser cycle; the browser keeps the same memory schema in local storage under `dqc-agent-memory`.
+- **Budget**: the paste wall moves from 1,300 to 1,600 lines for the agent core; the build keeps at least 25 free lines.
+- Tests: `tools/round458.test.js`; updated `tools/check.js`, `package.json` (check script, `test:round458` and `agent` scripts), version pins in round427–457, `src/README.md` fragment table, `tools/readme.test.js`, `tools/check-readme-cli.js`, `docs/PANEL-MAP.md` and `SHA256SUMS.txt`.
+
 ## 4.57.0 — 2026-12-29
 
 - **Shared game turn**: quests on one game share one stand-in and Discord credits them in turns. A quest is marked waiting while another quest on the same app got credit after its last credit (or activation) and still needs progress. A waiting quest skips the 3 minute stall close and gets a fresh 3 minute turn clock when the other quest stops. Its card says `waiting turn` instead of an ETA, and the render signature follows the waiting state.

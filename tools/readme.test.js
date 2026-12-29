@@ -20,7 +20,7 @@ const workflows = fs
   .join('\n');
 const scripts = fs
   .readdirSync(path.join(root, 'tools'))
-  .filter((name) => name.endsWith('.js'))
+  .filter((name) => name.endsWith('.js') || name.endsWith('.mjs'))
   .map((name) => fs.readFileSync(path.join(root, 'tools', name), 'utf8'))
   .join('\n') + read('discord-quest-completer.js');
 

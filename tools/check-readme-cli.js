@@ -33,6 +33,10 @@ const accepted = new Set(['--help']);
 for (const match of helpText.matchAll(/^\s+-{1,2}([a-z][a-z0-9-]*)/gm)) {
   accepted.add('--' + match[1]);
 }
+const agentCli = path.join(ROOT, 'tools', 'agent-cli.mjs');
+if (fs.existsSync(agentCli)) {
+  for (const match of fs.readFileSync(agentCli, 'utf8').matchAll(/'(--[a-z][a-z0-9-]*)'/g)) accepted.add(match[1]);
+}
 if (accepted.size < 2) fail('launcher --help printed no flags');
 
 const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'dqc-readme-'));

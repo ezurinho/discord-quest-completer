@@ -1,3 +1,11 @@
+## Repo agent (4.58.0)
+
+1. Run `node tools/agent-cli.mjs status` and check the line `agent: ... · hit rate NN% (wins/tries) · N blocked`. A fresh memory reads `agent: nothing to do · hit rate 0% (0/0) · 0 blocked`.
+2. Run `node tools/agent-cli.mjs run --dry-run`: it observes the repo checks, ranks the candidates and writes nothing. `git status` stays clean and `.agent/memory.json` keeps the same bytes.
+3. Break a safe check on purpose (for example change the version in `src/10-setup.js`, or edit a file after `npm run build`), run `node tools/agent-cli.mjs run`, and see the matching fix in the output and a new history row in `.agent/memory.json`. Run `npm run build` and `node tools/agent-cli.mjs run` again: `SHA256SUMS.txt` is refreshed when needed.
+4. Make an action fail twice with the same kind and context (for example add a Spanish line to `README.md`): after two failures the entry appears in `blocked`, and later cycles skip it and print `N blocked`. A success for the same kind and context clears the block.
+5. Open the panel footer: the agent line shows the last decision, hit rate and blocked count in dark, light and rgb themes; click it or press Enter to run a browser cycle and see the log line. Run `npm run test:round458` and `npm run check`.
+
 ## Shared game turn, 25 minute credit limit, auto claim pacing and game data re-announce (4.57.0)
 
 1. Start two game quests on the same app. Let only the second quest move: the first card says `waiting turn` with no `~N min left` ETA, the second keeps its ETA, and the first quest stays on the shared stand-in past 3 minutes with no `game closed` line. When the first quest gets progress, `waiting turn` goes away and its ETA returns.

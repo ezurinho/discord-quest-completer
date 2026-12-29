@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "stats": {
+    "rebuild_artifacts": {
+      "wins": 1,
+      "losses": 0,
+      "tries": 1,
+      "last": "2026-12-29T21:39:30.917Z"
+    },
+    "refresh_checksums": {
+      "wins": 3,
+      "losses": 0,
+      "tries": 3,
+      "last": "2026-12-29T23:30:44.146Z"
+    },
+    "refresh_panel_map": {
+      "wins": 1,
+      "losses": 0,
+      "tries": 1,
+      "last": "2026-12-29T21:37:55.930Z"
+    },
+    "repair_memory": {
+      "wins": 1,
+      "losses": 0,
+      "tries": 1,
+      "last": "2026-12-29T21:37:35.406Z"
+    }
+  },
+  "blocked": [],
+  "history": [
+    {
+      "ts": "2026-12-29T21:37:35.406Z",
+      "kind": "repair_memory",
+      "context": ".agent/memory.json",
+      "score": 0.6125,
+      "ok": true,
+      "detail": "repaired memory: created .agent/memory.json"
+    },
+    {
+      "ts": "2026-12-29T21:37:40.162Z",
+      "kind": "refresh_checksums",
+      "context": "SHA256SUMS.txt",
+      "score": 0.525,
+      "ok": true,
+      "detail": "refreshed SHA256SUMS.txt"
+    },
+    {
+      "ts": "2026-12-29T21:37:55.930Z",
+      "kind": "refresh_panel_map",
+      "context": "docs/PANEL-MAP.md",
+      "score": 0.44999999999999996,
+      "ok": true,
+      "detail": "updated 14 panel map lines"
+    },
+    {
+      "ts": "2026-12-29T21:39:30.917Z",
+      "kind": "rebuild_artifacts",
+      "context": "artifacts",
+      "score": 0.55,
+      "ok": true,
+      "detail": "rebuilt discord-quest-completer.js and discord-quest-completer.user.js"
+    },
+    {
+      "ts": "2026-12-29T21:39:35.830Z",
+      "kind": "refresh_checksums",
+      "context": "SHA256SUMS.txt",
+      "score": 0.63,
+      "ok": true,
+      "detail": "refreshed SHA256SUMS.txt"
+    },
+    {
+      "ts": "2026-12-29T23:30:44.146Z",
+      "kind": "refresh_checksums",
+      "context": "SHA256SUMS.txt",
+      "score": 0.6825,
+      "ok": true,
+      "detail": "refreshed SHA256SUMS.txt"
+    }
+  ]
+}

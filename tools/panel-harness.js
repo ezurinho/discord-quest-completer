@@ -66,10 +66,12 @@ const QUESTS = [
   },
 ];
 
+const FRAGMENTS = ['00-header.js', '10-setup.js', '20-client.js', '30-panel.js', '40-work.js', '45-work-lanes.js', 'agent.js', '50-lanes.js'];
 function source() {
   const dir = path.join(ROOT, 'src');
-  return fs.readdirSync(dir).filter((name) => name.endsWith('.js')).sort()
-    .map((name) => fs.readFileSync(path.join(dir, name), 'utf8')).join('\n');
+  const names = fs.readdirSync(dir).filter((name) => name.endsWith('.js')).sort();
+  const ordered = FRAGMENTS.filter((name) => names.includes(name)).concat(names.filter((name) => !FRAGMENTS.includes(name)));
+  return ordered.map((name) => fs.readFileSync(path.join(dir, name), 'utf8')).join('\n');
 }
 
 // Run the paste file once in one context. A second call is the second paste.

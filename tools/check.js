@@ -205,7 +205,18 @@ const invariants = [
   ['a shared game quest is not stalled while another quest got credit', 'now - stall.at >= GAME_STALL_MS && !gameWaiting(quest)'],
   ['auto claims use the paced claim queue', 'queueClaim(due[0])'],
   ['a queued claim holds the action gap', 'return claim(quest).catch'],
-  ['game data re-announces the stand-in', 'if (changed && data.known !== false) dispatchGames(mods, [], [])']
+  ['game data re-announces the stand-in', 'if (changed && data.known !== false) dispatchGames(mods, [], [])'],
+  ['the repo agent core is in the bundle', 'function observe('],
+  ['the repo agent decides with rules', 'function decide('],
+  ['the repo agent acts with safe fixes', 'function act('],
+  ['the repo agent learns from memory', 'function learn('],
+  ['the repo agent runs a full cycle', 'function run_cycle('],
+  ['the repo agent blocks an action that failed twice', 'next.blocked.push'],
+  ['the agent memory schema is version 1', 'version: 1, stats: {}, blocked: [], history: []'],
+  ['the panel shows the agent line', 'data-agent'],
+  ['the agent line keeps the shared format', "'agent: ' + label + ' · hit rate '"],
+  ['the panel runs an agent cycle on click', 'const report = run_cycle(); paintAgent(); log(report.report_line'],
+  ['the browser agent exposes its namespace', 'window.QuestCompleterAgent']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

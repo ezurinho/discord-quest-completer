@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.57.0: placeholder names are skipped, a test task title does not hide the
+// 4.58.0: placeholder names are skipped, a test task title does not hide the
 // real task text, a Nitro trial without a name uses its day count, and a
 // reward image shows in the details box.
 const assert = require('node:assert/strict');
@@ -40,7 +40,7 @@ function rewardQuest(id, rewards, extra = {}) {
 }
 
 (async () => {
-  assert.equal(version, '4.57.0', 'the package carries the new version');
+  assert.equal(version, '4.58.0', 'the package carries the new version');
   const api = loadPanel([]).api;
 
   // ---- placeholder names ----------------------------------------------------
@@ -121,9 +121,9 @@ function rewardQuest(id, rewards, extra = {}) {
   const clientSrc = read('src/20-client.js');
   assert.match(clientSrc, /function labelText\(v\)/, 'the placeholder text helper lives with the client helpers');
   assert.match(read('package.json'), /tools\/round453\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4.57.0/, 'the changelog names 4.57.0');
-  assert.match(read('README.md'), /4.57.0/, 'the README names 4.57.0');
-  assert.match(read('docs/VERIFY.md'), /4.57.0/, 'VERIFY has the 4.57.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4.58.0/, 'the changelog names 4.58.0');
+  assert.match(read('README.md'), /4.58.0/, 'the README names 4.58.0');
+  assert.match(read('docs/VERIFY.md'), /4.58.0/, 'VERIFY has the 4.58.0 steps');
   const lines = source.split('\n').length - 1;
   assert.ok(BUDGET - lines >= 25, 'the paste build keeps 25 free lines: ' + lines);
 

@@ -15,6 +15,7 @@ const fragments = [
   '30-panel.js',
   '40-work.js',
   '45-work-lanes.js',
+  'agent.js',
   '50-lanes.js'
 ];
 
