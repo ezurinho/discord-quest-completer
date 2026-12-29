@@ -197,7 +197,15 @@ const invariants = [
   ['a ticked quest joins again', 'state.seen.add(quest.id); beatIfDriven(state.mods, quest); if (state.running && task'],
   ['a blocked card says why it waits', "enrollClosed && !enrolled ? 'Waiting for Discord to accept new quests'"],
   ['the join guard drops a join under a block', 'if (state.running && !enrollClosed && state.selected.has(quest.id)'],
-  ['game data repaints details when it arrives', "applyGameData(game, data); state.sig = ''; render();"]
+  ['game data repaints details when it arrives', "applyGameData(game, data); state.sig = ''; render();"],
+  ['a shared game quest waits its turn', 'function gameWaiting'],
+  ['a shared game credit limit counts from the last credit', 'GAME_CREDIT_MS = 1500000'],
+  ['a shared game quest is skipped after 25 minutes without credit', 'in 25 min · skipped'],
+  ['a shared game card says it waits its turn', 'waiting turn'],
+  ['a shared game quest is not stalled while another quest got credit', 'now - stall.at >= GAME_STALL_MS && !gameWaiting(quest)'],
+  ['auto claims use the paced claim queue', 'queueClaim(due[0])'],
+  ['a queued claim holds the action gap', 'return claim(quest).catch'],
+  ['game data re-announces the stand-in', 'if (changed && data.known !== false) dispatchGames(mods, [], [])']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

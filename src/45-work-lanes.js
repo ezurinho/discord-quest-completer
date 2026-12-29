@@ -6,7 +6,7 @@
   function queueAction(id, run) { if (id && actionQueue.some((row) => row.id === id)) return; actionQueue.push({ id, run }); pumpActions(); }
   async function pumpActions() { if (actionBusy || actionTimer || !actionQueue.length) return; if (!state.running) { actionQueue.length = 0; return; } actionBusy = true; const gen = actionGen, row = actionQueue.shift(); try { await row.run(); } catch (err) { /* the action logs its own error */ } if (gen !== actionGen) return; actionBusy = false; if (actionQueue.length && state.running) actionTimer = ownedTimeout(() => { actionTimer = null; pumpActions(); }, actionGapMs()); }
   function queueJoin(quest, task) { queueAction('join:' + quest.id, () => { if (state.running && !enrollClosed && state.selected.has(quest.id) && !paused.has(quest.id) && !isHidden(quest.id) && !blocked.has(quest.id) && !(quest.userStatus && quest.userStatus.enrolledAt)) return joinOrRetry(quest, task); }); }
-  function queueClaim(quest) { queueAction('claim:' + quest.id, () => { if (state.running && !claimBusy.has(quest.id) && !(quest.userStatus && quest.userStatus.claimedAt) && journalState(quest.id) !== 'done') claim(quest).catch(() => {}); }); }
+  function queueClaim(quest) { queueAction('claim:' + quest.id, () => { if (state.running && !claimBusy.has(quest.id) && !(quest.userStatus && quest.userStatus.claimedAt) && journalState(quest.id) !== 'done') return claim(quest).catch(() => {}); }); }
   async function enroll(quest) {
     if (suspendedStop(state.mods)) return false;
     if (quest.userStatus && quest.userStatus.enrolledAt) return true;

@@ -1,3 +1,11 @@
+## Shared game turn, 25 minute credit limit, auto claim pacing and game data re-announce (4.57.0)
+
+1. Start two game quests on the same app. Let only the second quest move: the first card says `waiting turn` with no `~N min left` ETA, the second keeps its ETA, and the first quest stays on the shared stand-in past 3 minutes with no `game closed` line. When the first quest gets progress, `waiting turn` goes away and its ETA returns.
+2. Leave a shared game quest with no credit for 25 minutes (its last credit or activation). The log says `no progress from Discord for <name> in 25 min · skipped`, the card pill says `UNAVAILABLE`, and the stand-in stays for the other quest on the same app.
+3. Let two quests become ready at the same time while the panel runs: the first auto claim goes out at once and the second waits 2.5 to 6.5 seconds for the claim queue gap.
+4. Start a game quest whose stand-in starts with the fallback name and exe. When `/games` returns a different name or exe, the dispatcher receives a second `RUNNING_GAMES_CHANGE` with empty `added` and `removed` lists and the stand-in has the real name and exe. A game with no exe sends no second event.
+5. Run `npm run test:round457` and `npm run check`.
+
 ## Enrolment block joins, refresh merge, shared game re-announce, claim before Start and game data retry (4.56.0)
 
 1. With a live enrolment block (`questEnrollmentBlockedUntil` in the future), press Start with one joined video quest and one unjoined quest selected. The log says `Discord blocked enrolment until ... · driving joined quests only` and `1 quest waiting for Discord to accept new quests again`. The unjoined card pill title says `Waiting for Discord to accept new quests`, no `/enroll` request goes out for it, and the joined video quest still posts progress.

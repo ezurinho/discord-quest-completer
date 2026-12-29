@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.57.0 — 2026-12-29
+
+- **Shared game turn**: quests on one game share one stand-in and Discord credits them in turns. A quest is marked waiting while another quest on the same app got credit after its last credit (or activation) and still needs progress. A waiting quest skips the 3 minute stall close and gets a fresh 3 minute turn clock when the other quest stops. Its card says `waiting turn` instead of an ETA, and the render signature follows the waiting state.
+- **25 minute credit limit**: `GAME_CREDIT_MS = 1500000` counts from the last credit (or activation). A quest with no credit for 25 minutes is marked skipped, its stand-in is released and the log says `no progress from Discord for <name> in 25 min · skipped`. The pre-pass records every fresh credit before the stall checks, so a quest that just got credit counts as the current turn.
+- **Auto claim pacing**: the auto claim in `render()` uses `queueClaim`, and `queueClaim` returns the claim promise, so ready quests claim through the same 2.5 to 6.5 second action gap as joins and manual claims.
+- **Game data re-announce**: when game data changes the stand-in name, exe name or exe path and is a known game, `activateGame` sends `RUNNING_GAMES_CHANGE` with empty `added` and `removed` lists again. Unknown data (no exe) and cached data that changes nothing send no extra event.
+- Tests: `tools/round457.test.js`; updated `tools/check.js`, `package.json` (check script and `test:round457`), version pins in round427–456.
+
 ## 4.56.0 — 2026-12-29
 
 - **Enrolment block joins**: while Discord blocks new enrolments, Start and the pulse skip new joins and log `<N> quests waiting for Discord to accept new quests again` once. A queued join is dropped by the guard, and a blocked card's pill title reads `Waiting for Discord to accept new quests`. When the block lifts, the pulse logs `Discord accepts new quests again · joining waiting quests` and joins the waiting selected quests. Ticking a card queues its join again, and a join that gives up after 2 retries keeps its seen mark and says `tick it to try again`, so the pulse no longer adopts it in a loop.
