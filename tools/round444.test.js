@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.54.0: the footer shows a store suspension and an enrolment block, the
+// 4.55.0: the footer shows a store suspension and an enrolment block, the
 // history sync button, reward code fetch and game data fetch work in the web
 // userscript without the client API, a claim with no code fetches the code on
 // the web, and the copied plan shows the claim deadline.
@@ -29,7 +29,7 @@ function codeQuest(id = 'code1') {
 }
 
 (async () => {
-  assert.equal(version, '4.54.0', 'the package carries the new version');
+  assert.equal(version, '4.55.0', 'the package carries the new version');
 
   // ---- footer shows a store suspension and an enrolment block -------------
   const footPanel = loadPanel([]);
@@ -115,14 +115,16 @@ function codeQuest(id = 'code1') {
     return { ok: true, json: async () => [marvel] };
   };
   const loaded = await gameApi.loadGameData({}, '900', 'Fallback');
-  assert.equal(gameCalls.length, 2, 'the web game data fetch tries v9 and v10');
-  assert.equal(gameCalls[0].url, '/api/v9/applications/public?application_ids=900', 'the web game data fetch uses the public app endpoint');
+  assert.equal(gameCalls.length, 3, 'the web game data fetch tries v9 games, v9 public and v10 games');
+  assert.equal(gameCalls[0].url, '/api/v9/games?game_ids=900', 'the web game data fetch asks /games first');
+  assert.equal(gameCalls[1].url, '/api/v9/applications/public?application_ids=900', 'the web game data fetch keeps the public app endpoint as a fallback');
+  assert.equal(gameCalls[2].url, '/api/v10/games?game_ids=900', 'the web game data fetch tries v10 next');
   assert.equal(gameCalls[0].opts.credentials, 'include', 'the web game data fetch sends cookies');
   assert.equal(gameCalls[0].opts.cache, 'no-store', 'the web game data fetch is not cached');
   assert.equal(loaded.name, 'Marvel Rivals', 'the web game data reads the game name');
   assert.equal(loaded.exeName, 'marvel.exe', 'the web game data reads the real exe');
   await gameApi.loadGameData({}, '900', 'Fallback');
-  assert.equal(gameCalls.length, 2, 'the web game data is cached');
+  assert.equal(gameCalls.length, 3, 'the web game data is cached');
   const fallbackPanel = loadPanel([]);
   fallbackPanel.context.fetch = async (url) => ({ ok: true, json: async () => [marvel] });
   const fallback = await fallbackPanel.api.loadGameData({ api: { get: async () => { throw new Error('offline'); } } }, '901', 'Fallback');
@@ -152,11 +154,12 @@ function codeQuest(id = 'code1') {
   assert.match(panelSrc, /claimByText\(quest\)/, 'the plan text shows the claim deadline');
   const lanesSrc = read('src/45-work-lanes.js');
   assert.match(lanesSrc, /\/api\/' \+ ver \+ '\/quests\/' \+ quest\.id \+ '\/reward-code'/, 'the reward code fetch has a web fallback');
-  assert.match(lanesSrc, /\/api\/' \+ ver \+ '\/applications\/public\?application_ids='/, 'the game data fetch has a web fallback');
+  assert.match(lanesSrc, /\/api\/' \+ ver \+ path \+ id/, 'the game data fetch has a web fallback');
+  assert.match(lanesSrc, /'\/games\?game_ids='/, 'the game data fetch asks /games first');
   assert.match(read('package.json'), /tools\/round444\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.54\.0/, 'the changelog names 4.54.0');
-  assert.match(read('README.md'), /4\.54\.0/, 'the README names 4.54.0');
-  assert.match(read('docs/VERIFY.md'), /4\.54\.0/, 'VERIFY has the 4.54.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.55\.0/, 'the changelog names 4.55.0');
+  assert.match(read('README.md'), /4\.55\.0/, 'the README names 4.55.0');
+  assert.match(read('docs/VERIFY.md'), /4\.55\.0/, 'VERIFY has the 4.55.0 steps');
   const lines = source.split('\n').length - 1;
   assert.ok(BUDGET - lines >= 25, 'the paste build keeps 25 free lines: ' + lines);
 

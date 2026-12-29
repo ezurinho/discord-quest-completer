@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.54.0: DOM quests get their public config, activity quests show DONE and
+// 4.55.0: DOM quests get their public config, activity quests show DONE and
 // RUNNING and only beat when joined, joins and claims wait for the last
 // request, claim history keeps the real claimed time and Orbs, game data
 // retries after a failed read, and the balance falls back to v9.
@@ -47,7 +47,7 @@ function fakeVoiceMods() {
 }
 
 (async () => {
-  assert.equal(version, '4.54.0', 'the package carries the new version');
+  assert.equal(version, '4.55.0', 'the package carries the new version');
 
   // ---- public quest config fills a DOM card --------------------------------
   const cfgPanel = loadPanel([]);
@@ -259,20 +259,20 @@ function fakeVoiceMods() {
   };
   const gameData = await gamePanel.api.loadGameData({ api: { get: async () => ({ status: 401 }) } }, '900', 'Fallback');
   assert.equal(gameData.name, 'Marvel Rivals', 'a failed client API read falls back to the web game data');
-  assert.equal(gameCalls.length, 2, 'the web game data tries v9 and v10');
-  assert.equal(gameCalls[0], '/api/v9/applications/public?application_ids=900', 'the web game data uses the public app endpoint');
+  assert.equal(gameCalls.length, 3, 'the web game data tries v9 games, v9 public and v10 games');
+  assert.equal(gameCalls[0], '/api/v9/games?game_ids=900', 'the web game data asks /games first');
 
   const retryGame = loadPanel([]);
   let retryGameCalls = 0;
   retryGame.context.fetch = async () => {
     retryGameCalls += 1;
-    if (retryGameCalls <= 2) return { ok: false, status: 500 };
+    if (retryGameCalls <= 4) return { ok: false, status: 500 };
     return { ok: true, json: async () => [marvel] };
   };
   assert.equal(await retryGame.api.loadGameData({}, '901', 'Fallback'), null, 'a failed game data read returns null');
   const retryData = await retryGame.api.loadGameData({}, '901', 'Fallback');
   assert.equal(retryData.name, 'Marvel Rivals', 'a failed game data read is retried');
-  assert.equal(retryGameCalls, 3, 'the retry asks the endpoint again');
+  assert.equal(retryGameCalls, 5, 'the retry asks the endpoints again');
 
   // ---- balance falls back to v9 and to the web read ------------------------
   const balPanel = loadPanel([]);
@@ -322,9 +322,9 @@ function fakeVoiceMods() {
   assert.match(read('src/50-lanes.js'), /no client API · cannot send progress/, 'Start stops with a clear line when the client API is missing');
   assert.match(read('src/30-panel.js'), /for \(const ver of \['v10', 'v9'\]\)/, 'the balance falls back to v9');
   assert.match(read('package.json'), /tools\/round445\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4\.54\.0/, 'the changelog names 4.54.0');
-  assert.match(read('README.md'), /4\.54\.0/, 'the README names 4.54.0');
-  assert.match(read('docs/VERIFY.md'), /4\.54\.0/, 'VERIFY has the 4.54.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.55\.0/, 'the changelog names 4.55.0');
+  assert.match(read('README.md'), /4\.55\.0/, 'the README names 4.55.0');
+  assert.match(read('docs/VERIFY.md'), /4\.55\.0/, 'VERIFY has the 4.55.0 steps');
   const lines = source.split('\n').length - 1;
   assert.ok(BUDGET - lines >= 25, 'the paste build keeps 25 free lines: ' + lines);
 

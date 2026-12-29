@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.54.0 UI/UX pass: Simple is truly simple, Advanced keeps every control,
+// 4.55.0 UI/UX pass: Simple is truly simple, Advanced keeps every control,
 // the panel has clear roles and labels, and the main screens share one look.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -15,7 +15,7 @@ const panel = loadPanel(QUESTS);
 const { document, api } = panel;
 const sheet = css(document);
 
-assert.equal(version, '4.54.0', 'the package carries the new version');
+assert.equal(version, '4.55.0', 'the package carries the new version');
 
 // ---- Simple is truly simple ------------------------------------------------
 assert.match(sheet, /#dqc-panel\[data-mode=simple\] #dqc-stop:disabled\{display:none\}/, 'Simple hides the disabled Stop button');

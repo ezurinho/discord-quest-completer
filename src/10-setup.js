@@ -1,9 +1,7 @@
-  const NAME = 'Quest Completer';
-  const VERSION = '4.54.0';
+  const NAME = 'Quest Completer'; const VERSION = '4.55.0';
   // A real player posts every 7-9.5 s; 5 s every 900 ms was five times too fast.
-  const VIDEO_MIN_MS = 7000, VIDEO_MAX_MS = 9500;
   // Progress may never outrun the clock. A store that lags a climbing `sent` is how a timestamp ends up ahead of the player it claims to be, which is what the endpoint answers with "not accepting progress".
-  const VIDEO_SLACK_S = 3;
+  const VIDEO_MIN_MS = 7000, VIDEO_MAX_MS = 9500, VIDEO_SLACK_S = 3;
   // The video tick gap is a saved choice: normal matches the real player, slow
   // backs off for a rate-limited account, quick shortens a last-minute quest.
   const PACE_KEY = 'dqc-pace', PACE_MODES = { normal: [VIDEO_MIN_MS, VIDEO_MAX_MS], slow: [11000, 15000], quick: [5000, 7000] };

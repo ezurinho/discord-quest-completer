@@ -1,3 +1,10 @@
+## Game data from /games, game icon hash and game ETA (4.55.0)
+
+1. Open a game quest with a real app id. The panel asks `GET /games?game_ids=<id>` first and uses the game name, `icon_hash` and real Windows exe from that reply. If `/games` fails or lists no Windows exe, the panel asks `/applications/public?application_ids=<id>` next. On the web userscript the same two paths are tried on `/api/v9` and then `/api/v10` with cookies.
+2. A game with no Windows exe on either endpoint keeps its name, logs `no exe listed for <name> · Discord may need the real game` and shows the note in details.
+3. Start a run with a game quest selected and another game quest waiting for the lane slot: the waiting card shows no `~N min left` ETA. When the stand-in is live the card shows its ETA. A selected video quest keeps its ETA, and an unselected quest shows none.
+4. Run `npm run test:round455` and `npm run check`.
+
 ## UI/UX pass (4.54.0)
 
 1. Open the panel in Simple (default): the header shows Start, light, advanced and hide; Stop is hidden until a run is live. Cards show details only; pin and hide are hidden. The footer hides empty closing, ready and next lines.

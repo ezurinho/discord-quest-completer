@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.55.0 — 2026-12-29
+
+- **Game data from `/games`**: Discord's `/applications/public` endpoint stopped carrying game executables in December 2026. `loadGameData` now asks `GET /games?game_ids=<id>` first (the request the Discord client makes), then falls back to `/applications/public?application_ids=<id>`. The web fallback tries `/api/v9` and `/api/v10` for both paths. A row with a Windows exe wins; a row without one still gives the name and icon.
+- **Game icon hash**: `gameDataFrom` reads `icon_hash` (and `iconHash`) from the `/games` reply as well as the old `icon` field, so the stand-in keeps the game icon.
+- **Game ETA only while live**: a game quest that waits for a lane slot or is not selected shows no `~N min left` ETA. A live game quest and a selected video quest keep their ETA.
+- Tests: `tools/round455.test.js`; updated `tools/round437.test.js`, `tools/round444.test.js`, `tools/round445.test.js`, `tools/check.js`, `package.json` (check script and `test:round455`), version pins in round427–454.
+
 ## 4.54.0 — 2026-12-23
 
 - **Placeholder names**: `labelText` drops `PLACEHOLDER` from quest, app, game, publisher, task and reward names. A quest with a placeholder name falls back to the game title, a real app name or its id. Details skip placeholder app, game and publisher names.
