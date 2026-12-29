@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         quest completer
 // @namespace    https://github.com/ezurinho/discord-quest-completer
-// @version      4.55.0
+// @version      4.56.0
 // @description  run discord quests from the discord web app with your own session
 // @author       ezurinho
 // @homepageURL  https://github.com/ezurinho/discord-quest-completer
@@ -16,12 +16,12 @@
 // @noframes
 // ==/UserScript==
 
-/* Discord Quest Completer 4.55.0 — Tampermonkey userscript for discord.com/app.
+/* Discord Quest Completer 4.56.0 — Tampermonkey userscript for discord.com/app.
  * Uses the session already open in the browser; it never asks for a token.
  * Automating your account against Discord's Terms of Service is your risk. */
 (() => {
   'use strict';
-  const NAME = 'Quest Completer'; const VERSION = '4.55.0';
+  const NAME = 'Quest Completer'; const VERSION = '4.56.0';
   const VIDEO_MIN_MS = 7000, VIDEO_MAX_MS = 9500, VIDEO_SLACK_S = 3;
   const PACE_KEY = 'dqc-pace', PACE_MODES = { normal: [VIDEO_MIN_MS, VIDEO_MAX_MS], slow: [11000, 15000], quick: [5000, 7000] };
   function paceMode() { const saved = prefRead(PACE_KEY); return PACE_MODES[saved] ? saved : 'normal'; } function videoDelay() { const range = PACE_MODES[paceMode()]; return range[0] + Math.random() * (range[1] - range[0]); }
@@ -188,7 +188,7 @@
     if (api && typeof api.get === 'function') { try { const res = await api.get({ url: '/quests/@me' }); if (res && (res.ok === false || (res.status && res.status >= 400))) error = 'HTTP ' + (res.status || 'error'); else { const body = res && (res.body !== undefined ? res.body : res); noteBlock(body); const list = parseQuestsEnvelope(body); if (list) return out(true, list, 'api'); error = 'unexpected response'; } } catch (err) { error = err && err.status ? 'HTTP ' + err.status : String((err && err.message) || err); } }
     if (typeof fetch === 'function') { for (const ver of ['v9', 'v10']) { for (let attempt = 0; attempt < 2; attempt += 1) { try { const res = await fetch('/api/' + ver + '/quests/@me', { credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' } }); if (res && res.ok) { const body = await res.json(); noteBlock(body); const list = parseQuestsEnvelope(body); if (list) return out(true, list, ver); error = 'unexpected response'; } else { error = 'HTTP ' + ((res && res.status) || 'error'); if (res && res.status >= 400 && res.status < 500) break; } } catch (err) { error = String((err && err.message) || err); } if (attempt === 0 && typeof setTimeout === 'function') await new Promise((r) => setTimeout(r, 250)); } } }
     return out(false, [], ''); } async function apiQuests(mods) { return (await apiQuestsState(mods)).quests; }
-  function mergeQuests(base, extra) { const seen = {}, out = []; (base || []).concat(extra || []).forEach((q) => { if (q && q.id && !seen[q.id]) { seen[q.id] = 1; out.push(q); } }); return out; }
+  function mergeQuests(base, extra) { const seen = {}, out = []; (base || []).concat(extra || []).forEach((q) => { if (q && q.id && !seen[q.id]) { seen[q.id] = 1; out.push(q); } }); return out; } function mergeRefresh(oldList, freshList) { const old = new Map((Array.isArray(oldList) ? oldList : []).filter((q) => q && q.id).map((q) => [q.id, q])), fresh = Array.isArray(freshList) ? freshList.filter((q) => q && q.id) : [], out = fresh.map((row) => { const prev = old.get(row.id); if (!prev) return row; const merged = Object.assign({}, prev, row); if (taskOf(prev) && !taskOf(row)) merged.config = prev.config; const holder = { userStatus: prev.userStatus || {} }; if (row.userStatus) mergeStatus(holder, row.userStatus); merged.userStatus = holder.userStatus; return merged; }); if (!fresh.some((q) => !q.fromDom && taskOf(q))) (Array.isArray(oldList) ? oldList : []).forEach((q) => { if (q && q.id && !out.some((row) => row.id === q.id) && !isExpired(q)) out.push(q); }); return out; }
   function refreshQuests(mods) { return mergeQuests(allQuests(mods), domQuests()); }
   async function loadQuests(mods) { const local = refreshQuests(mods), read = await apiQuestsState(mods), api = read.quests; questRead = { ok: read.ok, done: true, source: read.source, error: read.error }; if (!api.length) return enrichQuests(local); return enrichQuests(mergeQuests(api, local).map((quest) => { const hit = local.find((row) => row.id === quest.id); return hit ? Object.assign({}, hit, quest, { userStatus: normStatus(Object.assign({}, hit.userStatus, quest.userStatus)) }) : quest; })); }
   function taskKeysOf(tasks) { return tasks instanceof Map ? Array.from(tasks.keys()) : Object.keys(tasks || {}); }
@@ -451,7 +451,7 @@
       if (box.checked) { state.selected.add(box.dataset.id); state.optedOut.delete(box.dataset.id); }
       else { state.selected.delete(box.dataset.id); state.optedOut.add(box.dataset.id); }
       saveIds(accountKey('dqc-opted-out'), state.optedOut);
-      if (box.checked && state.mods) { const quest = state.quests.find((q) => q.id === box.dataset.id); if (quest) beatIfDriven(state.mods, quest); }
+      if (box.checked && state.mods) { const quest = state.quests.find((q) => q.id === box.dataset.id), task = quest && taskOf(quest); if (quest) { state.seen.add(quest.id); beatIfDriven(state.mods, quest); if (state.running && task && isSupported(task, quest) && !(quest.userStatus && quest.userStatus.enrolledAt) && !paused.has(quest.id) && !blocked.has(quest.id)) queueJoin(quest, task); } }
       state.sig = ''; render();
     });
     try {
@@ -552,7 +552,7 @@
     const off = paused.has(quest.id), failed = journalState(quest.id) === 'failed', claim = !claimed && (failed || (done && journalState(quest.id) !== 'done')), no = blocked.has(quest.id), pick = state.selected.has(quest.id), enrolled = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
     const live = state.running && !done && task && pick && (task.type === 'VIDEO' || activeGames.has(quest.id) || beating.has(quest.id));
     const label = off ? 'PAUSED' : claim ? 'CLAIM' : done ? 'DONE' : no ? 'UNAVAILABLE' : later ? 'SOON' : task && task.type === 'ACTIVITY' && !state.key ? 'NEEDS VOICE' : !ok ? 'MANUAL' : live ? 'RUNNING' : enrolled ? 'QUEUE' : 'NOT JOINED';
-    return { label, title: off ? 'Resume this quest' : claim ? (failed ? 'Claim the reward again' : 'Claim the reward') : done ? 'Done' : no ? 'This quest is skipped for now' : later ? 'Starts ' + new Date(startsAt(quest)).toLocaleString() : label === 'NEEDS VOICE' ? 'Join a voice channel first' : !ok ? (task && task.type === 'CONSOLE' ? (task.consoles && task.consoles.length > 1 ? 'Needs a linked Xbox or PlayStation' : task.key === 'PLAY_ON_XBOX' ? 'Needs a linked Xbox' : 'Needs a linked PlayStation') : task && task.type === 'MOBILE' ? 'Needs the mobile app' : task && task.type === 'STREAM' ? 'Needs Go Live with a friend' : task && task.type === 'ACHIEVEMENT' ? (task.mobileActivity ? 'Needs the mobile app' : task.unknown ? 'Credited by the app' : task.key.indexOf('ACTIVITY') >= 0 ? 'Credited by the activity' : 'Credited by the game') : task && task.type === 'OTHER' ? 'Finish this quest in the app' : task && task.type === 'GAME' && !task.appId ? 'No app id · finish by hand' : 'Finish this quest by hand') : !pick ? 'Not selected' : 'Pause this quest', usable: off || claim || (pick && !done && !later && ok && !no), done, supported: ok, later, showEta: !off && (label === 'RUNNING' || (state.running && !done && !no && enrolled && pick && (!task || task.type !== 'GAME' || activeGames.has(quest.id)))) && pctOf(quest) < 100, kind: off ? ' dqc-pause' : claim ? ' dqc-claim' : '' };
+    return { label, title: off ? 'Resume this quest' : claim ? (failed ? 'Claim the reward again' : 'Claim the reward') : done ? 'Done' : no ? 'This quest is skipped for now' : later ? 'Starts ' + new Date(startsAt(quest)).toLocaleString() : label === 'NEEDS VOICE' ? 'Join a voice channel first' : !ok ? (task && task.type === 'CONSOLE' ? (task.consoles && task.consoles.length > 1 ? 'Needs a linked Xbox or PlayStation' : task.key === 'PLAY_ON_XBOX' ? 'Needs a linked Xbox' : 'Needs a linked PlayStation') : task && task.type === 'MOBILE' ? 'Needs the mobile app' : task && task.type === 'STREAM' ? 'Needs Go Live with a friend' : task && task.type === 'ACHIEVEMENT' ? (task.mobileActivity ? 'Needs the mobile app' : task.unknown ? 'Credited by the app' : task.key.indexOf('ACTIVITY') >= 0 ? 'Credited by the activity' : 'Credited by the game') : task && task.type === 'OTHER' ? 'Finish this quest in the app' : task && task.type === 'GAME' && !task.appId ? 'No app id · finish by hand' : 'Finish this quest by hand') : !pick ? 'Not selected' : enrollClosed && !enrolled ? 'Waiting for Discord to accept new quests' : 'Pause this quest', usable: off || claim || (pick && !done && !later && ok && !no), done, supported: ok, later, showEta: !off && (label === 'RUNNING' || (state.running && !done && !no && enrolled && pick && (!task || task.type !== 'GAME' || activeGames.has(quest.id)))) && pctOf(quest) < 100, kind: off ? ' dqc-pause' : claim ? ' dqc-claim' : '' };
   }
   function cardFor(quest) {
     const task = taskOf(quest), value = task ? questValue(quest, task.key) : 0, target = task ? task.target : 0, pill = pillState(quest, task);
@@ -686,7 +686,7 @@ function budgetApply(){return prefRead('dqc-budget-apply')==='1'}function applyB
   function actionGapMs(rand = Math.random) { const r = Math.min(1, Math.max(0, Number(rand()) || 0)); return 2500 + Math.round(r * 4000); }
   function queueAction(id, run) { if (id && actionQueue.some((row) => row.id === id)) return; actionQueue.push({ id, run }); pumpActions(); }
   async function pumpActions() { if (actionBusy || actionTimer || !actionQueue.length) return; if (!state.running) { actionQueue.length = 0; return; } actionBusy = true; const gen = actionGen, row = actionQueue.shift(); try { await row.run(); } catch (err) { /* the action logs its own error */ } if (gen !== actionGen) return; actionBusy = false; if (actionQueue.length && state.running) actionTimer = ownedTimeout(() => { actionTimer = null; pumpActions(); }, actionGapMs()); }
-  function queueJoin(quest, task) { queueAction('join:' + quest.id, () => { if (state.running && state.selected.has(quest.id) && !paused.has(quest.id) && !isHidden(quest.id) && !blocked.has(quest.id) && !(quest.userStatus && quest.userStatus.enrolledAt)) return joinOrRetry(quest, task); }); }
+  function queueJoin(quest, task) { queueAction('join:' + quest.id, () => { if (state.running && !enrollClosed && state.selected.has(quest.id) && !paused.has(quest.id) && !isHidden(quest.id) && !blocked.has(quest.id) && !(quest.userStatus && quest.userStatus.enrolledAt)) return joinOrRetry(quest, task); }); }
   function queueClaim(quest) { queueAction('claim:' + quest.id, () => { if (state.running && !claimBusy.has(quest.id) && !(quest.userStatus && quest.userStatus.claimedAt) && journalState(quest.id) !== 'done') claim(quest).catch(() => {}); }); }
   async function enroll(quest) {
     if (suspendedStop(state.mods)) return false;
@@ -706,7 +706,7 @@ function budgetApply(){return prefRead('dqc-budget-apply')==='1'}function applyB
       if (joinedNow) { state.retryUntil.delete(quest.id); state.retries.delete(quest.id); state.sig = ''; render(); return; }
       if (!state.running) return;
       const tries = (state.retries.get(quest.id) || 0) + 1;
-      if (tries > 2) { state.seen.delete(quest.id); state.selected.delete(quest.id); state.retryUntil.delete(quest.id); state.sig = ''; render(); log('join gave up after 2 retries: ' + task.name, 'err'); return; }
+      if (tries > 2) { state.selected.delete(quest.id); state.retryUntil.delete(quest.id); state.retries.delete(quest.id); state.sig = ''; render(); log('join gave up after 2 retries: ' + task.name + ' · tick it to try again', 'err'); return; }
       state.seen.delete(quest.id); state.retries.set(quest.id, tries); state.retryUntil.set(quest.id, Date.now() + 15000); state.retryLog.unshift({ name: task.name, tries: tries, at: Date.now() }); state.retryLog = state.retryLog.slice(0, 5);
       state.sig = ''; render();
       log('join will be retried in 15s: ' + task.name, 'err');
@@ -782,7 +782,7 @@ function budgetApply(){return prefRead('dqc-budget-apply')==='1'}function applyB
   function claimOutcome(res) { const body = res && (res.body !== undefined ? res.body : res); if (!body || typeof body !== 'object') return { ok: true, note: '', at: '' }; const errors = Array.isArray(body.errors) ? body.errors : [], nested = body.user_status || body.userStatus || body.quest_user_status || body.questUserStatus || {}, status = nested && typeof nested === 'object' ? nested : {}, hasAt = 'claimed_at' in body || 'claimedAt' in body || 'claimed_at' in status || 'claimedAt' in status, at = body.claimed_at || body.claimedAt || status.claimed_at || status.claimedAt || '', first = errors[0], note = errors.length ? String((first && (first.message || first.code)) || 'reward error') : ''; return { ok: hasAt ? Boolean(at) : !errors.length, note, at }; }
   const stalls = new Map();
   async function claim(quest, manual) {
-    if (!quest || claimBusy.has(quest.id)) return;
+    if (!quest || claimBusy.has(quest.id)) return; if (!state.running) { log('press Start first · claims run while the panel is started', 'warn'); return; }
     claimBusy.add(quest.id);
     const name = taskOf(quest) ? taskOf(quest).name : quest.id;
     let hit = null, lastErr = null, captcha = false, already = false, tries = 0;
@@ -858,7 +858,7 @@ function budgetApply(){return prefRead('dqc-budget-apply')==='1'}function applyB
       if (!state.running) return;
       if (suspendedStop(state.mods)) return;
       if (!coolDownLeft()) {
-        const fresh = refreshQuests(state.mods); if (fresh.length) state.quests = fresh;
+        const fresh = refreshQuests(state.mods); if (fresh.length) state.quests = mergeRefresh(state.quests, fresh);
         const quest = nextVideoQuest();
         render(); if (quest) await videoTick(quest, taskOf(quest));
       } else { render(); }
@@ -868,12 +868,12 @@ function budgetApply(){return prefRead('dqc-budget-apply')==='1'}function applyB
   }
   const standIns = new Map(); let nextPid = 2000000000;
   const PATCHED = ['getRunningGames', 'getGameForPID', 'getVisibleGame', 'getVisibleRunningGames', 'getRunningDiscordApplicationIds', 'getCandidateGames'];
-  const gameDataCache = new Map(), gameDataReady = new Map();
+  const gameDataCache = new Map(), gameDataReady = new Map(), gameDataAt = new Map(), GAME_DATA_RETRY_MS = 300000;
   function cleanGameName(name) { return String(name || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim() || 'Game'; }
   function pickExecutable(executables, cleanName) { const loose = (v) => String(v).replace(/[^a-z0-9]/gi, '').toLowerCase(), fallback = cleanName.replace(/\s+/g, '') + '.exe', win = (Array.isArray(executables) ? executables : []).filter((x) => x && x.os === 'win32' && typeof x.name === 'string' && x.name.length > 0).map((x) => x.name.replace('>', '').replace(/\\/g, '/')); if (!win.length) return { exeName: fallback, relPath: cleanName + '/' + fallback }; const rank = (n) => [(/(^|[-_./ ])test([-_. ]|\.exe$)/i.test(n) ? '1' : '0'), (/launcher/i.test(n) ? '1' : '0'), (n.includes('/') ? '1' : '0'), n].join(''), chosen = win.slice().sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0))[0], parts = chosen.split('/').filter(Boolean), exeName = parts[parts.length - 1], dirs = parts.slice(0, -1), rooted = dirs.length > 0 && loose(dirs[0]) === loose(cleanName); return { exeName, relPath: (rooted ? parts : [cleanName, ...parts]).join('/') }; }
   function gameDataFrom(appData, appName) { const clean = cleanGameName((appData && appData.name) || appName), picked = pickExecutable(appData && appData.executables, clean), known = (Array.isArray(appData && appData.executables) ? appData.executables : []).some((x) => x && x.os === 'win32' && typeof x.name === 'string' && x.name.length > 0); return { name: (appData && appData.name) || appName || clean, icon: (appData && (appData.icon_hash || appData.iconHash || appData.icon)) || '', exeName: picked.exeName, exePath: 'c:/program files/' + picked.relPath.toLowerCase(), cmdLine: 'C:\\Program Files\\' + picked.relPath.replace(/\//g, '\\'), executables: [{ os: 'win32', name: picked.exeName, is_launcher: false }], known }; }
   function gameRow(res) { const body = res && (res.body !== undefined ? res.body : res), row = Array.isArray(body) ? body[0] : null; return row && typeof row === 'object' ? row : null; } function hasWinExe(row) { return Boolean(row && Array.isArray(row.executables) && row.executables.some((x) => x && x.os === 'win32' && typeof x.name === 'string' && x.name.length > 0)); }
-  function loadGameData(mods, appId, appName) { const id = String(appId || ''); if (!id) return Promise.resolve(null); if (gameDataCache.has(id)) return gameDataCache.get(id); const api = mods && mods.api, paths = ['/games?game_ids=', '/applications/public?application_ids='], p = (async () => { let row = null; if (api && typeof api.get === 'function') { for (const path of paths) { let res = null; try { res = await api.get({ url: path + id }); } catch (err) { res = null; } const got = gameRow(res); if (got && !row) row = got; if (hasWinExe(got)) { row = got; break; } } } if (!hasWinExe(row) && typeof fetch === 'function') { for (const ver of ['v9', 'v10']) { for (const path of paths) { try { const out = await fetch('/api/' + ver + path + id, { credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' } }); if (out && out.ok) { const got = gameRow(await out.json()); if (got && !row) row = got; if (hasWinExe(got)) { row = got; break; } } } catch (err) { /* next */ } } if (hasWinExe(row)) break; } } const data = row ? gameDataFrom(row, appName) : null; if (data) gameDataReady.set(id, data); if (data && data.known === false) log('no exe listed for ' + data.name + ' · Discord may need the real game', 'warn'); return data; })(); gameDataCache.set(id, p); p.then((data) => { if (!data) gameDataCache.delete(id); }, () => { gameDataCache.delete(id); }); return p; }
+  function loadGameData(mods, appId, appName) { const id = String(appId || ''); if (!id) return Promise.resolve(null); const cached = gameDataCache.get(id); if (cached) { const ready = gameDataReady.get(id); if (!ready || ready.known !== false || Date.now() - (gameDataAt.get(id) || 0) < GAME_DATA_RETRY_MS) return cached; gameDataCache.delete(id); } const api = mods && mods.api, paths = ['/games?game_ids=', '/applications/public?application_ids='], p = (async () => { let row = null; if (api && typeof api.get === 'function') { for (const path of paths) { let res = null; try { res = await api.get({ url: path + id }); } catch (err) { res = null; } const got = gameRow(res); if (got && !row) row = got; if (hasWinExe(got)) { row = got; break; } } } if (!hasWinExe(row) && typeof fetch === 'function') { for (const ver of ['v9', 'v10']) { for (const path of paths) { try { const out = await fetch('/api/' + ver + path + id, { credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' } }); if (out && out.ok) { const got = gameRow(await out.json()); if (got && !row) row = got; if (hasWinExe(got)) { row = got; break; } } } catch (err) { /* next */ } } if (hasWinExe(row)) break; } } const data = row ? gameDataFrom(row, appName) : null; if (data) { gameDataReady.set(id, data); gameDataAt.set(id, Date.now()); } if (data && data.known === false) log('no exe listed for ' + data.name + ' · Discord may need the real game', 'warn'); return data; })(); gameDataCache.set(id, p); p.then((data) => { if (!data) gameDataCache.delete(id); }, () => { gameDataCache.delete(id); }); return p; }
   function applyGameData(game, data) { if (!game || !data) return; game.name = data.name; game.icon = data.icon; game.processName = data.name; game.exeName = data.exeName; game.exePath = data.exePath; game.cmdLine = data.cmdLine; game.executables = data.executables; } function gameDataNote(quest) { const task = taskOf(quest); if (!task || task.type !== 'GAME' || !task.appId) return ''; const data = gameDataReady.get(String(task.appId)); return data && data.known === false ? 'no exe listed · Discord may need the real game' : ''; }
   function fakeGame(appId, appName) {
     const id = appId || '000000000000000000';
@@ -981,14 +981,14 @@ function budgetApply(){return prefRead('dqc-budget-apply')==='1'}function applyB
       while (activityDriven(quest, task)) {
         if (suspendedStop(mods)) break;
         const res = await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: false });
-        mergeStatus(quest, res);
+        mergeStatus(quest, res); if (!(quest.userStatus && quest.userStatus.completedAt)) { state.sig = ''; render(); }
         const value = questValue(quest, task.key);
         if (quest.userStatus && quest.userStatus.completedAt) break;
         if (value > last) { last = value; idle = 0; } else idle++;
         if (idle >= 4) { log(task.name + ': Discord is not accepting activity beats', 'err'); stalled = true; break; }
         if (value >= task.target) break;
         if (!(await sleep(15000))) break;
-        const fresh = refreshQuests(mods); if (fresh.length) state.quests = fresh;
+        const fresh = refreshQuests(mods); if (fresh.length) state.quests = mergeRefresh(state.quests, fresh);
         quest = state.quests.find((q) => q.id === quest.id) || quest;
       }
       if (state.running && !stalled) await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: true });
@@ -1083,11 +1083,11 @@ function budgetApply(){return prefRead('dqc-budget-apply')==='1'}function applyB
     log('game started: ' + task.name, 'ok');
     const shared = Array.from(gameApp.values()).filter((value) => value === task.appId).length;
     if (shared > 1) log('same game: ' + task.name + ' · ' + shared + ' quests on one stand-in', 'ok');
-    if (game.__dqcLive) return;
+    if (game.__dqcLive) { if (shared > 1) dispatchGames(mods, [], []); return; }
     game.__dqcLive = true;
     dispatchGames(mods, [game], []);
     activitySync();
-    loadGameData(mods, task.appId, task.appName || task.name).then((data) => { if (data && standIns.get(task.appId) === game) applyGameData(game, data); });
+    loadGameData(mods, task.appId, task.appName || task.name).then((data) => { if (data && standIns.get(task.appId) === game) { applyGameData(game, data); state.sig = ''; render(); } });
   }
   function pumpGames(mods) {
     if (!mods) return;
@@ -1178,7 +1178,7 @@ function budgetApply(){return prefRead('dqc-budget-apply')==='1'}function applyB
     enrollClosed = Boolean(blockedUntil);
     if (enrollClosed) log('Discord blocked enrolment until ' + new Date(blockedUntil).toLocaleString() + ' · driving joined quests only', 'err');
     chooseDefaults();
-    const joins = [];
+    const joins = []; let waitingBlock = 0;
     for (const quest of state.quests) {
       if (quest.userStatus && quest.userStatus.completedAt) {
         if (!quest.userStatus.claimedAt && !journalSettled(quest.id) && !isHidden(quest.id)) queueClaim(quest);
@@ -1191,13 +1191,13 @@ function budgetApply(){return prefRead('dqc-budget-apply')==='1'}function applyB
       if (!isSupported(task, quest)) continue;
       const value = questValue(quest, task.key);
       const joined = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
-      if (!joined) joins.push({ quest, task });
+      if (!joined) { if (enrollClosed) waitingBlock += 1; else joins.push({ quest, task }); }
       else log(task.name + ' · ' + task.type + ' · ' + value + '/' + task.target);
       if (task.type === 'ACTIVITY') beat(mods, quest, task).catch(() => {});
     }
     joins.sort((a, b) => { const ea = deadlineKey(a.quest), eb = deadlineKey(b.quest); return ea === eb ? 0 : ea < eb ? -1 : 1; });
     if (joins.length > 1) log('joining ' + joins.length + ' quests one by one · a few seconds apart', 'ok');
-    joins.forEach((row) => queueJoin(row.quest, row.task));
+    joins.forEach((row) => queueJoin(row.quest, row.task)); if (waitingBlock) log(waitingBlock + ' quest' + (waitingBlock === 1 ? '' : 's') + ' waiting for Discord to accept new quests again', 'warn');
     const gameRows = state.quests.filter((q) => state.selected.has(q.id) && !isHidden(q.id) && !(q.userStatus && q.userStatus.completedAt)).map((q) => taskOf(q)).filter((t) => t && t.appId && (t.type === 'GAME' || t.type === 'STREAM'));
     if (gameRows.length) await Promise.all(gameRows.map((t) => loadGameData(mods, t.appId, t.appName || t.name)));
     pumpGames(mods);
@@ -1205,10 +1205,10 @@ function budgetApply(){return prefRead('dqc-budget-apply')==='1'}function applyB
     function pulse() {
       if (!state.running) return; state.pulseAt = Date.now() + 60000;
       if (suspendedStop(mods)) return;
-      const fresh = refreshQuests(mods); if (fresh.length) state.quests = fresh; enrichDomQuests().catch(() => {});
+      const fresh = refreshQuests(mods); if (fresh.length) state.quests = mergeRefresh(state.quests, fresh); enrichDomQuests().catch(() => {});
       state.key = streamKey(mods);
       const blockedUntil = enrollBlockedUntil(mods);
-      enrollClosed = Boolean(blockedUntil);
+      const wasClosed = enrollClosed; enrollClosed = Boolean(blockedUntil); if (wasClosed && !enrollClosed) { log('Discord accepts new quests again · joining waiting quests', 'ok'); for (const quest of state.quests) { const task = taskOf(quest); if (!task || !state.selected.has(quest.id) || isHidden(quest.id) || paused.has(quest.id) || blocked.has(quest.id) || (quest.userStatus && (quest.userStatus.completedAt || quest.userStatus.enrolledAt)) || !isSupported(task, quest)) continue; state.seen.add(quest.id); queueJoin(quest, task); } }
       for (const quest of state.quests) {
         if (state.seen.has(quest.id)) continue;
         const task = taskOf(quest);
@@ -1286,7 +1286,7 @@ function budgetApply(){return prefRead('dqc-budget-apply')==='1'}function applyB
   checkUpdate(); refreshBalance(false); if (document.addEventListener) document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'hidden' && Date.now() - (state.updateCheckedAt || 0) >= 300000 && document.getElementById('dqc-panel') === state.ui) checkUpdate(); }); window.addEventListener('focus', () => { if (Date.now() - (state.updateCheckedAt || 0) >= 300000 && document.getElementById('dqc-panel') === state.ui) checkUpdate(); });
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen'; questPageAuto();
-  if (window.__dqcHarness) window.__dqcTest = {     debugText, copyDebug, mount, cardFor, render, modeName, applyMode, cycleMode, domQuests, apiQuests, refreshQuests, loadQuests, fetchQuestConfig, enrichQuests, enrichDomQuests, questReadInfo, streamKey, apiQuestsState, resetApiState, mergeStatus, claimByText, allQuests, modules, storeIn, apiIn, questList, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, desktopAccepted, suspendedStop, gameTail, gameTailMs, actionGapMs, queueJoin, queueClaim, rewardInfo, rewardText, rewardMeta, orbsOf, nitroOrbsOf, nitroTotalOf, claimedOrbsOf, claimByAt, rewardExpiryText, taskNote, rewardsConfigOf, rewardList, orbPair, taskOf, questValue, videoTick, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, toggleHidden, clearHidden, togglePinned, readyClaimable, claimAllReady, summaryText, copySummary, dayText, copyDay, nextDeadlineText, planText, copyPlan, csvText, copyCsv, prefsData, prefsJson, prefsFill, exportPrefs, importPrefsText, importPrefs, togglePrefs, densityMode, cycleDensity, applyDensity, armAudio, beepReady, alertOn, videoDelay, paceMode, cyclePace, gameLimit, setGameLimit, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; }, questType, setQuestType, cycleType, selectableQuests, toggleSelectVisible, questReward, setQuestReward, cycleReward, rewardKind, minOrbs, minOrbsNext, setMinOrbs, cycleMinOrbs, isExpanded, questDetails, toggleDetails, resetFilters, toggleKeys, autoOnly, fitOnly, drivableQuest, fitsDeadline, toggleAuto, toggleFit, hideDone, toggleHideDone, workLeft, sortMode, sortLabel, budgetMinutes, budgetNext, budgetLabel, cycleBudget, budgetPlan, applyBudget, budgetApply, checkUpdate, applyUpdate, notifyOn, notifyReady, toggleNotify, paintNotify, historyWhen, historyRows, historyText, paintHistory, toggleHistory, copyHistory, clearHistory, armClearHistory, orbBalanceValue, orbBalanceOf, orbsText, paintBalance, refreshBalance, sealedFor, enrollBlockedUntil, fetchRewardCode, codeMetaText, platformsText, redeemText, codeMetaOf, gameDataNote, pickExecutable, gameDataFrom, loadGameData, applyGameData, cleanGameName, claimedQuests, syncClaimed, syncHistory, suspendedUntil, claimCode, afterClaimCode, allModules, moduleSource: () => moduleSource, pumpGames, gameStall, GAME_STALL_MS, ctaLink, copyCta, brandColor, questIcon, rewardFacts, claimBody, claimModalKind, claimOutcome, hideActivityOn, activityActions, activitySync, restoreHiddenActivity, paintActivity, rewardIcon };
+  if (window.__dqcHarness) window.__dqcTest = {     debugText, copyDebug, mount, cardFor, render, modeName, applyMode, cycleMode, domQuests, apiQuests, refreshQuests, loadQuests, fetchQuestConfig, enrichQuests, enrichDomQuests, questReadInfo, streamKey, apiQuestsState, resetApiState, mergeStatus, claimByText, allQuests, modules, storeIn, apiIn, questList, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, desktopAccepted, suspendedStop, gameTail, gameTailMs, actionGapMs, queueJoin, queueClaim, rewardInfo, rewardText, rewardMeta, orbsOf, nitroOrbsOf, nitroTotalOf, claimedOrbsOf, claimByAt, rewardExpiryText, taskNote, rewardsConfigOf, rewardList, orbPair, taskOf, questValue, videoTick, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, toggleHidden, clearHidden, togglePinned, readyClaimable, claimAllReady, summaryText, copySummary, dayText, copyDay, nextDeadlineText, planText, copyPlan, csvText, copyCsv, prefsData, prefsJson, prefsFill, exportPrefs, importPrefsText, importPrefs, togglePrefs, densityMode, cycleDensity, applyDensity, armAudio, beepReady, alertOn, videoDelay, paceMode, cyclePace, gameLimit, setGameLimit, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; }, questType, setQuestType, cycleType, selectableQuests, toggleSelectVisible, questReward, setQuestReward, cycleReward, rewardKind, minOrbs, minOrbsNext, setMinOrbs, cycleMinOrbs, isExpanded, questDetails, toggleDetails, resetFilters, toggleKeys, autoOnly, fitOnly, drivableQuest, fitsDeadline, toggleAuto, toggleFit, hideDone, toggleHideDone, workLeft, sortMode, sortLabel, budgetMinutes, budgetNext, budgetLabel, cycleBudget, budgetPlan, applyBudget, budgetApply, checkUpdate, applyUpdate, notifyOn, notifyReady, toggleNotify, paintNotify, historyWhen, historyRows, historyText, paintHistory, toggleHistory, copyHistory, clearHistory, armClearHistory, orbBalanceValue, orbBalanceOf, orbsText, paintBalance, refreshBalance, sealedFor, enrollBlockedUntil, fetchRewardCode, codeMetaText, platformsText, redeemText, codeMetaOf, gameDataNote, pickExecutable, gameDataFrom, loadGameData, applyGameData, cleanGameName, claimedQuests, syncClaimed, syncHistory, suspendedUntil, claimCode, afterClaimCode, allModules, moduleSource: () => moduleSource, pumpGames, gameStall, GAME_STALL_MS, mergeRefresh, gameDataAt, GAME_DATA_RETRY_MS, ctaLink, copyCta, brandColor, questIcon, rewardFacts, claimBody, claimModalKind, claimOutcome, hideActivityOn, activityActions, activitySync, restoreHiddenActivity, paintActivity, rewardIcon };
   window.addEventListener('beforeunload', stop); window.addEventListener('pagehide', () => { if (activityOff) activitySync(true); });
 })();
 

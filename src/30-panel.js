@@ -170,7 +170,7 @@
       if (box.checked) { state.selected.add(box.dataset.id); state.optedOut.delete(box.dataset.id); }
       else { state.selected.delete(box.dataset.id); state.optedOut.add(box.dataset.id); }
       saveIds(accountKey('dqc-opted-out'), state.optedOut);
-      if (box.checked && state.mods) { const quest = state.quests.find((q) => q.id === box.dataset.id); if (quest) beatIfDriven(state.mods, quest); }
+      if (box.checked && state.mods) { const quest = state.quests.find((q) => q.id === box.dataset.id), task = quest && taskOf(quest); if (quest) { state.seen.add(quest.id); beatIfDriven(state.mods, quest); if (state.running && task && isSupported(task, quest) && !(quest.userStatus && quest.userStatus.enrolledAt) && !paused.has(quest.id) && !blocked.has(quest.id)) queueJoin(quest, task); } }
       state.sig = ''; render();
     });
     // The quests can be configured before Start: render this account's list now.

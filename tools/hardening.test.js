@@ -87,7 +87,7 @@ assert.match(lanes, /let nextPid = 2000000000;/, 'stand-in PIDs start outside th
 assert.match(lanes, /pid: nextPid\+\+,/, 'each stand-in gets a unique PID');
 assert.match(lanes, /if \(state\.running && !stalled\) await enqueue/, 'a stalled activity beat sends no terminal heartbeat');
 assert.match(lanes, /stalled = true; break;/, 'the stall path marks the beat stalled');
-assert.match(lanes, /const fresh = refreshQuests\(state\.mods\); if \(fresh\.length\) state\.quests = fresh;/, 'the video loop merges instead of overwriting the quest list');
+assert.match(lanes, /const fresh = refreshQuests\(state\.mods\); if \(fresh\.length\) state\.quests = mergeRefresh\(state\.quests, fresh\);/, 'the video loop merges instead of overwriting the quest list');
 assert.ok(!lanes.includes('state.quests = allQuests('), 'the lanes no longer drop the merged list');
 assert.ok(!work.includes('data-id="\' + quest.id'), 'card attributes escape quest.id');
 assert.match(work, /esc\(quest\.id\)/, 'card attributes use the escaper');

@@ -98,11 +98,11 @@
     log('game started: ' + task.name, 'ok');
     const shared = Array.from(gameApp.values()).filter((value) => value === task.appId).length;
     if (shared > 1) log('same game: ' + task.name + ' · ' + shared + ' quests on one stand-in', 'ok');
-    if (game.__dqcLive) return;
+    if (game.__dqcLive) { if (shared > 1) dispatchGames(mods, [], []); return; }
     game.__dqcLive = true;
     dispatchGames(mods, [game], []);
     activitySync();
-    loadGameData(mods, task.appId, task.appName || task.name).then((data) => { if (data && standIns.get(task.appId) === game) applyGameData(game, data); });
+    loadGameData(mods, task.appId, task.appName || task.name).then((data) => { if (data && standIns.get(task.appId) === game) { applyGameData(game, data); state.sig = ''; render(); } });
   }
   // Retire what no longer belongs on the lane, then fill the free slots up to the limit.
   function pumpGames(mods) {
@@ -200,7 +200,7 @@
     enrollClosed = Boolean(blockedUntil);
     if (enrollClosed) log('Discord blocked enrolment until ' + new Date(blockedUntil).toLocaleString() + ' · driving joined quests only', 'err');
     chooseDefaults();
-    const joins = [];
+    const joins = []; let waitingBlock = 0;
     for (const quest of state.quests) {
       if (quest.userStatus && quest.userStatus.completedAt) {
         if (!quest.userStatus.claimedAt && !journalSettled(quest.id) && !isHidden(quest.id)) queueClaim(quest);
@@ -215,14 +215,14 @@
       if (!isSupported(task, quest)) continue;
       const value = questValue(quest, task.key);
       const joined = Boolean(quest.userStatus && quest.userStatus.enrolledAt);
-      if (!joined) joins.push({ quest, task });
+      if (!joined) { if (enrollClosed) waitingBlock += 1; else joins.push({ quest, task }); }
       else log(task.name + ' · ' + task.type + ' · ' + value + '/' + task.target);
       if (task.type === 'ACTIVITY') beat(mods, quest, task).catch(() => {});
     }
     // The quest that ends first is joined first; the queue keeps a random gap between joins.
     joins.sort((a, b) => { const ea = deadlineKey(a.quest), eb = deadlineKey(b.quest); return ea === eb ? 0 : ea < eb ? -1 : 1; });
     if (joins.length > 1) log('joining ' + joins.length + ' quests one by one · a few seconds apart', 'ok');
-    joins.forEach((row) => queueJoin(row.quest, row.task));
+    joins.forEach((row) => queueJoin(row.quest, row.task)); if (waitingBlock) log(waitingBlock + ' quest' + (waitingBlock === 1 ? '' : 's') + ' waiting for Discord to accept new quests again', 'warn');
     // Read the real game name and exe before a stand-in starts, so Discord sees the right process.
     const gameRows = state.quests.filter((q) => state.selected.has(q.id) && !isHidden(q.id) && !(q.userStatus && q.userStatus.completedAt)).map((q) => taskOf(q)).filter((t) => t && t.appId && (t.type === 'GAME' || t.type === 'STREAM'));
     if (gameRows.length) await Promise.all(gameRows.map((t) => loadGameData(mods, t.appId, t.appName || t.name)));
@@ -231,13 +231,13 @@
     function pulse() {
       if (!state.running) return; state.pulseAt = Date.now() + 60000;
       if (suspendedStop(mods)) return;
-      const fresh = refreshQuests(mods); if (fresh.length) state.quests = fresh; enrichDomQuests().catch(() => {});
+      const fresh = refreshQuests(mods); if (fresh.length) state.quests = mergeRefresh(state.quests, fresh); enrichDomQuests().catch(() => {});
       // "Join a voice channel first" is the card's remedy: re-read the key
       // every pulse so joining after Start unlocks activity quests.
       state.key = streamKey(mods);
       // The block may lift: read it again on every heartbeat.
       const blockedUntil = enrollBlockedUntil(mods);
-      enrollClosed = Boolean(blockedUntil);
+      const wasClosed = enrollClosed; enrollClosed = Boolean(blockedUntil); if (wasClosed && !enrollClosed) { log('Discord accepts new quests again · joining waiting quests', 'ok'); for (const quest of state.quests) { const task = taskOf(quest); if (!task || !state.selected.has(quest.id) || isHidden(quest.id) || paused.has(quest.id) || blocked.has(quest.id) || (quest.userStatus && (quest.userStatus.completedAt || quest.userStatus.enrolledAt)) || !isSupported(task, quest)) continue; state.seen.add(quest.id); queueJoin(quest, task); } }
       // Adopt every new quest, not only the ones missing from the previous list.
       for (const quest of state.quests) {
         if (state.seen.has(quest.id)) continue;
@@ -324,6 +324,6 @@
   log(NAME + ' ' + VERSION + ' ready · press Start', 'ok');
   state.ui.querySelector('#dqc-foot span:last-child').textContent = 'Ctrl+Shift+I to reopen'; questPageAuto();
   // The timer test drives the real heartbeat, not a copy of it.
-  if (window.__dqcHarness) window.__dqcTest = {     debugText, copyDebug, mount, cardFor, render, modeName, applyMode, cycleMode, domQuests, apiQuests, refreshQuests, loadQuests, fetchQuestConfig, enrichQuests, enrichDomQuests, questReadInfo, streamKey, apiQuestsState, resetApiState, mergeStatus, claimByText, allQuests, modules, storeIn, apiIn, questList, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, desktopAccepted, suspendedStop, gameTail, gameTailMs, actionGapMs, queueJoin, queueClaim, rewardInfo, rewardText, rewardMeta, orbsOf, nitroOrbsOf, nitroTotalOf, claimedOrbsOf, claimByAt, rewardExpiryText, taskNote, rewardsConfigOf, rewardList, orbPair, taskOf, questValue, videoTick, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, toggleHidden, clearHidden, togglePinned, readyClaimable, claimAllReady, summaryText, copySummary, dayText, copyDay, nextDeadlineText, planText, copyPlan, csvText, copyCsv, prefsData, prefsJson, prefsFill, exportPrefs, importPrefsText, importPrefs, togglePrefs, densityMode, cycleDensity, applyDensity, armAudio, beepReady, alertOn, videoDelay, paceMode, cyclePace, gameLimit, setGameLimit, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; }, questType, setQuestType, cycleType, selectableQuests, toggleSelectVisible, questReward, setQuestReward, cycleReward, rewardKind, minOrbs, minOrbsNext, setMinOrbs, cycleMinOrbs, isExpanded, questDetails, toggleDetails, resetFilters, toggleKeys, autoOnly, fitOnly, drivableQuest, fitsDeadline, toggleAuto, toggleFit, hideDone, toggleHideDone, workLeft, sortMode, sortLabel, budgetMinutes, budgetNext, budgetLabel, cycleBudget, budgetPlan, applyBudget, budgetApply, checkUpdate, applyUpdate, notifyOn, notifyReady, toggleNotify, paintNotify, historyWhen, historyRows, historyText, paintHistory, toggleHistory, copyHistory, clearHistory, armClearHistory, orbBalanceValue, orbBalanceOf, orbsText, paintBalance, refreshBalance, sealedFor, enrollBlockedUntil, fetchRewardCode, codeMetaText, platformsText, redeemText, codeMetaOf, gameDataNote, pickExecutable, gameDataFrom, loadGameData, applyGameData, cleanGameName, claimedQuests, syncClaimed, syncHistory, suspendedUntil, claimCode, afterClaimCode, allModules, moduleSource: () => moduleSource, pumpGames, gameStall, GAME_STALL_MS, ctaLink, copyCta, brandColor, questIcon, rewardFacts, claimBody, claimModalKind, claimOutcome, hideActivityOn, activityActions, activitySync, restoreHiddenActivity, paintActivity, rewardIcon };
+  if (window.__dqcHarness) window.__dqcTest = {     debugText, copyDebug, mount, cardFor, render, modeName, applyMode, cycleMode, domQuests, apiQuests, refreshQuests, loadQuests, fetchQuestConfig, enrichQuests, enrichDomQuests, questReadInfo, streamKey, apiQuestsState, resetApiState, mergeStatus, claimByText, allQuests, modules, storeIn, apiIn, questList, togglePause, pauseAllToggle, clampPanelPos, journalText, totalLeftSeconds, coolDown, blocked, desktopAccepted, suspendedStop, gameTail, gameTailMs, actionGapMs, queueJoin, queueClaim, rewardInfo, rewardText, rewardMeta, orbsOf, nitroOrbsOf, nitroTotalOf, claimedOrbsOf, claimByAt, rewardExpiryText, taskNote, rewardsConfigOf, rewardList, orbPair, taskOf, questValue, videoTick, orbGoal, setOrbGoal, focusQuest, focusCard, openDoctor, state, toggleHidden, clearHidden, togglePinned, readyClaimable, claimAllReady, summaryText, copySummary, dayText, copyDay, nextDeadlineText, planText, copyPlan, csvText, copyCsv, prefsData, prefsJson, prefsFill, exportPrefs, importPrefsText, importPrefs, togglePrefs, densityMode, cycleDensity, applyDensity, armAudio, beepReady, alertOn, videoDelay, paceMode, cyclePace, gameLimit, setGameLimit, setQuests(quests) { state.quests = quests; render(); }, beat: (quest) => beat(state.mods, quest, taskOf(quest)), setPost: (post) => { traffic.post = post; }, questType, setQuestType, cycleType, selectableQuests, toggleSelectVisible, questReward, setQuestReward, cycleReward, rewardKind, minOrbs, minOrbsNext, setMinOrbs, cycleMinOrbs, isExpanded, questDetails, toggleDetails, resetFilters, toggleKeys, autoOnly, fitOnly, drivableQuest, fitsDeadline, toggleAuto, toggleFit, hideDone, toggleHideDone, workLeft, sortMode, sortLabel, budgetMinutes, budgetNext, budgetLabel, cycleBudget, budgetPlan, applyBudget, budgetApply, checkUpdate, applyUpdate, notifyOn, notifyReady, toggleNotify, paintNotify, historyWhen, historyRows, historyText, paintHistory, toggleHistory, copyHistory, clearHistory, armClearHistory, orbBalanceValue, orbBalanceOf, orbsText, paintBalance, refreshBalance, sealedFor, enrollBlockedUntil, fetchRewardCode, codeMetaText, platformsText, redeemText, codeMetaOf, gameDataNote, pickExecutable, gameDataFrom, loadGameData, applyGameData, cleanGameName, claimedQuests, syncClaimed, syncHistory, suspendedUntil, claimCode, afterClaimCode, allModules, moduleSource: () => moduleSource, pumpGames, gameStall, GAME_STALL_MS, mergeRefresh, gameDataAt, GAME_DATA_RETRY_MS, ctaLink, copyCta, brandColor, questIcon, rewardFacts, claimBody, claimModalKind, claimOutcome, hideActivityOn, activityActions, activitySync, restoreHiddenActivity, paintActivity, rewardIcon };
   window.addEventListener('beforeunload', stop); window.addEventListener('pagehide', () => { if (activityOff) activitySync(true); });
 })();

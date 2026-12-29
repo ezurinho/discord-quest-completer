@@ -1,3 +1,12 @@
+## Enrolment block joins, refresh merge, shared game re-announce, claim before Start and game data retry (4.56.0)
+
+1. With a live enrolment block (`questEnrollmentBlockedUntil` in the future), press Start with one joined video quest and one unjoined quest selected. The log says `Discord blocked enrolment until ... · driving joined quests only` and `1 quest waiting for Discord to accept new quests again`. The unjoined card pill title says `Waiting for Discord to accept new quests`, no `/enroll` request goes out for it, and the joined video quest still posts progress.
+2. Clear the block and let the pulse run. The log says `Discord accepts new quests again · joining waiting quests`, the waiting quest sends its `/enroll` request and joins, and its pill title goes back to `Pause this quest`.
+3. Let a join fail 3 times: the log says `join gave up after 2 retries: <name> · tick it to try again`, the card is unticked, and the pulse does not adopt it again. Tick the card: the join is queued again.
+4. Press CLAIM on a stopped panel: the log says `press Start first · claims run while the panel is started`, no request goes out and the journal marks nothing failed. Press Start and CLAIM again: the claim lands in history.
+5. Start a second quest on the same game while the first stand-in is live: the dispatcher receives a second `RUNNING_GAMES_CHANGE` with empty `added` and `removed` lists. Open details on a game with no listed exe: the note `no exe listed · Discord may need the real game` appears when the data arrives.
+6. Run `npm run test:round456` and `npm run check`.
+
 ## Game data from /games, game icon hash and game ETA (4.55.0)
 
 1. Open a game quest with a real app id. The panel asks `GET /games?game_ids=<id>` first and uses the game name, `icon_hash` and real Windows exe from that reply. If `/games` fails or lists no Windows exe, the panel asks `/applications/public?application_ids=<id>` next. On the web userscript the same two paths are tried on `/api/v9` and then `/api/v10` with cookies.

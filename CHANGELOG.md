@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.56.0 — 2026-12-29
+
+- **Enrolment block joins**: while Discord blocks new enrolments, Start and the pulse skip new joins and log `<N> quests waiting for Discord to accept new quests again` once. A queued join is dropped by the guard, and a blocked card's pill title reads `Waiting for Discord to accept new quests`. When the block lifts, the pulse logs `Discord accepts new quests again · joining waiting quests` and joins the waiting selected quests. Ticking a card queues its join again, and a join that gives up after 2 retries keeps its seen mark and says `tick it to try again`, so the pulse no longer adopts it in a loop.
+- **Refresh merge**: `mergeRefresh` merges each fresh quest row over the old one, so a refresh keeps the old config when a DOM row has none and merges progress, join time and completion time. A DOM-only refresh keeps old live rows; a store refresh drops rows the store no longer lists. Start, the pulse, the video lane and the activity beat use it.
+- **Shared game re-announce**: when a second quest joins a live game stand-in, the panel sends `RUNNING_GAMES_CHANGE` again with empty `added` and `removed` lists, the way the Discord client does. Details also repaint when game data arrives, so the missing exe note shows without another action.
+- **Claim before Start**: a manual claim on a stopped panel logs `press Start first · claims run while the panel is started` and marks nothing failed. An activity beat repaints its card as each heartbeat reply moves progress, before the terminal beat; a reply that completes the quest repaints when the terminal beat ends.
+- **Game data retry**: a game with no listed exe is cached for five minutes (`GAME_DATA_RETRY_MS`), then read again, so a later `/games` row with a real exe is picked up. A known game stays cached.
+- Tests: `tools/round456.test.js`; updated `tools/check.js`, `package.json` (check script and `test:round456`), version pins in round427–455.
+
 ## 4.55.0 — 2026-12-29
 
 - **Game data from `/games`**: Discord's `/applications/public` endpoint stopped carrying game executables in December 2026. `loadGameData` now asks `GET /games?game_ids=<id>` first (the request the Discord client makes), then falls back to `/applications/public?application_ids=<id>`. The web fallback tries `/api/v9` and `/api/v10` for both paths. A row with a Windows exe wins; a row without one still gives the name and icon.

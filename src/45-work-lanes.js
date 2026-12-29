@@ -5,7 +5,7 @@
   function actionGapMs(rand = Math.random) { const r = Math.min(1, Math.max(0, Number(rand()) || 0)); return 2500 + Math.round(r * 4000); }
   function queueAction(id, run) { if (id && actionQueue.some((row) => row.id === id)) return; actionQueue.push({ id, run }); pumpActions(); }
   async function pumpActions() { if (actionBusy || actionTimer || !actionQueue.length) return; if (!state.running) { actionQueue.length = 0; return; } actionBusy = true; const gen = actionGen, row = actionQueue.shift(); try { await row.run(); } catch (err) { /* the action logs its own error */ } if (gen !== actionGen) return; actionBusy = false; if (actionQueue.length && state.running) actionTimer = ownedTimeout(() => { actionTimer = null; pumpActions(); }, actionGapMs()); }
-  function queueJoin(quest, task) { queueAction('join:' + quest.id, () => { if (state.running && state.selected.has(quest.id) && !paused.has(quest.id) && !isHidden(quest.id) && !blocked.has(quest.id) && !(quest.userStatus && quest.userStatus.enrolledAt)) return joinOrRetry(quest, task); }); }
+  function queueJoin(quest, task) { queueAction('join:' + quest.id, () => { if (state.running && !enrollClosed && state.selected.has(quest.id) && !paused.has(quest.id) && !isHidden(quest.id) && !blocked.has(quest.id) && !(quest.userStatus && quest.userStatus.enrolledAt)) return joinOrRetry(quest, task); }); }
   function queueClaim(quest) { queueAction('claim:' + quest.id, () => { if (state.running && !claimBusy.has(quest.id) && !(quest.userStatus && quest.userStatus.claimedAt) && journalState(quest.id) !== 'done') claim(quest).catch(() => {}); }); }
   async function enroll(quest) {
     if (suspendedStop(state.mods)) return false;
@@ -27,7 +27,7 @@
       if (joinedNow) { state.retryUntil.delete(quest.id); state.retries.delete(quest.id); state.sig = ''; render(); return; }
       if (!state.running) return;
       const tries = (state.retries.get(quest.id) || 0) + 1;
-      if (tries > 2) { state.seen.delete(quest.id); state.selected.delete(quest.id); state.retryUntil.delete(quest.id); state.sig = ''; render(); log('join gave up after 2 retries: ' + task.name, 'err'); return; }
+      if (tries > 2) { state.selected.delete(quest.id); state.retryUntil.delete(quest.id); state.retries.delete(quest.id); state.sig = ''; render(); log('join gave up after 2 retries: ' + task.name + ' · tick it to try again', 'err'); return; }
       state.seen.delete(quest.id); state.retries.set(quest.id, tries); state.retryUntil.set(quest.id, Date.now() + 15000); state.retryLog.unshift({ name: task.name, tries: tries, at: Date.now() }); state.retryLog = state.retryLog.slice(0, 5);
       state.sig = ''; render();
       log('join will be retried in 15s: ' + task.name, 'err');
@@ -111,7 +111,7 @@
   function claimOutcome(res) { const body = res && (res.body !== undefined ? res.body : res); if (!body || typeof body !== 'object') return { ok: true, note: '', at: '' }; const errors = Array.isArray(body.errors) ? body.errors : [], nested = body.user_status || body.userStatus || body.quest_user_status || body.questUserStatus || {}, status = nested && typeof nested === 'object' ? nested : {}, hasAt = 'claimed_at' in body || 'claimedAt' in body || 'claimed_at' in status || 'claimedAt' in status, at = body.claimed_at || body.claimedAt || status.claimed_at || status.claimedAt || '', first = errors[0], note = errors.length ? String((first && (first.message || first.code)) || 'reward error') : ''; return { ok: hasAt ? Boolean(at) : !errors.length, note, at }; }
   const stalls = new Map();
   async function claim(quest, manual) {
-    if (!quest || claimBusy.has(quest.id)) return;
+    if (!quest || claimBusy.has(quest.id)) return; if (!state.running) { log('press Start first · claims run while the panel is started', 'warn'); return; }
     claimBusy.add(quest.id);
     const name = taskOf(quest) ? taskOf(quest).name : quest.id;
     let hit = null, lastErr = null, captcha = false, already = false, tries = 0;
@@ -193,7 +193,7 @@
       if (!state.running) return;
       if (suspendedStop(state.mods)) return;
       if (!coolDownLeft()) {
-        const fresh = refreshQuests(state.mods); if (fresh.length) state.quests = fresh;
+        const fresh = refreshQuests(state.mods); if (fresh.length) state.quests = mergeRefresh(state.quests, fresh);
         const quest = nextVideoQuest();
         render(); if (quest) await videoTick(quest, taskOf(quest));
       } else { render(); }
@@ -206,13 +206,13 @@
   // Canary derives quest eligibility from the visible and candidate views, not only from getRunningGames: a game missing from those never gets a heartbeat scheduled, which is why patching two methods parked every play quest at 0 %.
   const PATCHED = ['getRunningGames', 'getGameForPID', 'getVisibleGame', 'getVisibleRunningGames', 'getRunningDiscordApplicationIds', 'getCandidateGames'];
   // Discord matches a running process against the game's real executable path from its public app list. A stand-in named after the real game and its real exe looks like the game, not like a custom tool.
-  const gameDataCache = new Map(), gameDataReady = new Map();
+  const gameDataCache = new Map(), gameDataReady = new Map(), gameDataAt = new Map(), GAME_DATA_RETRY_MS = 300000;
   function cleanGameName(name) { return String(name || '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim() || 'Game'; }
   function pickExecutable(executables, cleanName) { const loose = (v) => String(v).replace(/[^a-z0-9]/gi, '').toLowerCase(), fallback = cleanName.replace(/\s+/g, '') + '.exe', win = (Array.isArray(executables) ? executables : []).filter((x) => x && x.os === 'win32' && typeof x.name === 'string' && x.name.length > 0).map((x) => x.name.replace('>', '').replace(/\\/g, '/')); if (!win.length) return { exeName: fallback, relPath: cleanName + '/' + fallback }; const rank = (n) => [(/(^|[-_./ ])test([-_. ]|\.exe$)/i.test(n) ? '1' : '0'), (/launcher/i.test(n) ? '1' : '0'), (n.includes('/') ? '1' : '0'), n].join(''), chosen = win.slice().sort((a, b) => (rank(a) < rank(b) ? -1 : rank(a) > rank(b) ? 1 : 0))[0], parts = chosen.split('/').filter(Boolean), exeName = parts[parts.length - 1], dirs = parts.slice(0, -1), rooted = dirs.length > 0 && loose(dirs[0]) === loose(cleanName); return { exeName, relPath: (rooted ? parts : [cleanName, ...parts]).join('/') }; }
   function gameDataFrom(appData, appName) { const clean = cleanGameName((appData && appData.name) || appName), picked = pickExecutable(appData && appData.executables, clean), known = (Array.isArray(appData && appData.executables) ? appData.executables : []).some((x) => x && x.os === 'win32' && typeof x.name === 'string' && x.name.length > 0); return { name: (appData && appData.name) || appName || clean, icon: (appData && (appData.icon_hash || appData.iconHash || appData.icon)) || '', exeName: picked.exeName, exePath: 'c:/program files/' + picked.relPath.toLowerCase(), cmdLine: 'C:\\Program Files\\' + picked.relPath.replace(/\//g, '\\'), executables: [{ os: 'win32', name: picked.exeName, is_launcher: false }], known }; }
   function gameRow(res) { const body = res && (res.body !== undefined ? res.body : res), row = Array.isArray(body) ? body[0] : null; return row && typeof row === 'object' ? row : null; } function hasWinExe(row) { return Boolean(row && Array.isArray(row.executables) && row.executables.some((x) => x && x.os === 'win32' && typeof x.name === 'string' && x.name.length > 0)); }
   // December 2026: /applications/public stopped carrying executables. The client asks /games?game_ids=, so try that first and keep the old path as a fallback.
-  function loadGameData(mods, appId, appName) { const id = String(appId || ''); if (!id) return Promise.resolve(null); if (gameDataCache.has(id)) return gameDataCache.get(id); const api = mods && mods.api, paths = ['/games?game_ids=', '/applications/public?application_ids='], p = (async () => { let row = null; if (api && typeof api.get === 'function') { for (const path of paths) { let res = null; try { res = await api.get({ url: path + id }); } catch (err) { res = null; } const got = gameRow(res); if (got && !row) row = got; if (hasWinExe(got)) { row = got; break; } } } if (!hasWinExe(row) && typeof fetch === 'function') { for (const ver of ['v9', 'v10']) { for (const path of paths) { try { const out = await fetch('/api/' + ver + path + id, { credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' } }); if (out && out.ok) { const got = gameRow(await out.json()); if (got && !row) row = got; if (hasWinExe(got)) { row = got; break; } } } catch (err) { /* next */ } } if (hasWinExe(row)) break; } } const data = row ? gameDataFrom(row, appName) : null; if (data) gameDataReady.set(id, data); if (data && data.known === false) log('no exe listed for ' + data.name + ' · Discord may need the real game', 'warn'); return data; })(); gameDataCache.set(id, p); p.then((data) => { if (!data) gameDataCache.delete(id); }, () => { gameDataCache.delete(id); }); return p; }
+  function loadGameData(mods, appId, appName) { const id = String(appId || ''); if (!id) return Promise.resolve(null); const cached = gameDataCache.get(id); if (cached) { const ready = gameDataReady.get(id); if (!ready || ready.known !== false || Date.now() - (gameDataAt.get(id) || 0) < GAME_DATA_RETRY_MS) return cached; gameDataCache.delete(id); } const api = mods && mods.api, paths = ['/games?game_ids=', '/applications/public?application_ids='], p = (async () => { let row = null; if (api && typeof api.get === 'function') { for (const path of paths) { let res = null; try { res = await api.get({ url: path + id }); } catch (err) { res = null; } const got = gameRow(res); if (got && !row) row = got; if (hasWinExe(got)) { row = got; break; } } } if (!hasWinExe(row) && typeof fetch === 'function') { for (const ver of ['v9', 'v10']) { for (const path of paths) { try { const out = await fetch('/api/' + ver + path + id, { credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' } }); if (out && out.ok) { const got = gameRow(await out.json()); if (got && !row) row = got; if (hasWinExe(got)) { row = got; break; } } } catch (err) { /* next */ } } if (hasWinExe(row)) break; } } const data = row ? gameDataFrom(row, appName) : null; if (data) { gameDataReady.set(id, data); gameDataAt.set(id, Date.now()); } if (data && data.known === false) log('no exe listed for ' + data.name + ' · Discord may need the real game', 'warn'); return data; })(); gameDataCache.set(id, p); p.then((data) => { if (!data) gameDataCache.delete(id); }, () => { gameDataCache.delete(id); }); return p; }
   function applyGameData(game, data) { if (!game || !data) return; game.name = data.name; game.icon = data.icon; game.processName = data.name; game.exeName = data.exeName; game.exePath = data.exePath; game.cmdLine = data.cmdLine; game.executables = data.executables; } function gameDataNote(quest) { const task = taskOf(quest); if (!task || task.type !== 'GAME' || !task.appId) return ''; const data = gameDataReady.get(String(task.appId)); return data && data.known === false ? 'no exe listed · Discord may need the real game' : ''; }
   function fakeGame(appId, appName) {
     const id = appId || '000000000000000000';
@@ -325,14 +325,14 @@
       while (activityDriven(quest, task)) {
         if (suspendedStop(mods)) break;
         const res = await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: false });
-        mergeStatus(quest, res);
+        mergeStatus(quest, res); if (!(quest.userStatus && quest.userStatus.completedAt)) { state.sig = ''; render(); }
         const value = questValue(quest, task.key);
         if (quest.userStatus && quest.userStatus.completedAt) break;
         if (value > last) { last = value; idle = 0; } else idle++;
         if (idle >= 4) { log(task.name + ': Discord is not accepting activity beats', 'err'); stalled = true; break; }
         if (value >= task.target) break;
         if (!(await sleep(15000))) break;
-        const fresh = refreshQuests(mods); if (fresh.length) state.quests = fresh;
+        const fresh = refreshQuests(mods); if (fresh.length) state.quests = mergeRefresh(state.quests, fresh);
         quest = state.quests.find((q) => q.id === quest.id) || quest;
       }
       if (state.running && !stalled) await enqueue('/quests/' + quest.id + '/heartbeat', { stream_key: key, application_id: String(task.appId || ''), terminal: true });
