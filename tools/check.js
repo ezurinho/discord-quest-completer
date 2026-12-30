@@ -221,7 +221,11 @@ const invariants = [
   ['the repo agent tracks a failure streak', 'stat.streak = agentInt(stat.streak) + 1'],
   ['the repo agent cools down a blocked action', 'blocked.until = until'],
   ['the repo agent checks the round test scripts', "'round_scripts'"],
-  ['the repo agent syncs the newest round test script', 'sync_test_script']
+  ['the repo agent syncs the newest round test script', 'sync_test_script'],
+  ['the repo agent decays old outcomes by day', 'AGENT_HALF_LIFE_DAYS'],
+  ['the repo agent grows the cooldown after each failure', 'Math.min(4, Math.pow(2, Math.max(0, streak - 2)))'],
+  ['the repo agent checks every test file runs in check', "'check_tests'"],
+  ['the repo agent syncs missing check tests', 'sync_check_tests']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.59.0: quests on one game share one stand-in and Discord credits them in
+// 4.60.0: quests on one game share one stand-in and Discord credits them in
 // turns. A waiting quest keeps its stand-in past 3 minutes, says waiting turn
 // and shows no ETA; a quest with no credit for 25 minutes is skipped. Auto
 // claims use the paced claim queue, and game data that changes a stand-in is
@@ -53,7 +53,7 @@ function fakeMods(api) {
 }
 
 (async () => {
-  assert.equal(version, '4.59.0', 'the package carries the new version');
+  assert.equal(version, '4.60.0', 'the package carries the new version');
 
   // ---- a shared game quest waits its turn ----------------------------------
   const turnPanel = loadPanel([]);
@@ -235,9 +235,9 @@ function fakeMods(api) {
   assert.match(read('src/45-work-lanes.js'), /return claim\(quest\)\.catch/, 'a queued claim holds the action gap');
   assert.match(read('package.json'), /tools\/round457\.test\.js/, 'the new test is wired into npm run check');
   assert.match(read('package.json'), /"test:round457"/, 'the new test has its own npm script');
-  assert.match(read('CHANGELOG.md'), /## 4\.57\.0/, 'the changelog names 4.59.0');
-  assert.match(read('README.md'), /4\.57\.0/, 'the README names 4.59.0');
-  assert.match(read('docs/VERIFY.md'), /4\.57\.0/, 'VERIFY has the 4.59.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4\.57\.0/, 'the changelog names 4.60.0');
+  assert.match(read('README.md'), /4\.57\.0/, 'the README names 4.60.0');
+  assert.match(read('docs/VERIFY.md'), /4\.57\.0/, 'VERIFY has the 4.60.0 steps');
   assert.match(read('docs/ROUND87.md'), /Round 87 research/, 'ROUND87 has the round research');
   const lines = source.split('\n').length - 1;
   assert.ok(BUDGET - lines >= 25, 'the paste build keeps 25 free lines: ' + lines);

@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.59.0: a live enrolment block stops new joins and counts the quests that
+// 4.60.0: a live enrolment block stops new joins and counts the quests that
 // wait, a lifted block joins them, a join that gives up keeps its seen mark
 // until the card is ticked again, a refresh keeps the old config and
 // progress, a shared game stand-in is announced again for the new quest, an
@@ -108,7 +108,7 @@ function attachModules(panel, parts) {
 }
 
 (async () => {
-  assert.equal(version, '4.59.0', 'the package carries the new version');
+  assert.equal(version, '4.60.0', 'the package carries the new version');
 
   // ---- mergeRefresh keeps the old config and progress ----------------------
   const mergeApi = loadPanel([]).api;
@@ -403,9 +403,9 @@ function attachModules(panel, parts) {
   assert.match(read('src/45-work-lanes.js'), /tick it to try again/, 'a failed join says how to retry');
   assert.match(read('src/50-lanes.js'), /wasClosed && !enrollClosed/, 'a lifted block joins waiting quests');
   assert.match(read('package.json'), /tools\/round456\.test\.js/, 'the new test is wired into npm run check');
-  assert.match(read('CHANGELOG.md'), /## 4.59.0/, 'the changelog names 4.59.0');
-  assert.match(read('README.md'), /4.59.0/, 'the README names 4.59.0');
-  assert.match(read('docs/VERIFY.md'), /4.59.0/, 'VERIFY has the 4.59.0 steps');
+  assert.match(read('CHANGELOG.md'), /## 4.60.0/, 'the changelog names 4.60.0');
+  assert.match(read('README.md'), /4.60.0/, 'the README names 4.60.0');
+  assert.match(read('docs/VERIFY.md'), /4.60.0/, 'VERIFY has the 4.60.0 steps');
   assert.match(read('docs/ROUND86.md'), /Round 86 research/, 'ROUND86 has the round research');
   const lines = source.split('\n').length - 1;
   assert.ok(BUDGET - lines >= 25, 'the paste build keeps 25 free lines: ' + lines);

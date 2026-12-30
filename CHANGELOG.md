@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.60.0 — 2026-12-30
+
+- **Time-aware recency**: the recency-weighted rate now fades outcomes by age in whole days relative to the newest outcome of that kind (7 day half-life). Several runs on one day keep the positional weights; an outcome a week older counts half and two weeks older counts a quarter. A stale win or loss fades toward the all-time rate instead of dominating the score.
+- **Block cooldown grows**: the block cooldown starts at 6 hours on the second failure and doubles for each extra failure, capped at 24 hours. A success clears the block and resets the streak, so the next block starts at 6 hours again.
+- **New check and action**: `check_tests` checks that every `tools/*.test.js` file runs in `npm run check`; `sync_check_tests` appends the missing test steps to `package.json` safely and is idempotent. It also wired `copy-day.test.js`, `next-deadline.test.js` and `panel-dom.test.js` into `npm run check`.
+- **Docs and tests**: `docs/ROUND90.md`, README repo agent section, `docs/VERIFY.md` steps, new invariants in `tools/check.js`, version pins in round427–459 and `tools/round460.test.js`.
+
 ## 4.59.0 — 2026-12-29
 
 - **Repo agent learning**: the score now blends three rates with a prior weight of 4: the all-time Laplace rate for the kind, a recency-weighted rate over the last 8 outcomes of that kind (newest weight 1, then 1/2, 1/4, ...) and the Laplace rate for that exact kind and context. Recent wins and context wins lift a candidate faster; recent losses and context losses drop it faster.

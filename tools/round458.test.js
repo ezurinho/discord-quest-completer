@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.59.0: repo agent core, CLI, panel line and the learning loop.
+// 4.60.0: repo agent core, CLI, panel line and the learning loop.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -66,10 +66,10 @@ const cleanups = [];
 process.on('exit', () => { for (const dir of cleanups) { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (err) { /* best effort */ } } });
 
 // ---- version pins, docs and the build budget ------------------------------
-assert.equal(version, '4.59.0', 'the package carries the new version');
-assert.match(read('src/00-header.js'), /Discord Quest Completer 4\.59\.0/);
-assert.match(read('src/10-setup.js'), /const VERSION = '4\.59\.0'/);
-assert.match(read('README.md'), /Download-v4\.59\.0/);
+assert.equal(version, '4.60.0', 'the package carries the new version');
+assert.match(read('src/00-header.js'), /Discord Quest Completer 4\.60\.0/);
+assert.match(read('src/10-setup.js'), /const VERSION = '4\.60\.0'/);
+assert.match(read('README.md'), /Download-v4\.60\.0/);
 assert.match(read('README.md'), /## Repo agent/);
 assert.match(read('README.md'), /OBSERVE/);
 assert.match(read('README.md'), /DECIDE/);
@@ -80,9 +80,9 @@ assert.match(read('README.md'), /--dry-run/);
 assert.match(read('README.md'), /--json/);
 assert.match(read('README.md'), /\.agent\/memory\.json/);
 assert.match(read('README.md'), /agent: refresh checksums · hit rate 67% \(4\/6\) · 1 blocked/);
-assert.match(read('CHANGELOG.md'), /## 4\.59\.0/);
-assert.match(read('docs/VERIFY.md'), /\(4\.59\.0\)/);
-assert.match(read('docs/ROUND89.md'), /Round 89/);
+assert.match(read('CHANGELOG.md'), /## 4\.60\.0/);
+assert.match(read('docs/VERIFY.md'), /\(4\.60\.0\)/);
+assert.match(read('docs/ROUND90.md'), /Round 90/);
 assert.match(read('package.json'), /tools\/round458\.test\.js/);
 assert.match(read('package.json'), /"test:round458"/);
 assert.match(read('package.json'), /"agent": "node tools\/agent-cli\.mjs run"/);
@@ -94,7 +94,7 @@ assert.ok(roundFiles.length >= 31, 'the old round tests are present');
 for (const name of roundFiles) {
   const text = read('tools/' + name);
   assert.ok(!text.includes('4.57.0'), name + ' no longer pins 4.57.0');
-  assert.ok(text.includes('4.59.0'), name + ' pins 4.59.0');
+  assert.ok(text.includes('4.60.0'), name + ' pins 4.60.0');
 }
 const built = read('discord-quest-completer.js');
 const builtLines = built.split('\n').length - 1;
@@ -129,7 +129,7 @@ assert.equal(agent.kindTitle('unknown_kind'), 'unknown kind');
 assert.equal(agent.kindTitle(''), 'unknown');
 
 const baseObs = {
-  version: '4.59.0',
+  version: '4.60.0',
   checks: [
     { name: 'memory', ok: false, detail: 'memory is missing' },
     { name: 'checksums', ok: false, detail: 'hash mismatch' },
@@ -138,7 +138,7 @@ const baseObs = {
   tests: { total: 2, passed: 2, failed: 0, skipped: 0, command: 'node tools/panel-remount.test.js' }
 };
 const firstStorage = makeStorage();
-const firstEnv = agent.browserEnv({ storage: firstStorage, version: '4.59.0' });
+const firstEnv = agent.browserEnv({ storage: firstStorage, version: '4.60.0' });
 const firstCandidates = agent.decide(baseObs, { env: firstEnv });
 assert.equal(firstCandidates.length, 2);
 assert.equal(firstCandidates[0].kind, 'repair_memory');
@@ -152,7 +152,7 @@ for (const key of ['id', 'kind', 'context', 'title', 'reason', 'base', 'score', 
 const learnedMemory = { version: 1, stats: { refresh_checksums: { wins: 4, losses: 0, tries: 4, last: '2026-12-29T20:00:00Z' } }, blocked: [], history: [] };
 assert.equal(agent.rate(learnedMemory, 'refresh_checksums'), 5 / 6);
 const learnedStorage = makeStorage({ 'dqc-agent-memory': JSON.stringify(learnedMemory) });
-const learnedEnv = agent.browserEnv({ storage: learnedStorage, version: '4.59.0' });
+const learnedEnv = agent.browserEnv({ storage: learnedStorage, version: '4.60.0' });
 const learnedCandidates = agent.decide(baseObs, { env: learnedEnv });
 assert.equal(learnedCandidates[0].kind, 'refresh_checksums', 'a higher learned rate changes the chosen candidate');
 assert.equal(learnedCandidates[1].kind, 'repair_memory');
@@ -160,7 +160,7 @@ assert.ok(learnedCandidates[0].score > firstCandidates[1].score, 'the learned sc
 assert.ok(Math.abs(learnedCandidates[0].score - 0.84 * (0.25 + 0.75 * 5 / 6)) < 1e-9);
 
 const simStorage = makeStorage();
-const simEnv = agent.browserEnv({ storage: simStorage, version: '4.59.0' });
+const simEnv = agent.browserEnv({ storage: simStorage, version: '4.60.0' });
 const simCandidate = { kind: 'refresh_checksums', context: 'SHA256SUMS.txt', score: 0.525 };
 const afterWin = agent.learn(simCandidate, { ok: true, detail: 'refreshed' }, { env: simEnv, ts: '2026-12-29T21:00:00Z' });
 assert.equal(afterWin.hit_rate, 1);
@@ -190,7 +190,7 @@ assert.equal(agent.line({ version: 1, stats: { weird_kind: { wins: 0, losses: 1,
 
 // ---- two failures block, a success clears the block -----------------------
 const blockStorage = makeStorage();
-const blockEnv = agent.browserEnv({ storage: blockStorage, version: '4.59.0' });
+const blockEnv = agent.browserEnv({ storage: blockStorage, version: '4.60.0' });
 const englishCandidate = { kind: 'fix_english_copy', context: 'README.md', score: 0.34 };
 const failOnce = agent.learn(englishCandidate, { ok: false, detail: 'manual translation needed' }, { env: blockEnv, ts: '2026-12-29T21:10:00Z' });
 assert.deepEqual(failOnce.blocked, []);
@@ -212,8 +212,8 @@ assert.equal(clear.per_kind.fix_english_copy.rate, (1 + 1) / (1 + 4 + 2));
 
 // A failure streak counts only the outcomes of that kind and context.
 const streakStorage = makeStorage();
-const streakEnv = agent.browserEnv({ storage: streakStorage, version: '4.59.0' });
-const cA = { kind: 'fix_docs_round', context: 'docs/ROUND89.md', score: 0.3 };
+const streakEnv = agent.browserEnv({ storage: streakStorage, version: '4.60.0' });
+const cA = { kind: 'fix_docs_round', context: 'docs/ROUND90.md', score: 0.3 };
 const cB = { kind: 'refresh_checksums', context: 'SHA256SUMS.txt', score: 0.4 };
 agent.learn(cA, { ok: false, detail: 'fail 1' }, { env: streakEnv, ts: '2026-12-29T22:00:00Z' });
 agent.learn(cB, { ok: true, detail: 'other action worked' }, { env: streakEnv, ts: '2026-12-29T22:01:00Z' });
@@ -349,32 +349,32 @@ assert.equal(browserNoStorage.memoryWrite('x'), false);
 assert.equal(browserNoStorage.storageOk(), false);
 assert.equal(browserNoStorage.version, 'unknown');
 const throwingStorage = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); }, removeItem() { throw new Error('blocked'); } };
-const browserBlocked = agent.browserEnv({ storage: throwingStorage, version: '4.59.0' });
+const browserBlocked = agent.browserEnv({ storage: throwingStorage, version: '4.60.0' });
 assert.equal(browserBlocked.memoryRead(), null);
 assert.equal(browserBlocked.memoryWrite('x'), false);
 assert.equal(browserBlocked.storageOk(), false);
 
 // ---- observation and decision branches with a fake environment ------------
 const goodFiles = {
-  'package.json': JSON.stringify({ version: '4.59.0', scripts: { check: 'node tools/round457.test.js', 'test:round457': 'node tools/round457.test.js' }, devDependencies: { a: '^1.2.0', b: '~2.0.0', c: '3.0.0', d: '>=1' } }),
-  'package-lock.json': JSON.stringify({ version: '4.59.0', packages: { '': { version: '4.59.0' }, 'node_modules/a': { version: '1.2.3' }, 'node_modules/b': { version: '2.0.5' }, 'node_modules/c': { version: '3.0.0' }, 'node_modules/d': { version: '9.0.0' } } }),
-  'src/00-header.js': '/* Discord Quest Completer 4.59.0 — paste */\n',
-  'src/10-setup.js': "const VERSION = '4.59.0';\n",
-  'README.md': 'badge Download-v4.59.0 link releases/tag/v4.59.0\n',
+  'package.json': JSON.stringify({ version: '4.60.0', scripts: { check: 'node tools/round457.test.js && node tools/round416.test.js', 'test:round457': 'node tools/round457.test.js' }, devDependencies: { a: '^1.2.0', b: '~2.0.0', c: '3.0.0', d: '>=1' } }),
+  'package-lock.json': JSON.stringify({ version: '4.60.0', packages: { '': { version: '4.60.0' }, 'node_modules/a': { version: '1.2.3' }, 'node_modules/b': { version: '2.0.5' }, 'node_modules/c': { version: '3.0.0' }, 'node_modules/d': { version: '9.0.0' } } }),
+  'src/00-header.js': '/* Discord Quest Completer 4.60.0 — paste */\n',
+  'src/10-setup.js': "const VERSION = '4.60.0';\n",
+  'README.md': 'badge Download-v4.60.0 link releases/tag/v4.60.0\n',
   'SHA256SUMS.txt': agent.sha256('js') + '  discord-quest-completer.js\n' + agent.sha256('user') + '  discord-quest-completer.user.js\n',
   'discord-quest-completer.js': 'js',
   'discord-quest-completer.user.js': 'user',
-  'CHANGELOG.md': '## 4.59.0 — 2026-12-29\n',
-  'docs/VERIFY.md': '## Repo agent (4.59.0)\n',
-  'docs/ROUND89.md': '# Round 89 — repo agent\n',
-  'tools/round457.test.js': "assert.equal(version, '4.59.0');\n",
+  'CHANGELOG.md': '## 4.60.0 — 2026-12-29\n',
+  'docs/VERIFY.md': '## Repo agent (4.60.0)\n',
+  'docs/ROUND90.md': '# Round 90 — repo agent\n',
+  'tools/round457.test.js': "assert.equal(version, '4.60.0');\n",
   'tools/round416.test.js': '// old test with no version pin',
   'tools/build.js': '', 'tools/build-userscript.js': '', 'tools/check.js': '', 'tools/check-english.js': '', 'tools/english-comments.test.js': '', 'tools/readme.test.js': '', 'tools/panel-map.test.js': '', 'tools/panel-remount.test.js': '', 'tools/budget.js': 'module.exports = 1600;\n'
 };
 const happyRuns = {
   'tools/build.js --check': { status: 0, stdout: 'ok', stderr: '' },
   'tools/build-userscript.js --check': { status: 0, stdout: 'ok', stderr: '' },
-  'tools/check.js': { status: 0, stdout: 'check     ok    v4.59.0\n', stderr: '' },
+  'tools/check.js': { status: 0, stdout: 'check     ok    v4.60.0\n', stderr: '' },
   'tools/check-english.js': { status: 0, stdout: 'english ok\n', stderr: '' },
   'tools/english-comments.test.js': { status: 0, stdout: 'english ok\n', stderr: '' },
   'tools/readme.test.js': { status: 0, stdout: 'README ok\n', stderr: '' },
@@ -384,12 +384,13 @@ const happyRuns = {
 const happyLists = { '.github/workflows': ['check.yml', 'panel.yaml', 'notes.txt'], tools: ['round457.test.js', 'round416.test.js', 'other.js'] };
 const happyEnv = fakeNodeEnv(goodFiles, { runs: happyRuns, lists: happyLists, memory: JSON.stringify(agent.memoryDefault()) + '\n' });
 const happyObs = agent.observe({ env: happyEnv, ci: false });
-assert.equal(happyObs.version, '4.59.0');
+assert.equal(happyObs.version, '4.60.0');
 assert.equal(happyObs.tests.total, 2);
 assert.equal(happyObs.tests.passed, 2);
 assert.equal(happyObs.tests.failed, 0);
-assert.equal(happyObs.checks.length, 10);
+assert.equal(happyObs.checks.length, 11);
 assert.ok(happyObs.checks.every((check) => check.ok), 'the fake repo is healthy: ' + JSON.stringify(happyObs.checks.filter((c) => !c.ok)));
+assert.equal(happyObs.checks.find((c) => c.name === 'check_tests').detail, 'every test file runs in check');
 assert.equal(happyObs.errors.length, 0);
 assert.deepEqual(happyObs.deps, { missing: 0, outdated: 0, pinned: 4 });
 assert.deepEqual(happyObs.ci, { workflows: ['check', 'panel'], state: 'unknown', detail: 'not checked' });
@@ -423,13 +424,13 @@ assert.equal(noPkgObs.checks.find((c) => c.name === 'version_sync').detail, 'pac
 assert.deepEqual(noPkgObs.deps, { missing: 0, outdated: 0, pinned: 0 });
 const badPkg = fakeNodeEnv({ 'package.json': '{bad' }, { runs: {}, lists: {} });
 assert.equal(agent.observe({ env: badPkg, ci: false, tests: false }).version, '');
-const emptyDeps = fakeNodeEnv({ 'package.json': JSON.stringify({ version: '4.59.0' }) }, { runs: {}, lists: {} });
+const emptyDeps = fakeNodeEnv({ 'package.json': JSON.stringify({ version: '4.60.0' }) }, { runs: {}, lists: {} });
 assert.deepEqual(agent.observe({ env: emptyDeps, ci: false, tests: false }).deps, { missing: 0, outdated: 0, pinned: 0 });
-const noLock = fakeNodeEnv({ 'package.json': JSON.stringify({ version: '4.59.0', devDependencies: { a: '1.0.0' } }) }, { runs: {}, lists: {} });
+const noLock = fakeNodeEnv({ 'package.json': JSON.stringify({ version: '4.60.0', devDependencies: { a: '1.0.0' } }) }, { runs: {}, lists: {} });
 assert.deepEqual(agent.observe({ env: noLock, ci: false, tests: false }).deps, { missing: 1, outdated: 0, pinned: 0 });
-const badLock = fakeNodeEnv({ 'package.json': JSON.stringify({ version: '4.59.0', dependencies: { a: '1.0.0' } }), 'package-lock.json': 'bad' }, { runs: {}, lists: {} });
+const badLock = fakeNodeEnv({ 'package.json': JSON.stringify({ version: '4.60.0', dependencies: { a: '1.0.0' } }), 'package-lock.json': 'bad' }, { runs: {}, lists: {} });
 assert.deepEqual(agent.observe({ env: badLock, ci: false, tests: false }).deps, { missing: 1, outdated: 0, pinned: 0 });
-const outdatedEnv = fakeNodeEnv({ 'package.json': JSON.stringify({ version: '4.59.0', devDependencies: { a: '^2.0.0', b: '~1.0.0', c: '1.0.0' } }), 'package-lock.json': JSON.stringify({ version: '4.59.0', packages: { '': { version: '4.59.0' }, 'node_modules/a': { version: '1.0.0' }, 'node_modules/b': { version: '1.1.0' }, 'node_modules/c': { version: '1.0.0' }, 'node_modules/d': 'bad' } }) }, { runs: {}, lists: {} });
+const outdatedEnv = fakeNodeEnv({ 'package.json': JSON.stringify({ version: '4.60.0', devDependencies: { a: '^2.0.0', b: '~1.0.0', c: '1.0.0' } }), 'package-lock.json': JSON.stringify({ version: '4.60.0', packages: { '': { version: '4.60.0' }, 'node_modules/a': { version: '1.0.0' }, 'node_modules/b': { version: '1.1.0' }, 'node_modules/c': { version: '1.0.0' }, 'node_modules/d': 'bad' } }) }, { runs: {}, lists: {} });
 assert.deepEqual(agent.observe({ env: outdatedEnv, ci: false, tests: false }).deps, { missing: 0, outdated: 2, pinned: 3 });
 
 // Failure detail extraction from the real tools.
@@ -440,7 +441,7 @@ const failEnv = fakeNodeEnv(goodFiles, {
     ...happyRuns,
     'tools/check.js': { status: 1, stderr: 'check     fail  the artifact is out of sync with src/\n' },
     'tools/check-english.js': { status: 1, stderr: 'README.md:12: non-English word in user-facing copy: la\n' },
-    'tools/readme.test.js': { status: 1, stderr: 'README/code agreement failed:\n - README says 4.57.0, package.json says 4.59.0\n' },
+    'tools/readme.test.js': { status: 1, stderr: 'README/code agreement failed:\n - README says 4.57.0, package.json says 4.60.0\n' },
     'tools/panel-map.test.js': { status: 1, stderr: 'AssertionError: row mismatch\n' }
   }
 });
@@ -448,7 +449,7 @@ failEnv.memoryRead = () => 'bad json';
 const failObs = agent.observe({ env: failEnv, ci: false, tests: true });
 assert.equal(failObs.checks.find((c) => c.name === 'tools_check').detail, 'the artifact is out of sync with src/');
 assert.match(failObs.checks.find((c) => c.name === 'english').detail, /non-English word/);
-assert.equal(failObs.checks.find((c) => c.name === 'readme_truth').detail, 'README says 4.57.0, package.json says 4.59.0');
+assert.equal(failObs.checks.find((c) => c.name === 'readme_truth').detail, 'README says 4.57.0, package.json says 4.60.0');
 assert.match(failObs.checks.find((c) => c.name === 'panel_map').detail, /row mismatch/);
 assert.equal(failObs.checks.find((c) => c.name === 'memory').ok, false);
 assert.ok(failObs.errors.length > 0 && failObs.errors.length <= 10);
@@ -461,7 +462,7 @@ assert.ok(failCandidates.some((c) => c.kind === 'refresh_panel_map'));
 for (const candidate of failCandidates) assert.ok(candidate.score <= candidate.base, 'score never outruns base');
 
 // Other observation branches: missing tools, build failures, bad version pins, bad sums, docs gaps.
-const bareEnv = fakeNodeEnv({ 'package.json': JSON.stringify({ version: '4.59.0' }), 'README.md': 'no badge', 'src/00-header.js': 'no banner', 'src/10-setup.js': 'no version', 'package-lock.json': '{bad', 'SHA256SUMS.txt': 'bad line\n' + agent.sha256('wrong') + '  discord-quest-completer.js\n', 'discord-quest-completer.user.js': 'user', 'CHANGELOG.md': 'nothing', 'docs/VERIFY.md': 'nothing', 'docs/ROUND89.md': 'nothing', 'tools/round458.test.js': "assert.equal(version, '" + oldVersion + "');\n" }, { lists: { tools: ['round458.test.js', 'other.js'] }, memory: '[]' });
+const bareEnv = fakeNodeEnv({ 'package.json': JSON.stringify({ version: '4.60.0' }), 'README.md': 'no badge', 'src/00-header.js': 'no banner', 'src/10-setup.js': 'no version', 'package-lock.json': '{bad', 'SHA256SUMS.txt': 'bad line\n' + agent.sha256('wrong') + '  discord-quest-completer.js\n', 'discord-quest-completer.user.js': 'user', 'CHANGELOG.md': 'nothing', 'docs/VERIFY.md': 'nothing', 'docs/ROUND90.md': 'nothing', 'tools/round458.test.js': "assert.equal(version, '" + oldVersion + "');\n" }, { lists: { tools: ['round458.test.js', 'other.js'] }, memory: '[]' });
 bareEnv.read = ((orig) => (rel) => (rel === 'package-lock.json' ? '{bad' : orig(rel)))(bareEnv.read);
 const bareObs = agent.observe({ env: bareEnv, ci: false, tests: true });
 assert.match(bareObs.checks.find((c) => c.name === 'version_sync').detail, /package-lock\.json/);
@@ -476,7 +477,7 @@ assert.equal(bareObs.checks.find((c) => c.name === 'readme_truth').detail, 'tool
 assert.equal(bareObs.checks.find((c) => c.name === 'panel_map').detail, 'tools/panel-map.test.js is missing');
 assert.match(bareObs.checks.find((c) => c.name === 'checksums').detail, /discord-quest-completer.js is missing/);
 assert.match(bareObs.checks.find((c) => c.name === 'checksums').detail, /is not listed/);
-assert.match(bareObs.checks.find((c) => c.name === 'docs').detail, /docs\/ROUND89\.md/);
+assert.match(bareObs.checks.find((c) => c.name === 'docs').detail, /docs\/ROUND90\.md/);
 assert.match(bareObs.checks.find((c) => c.name === 'docs').detail, /CHANGELOG\.md/);
 assert.match(bareObs.checks.find((c) => c.name === 'docs').detail, /docs\/VERIFY\.md/);
 assert.equal(bareObs.tests.command, 'node tools/panel-remount.test.js');
@@ -488,7 +489,7 @@ assert.ok(bareDecided.some((c) => c.kind === 'sync_version_pin' && c.context ===
 assert.ok(bareDecided.some((c) => c.kind === 'sync_version_pin' && c.context === 'README.md'));
 assert.ok(bareDecided.some((c) => c.kind === 'sync_version_pin' && c.context === 'tools/round458.test.js'));
 assert.ok(bareDecided.some((c) => c.kind === 'repair_tools_check'));
-assert.ok(bareDecided.some((c) => c.kind === 'fix_docs_round' && c.context === 'docs/ROUND89.md'));
+assert.ok(bareDecided.some((c) => c.kind === 'fix_docs_round' && c.context === 'docs/ROUND90.md'));
 assert.ok(bareDecided.some((c) => c.kind === 'fix_docs_round' && c.context === 'CHANGELOG.md'));
 assert.ok(bareDecided.some((c) => c.kind === 'fix_docs_round' && c.context === 'docs/VERIFY.md'));
 
@@ -510,9 +511,9 @@ assert.match(agent.observe({ env: missingBuilt, ci: false, tests: false }).check
 const noSums = fakeNodeEnv({ ...goodFiles, 'SHA256SUMS.txt': undefined }, { runs: happyRuns, lists: happyLists, memory: JSON.stringify(agent.memoryDefault()) });
 noSums.read = (rel) => (rel === 'SHA256SUMS.txt' ? null : (goodFiles[rel] === undefined ? null : goodFiles[rel]));
 assert.equal(agent.observe({ env: noSums, ci: false, tests: false }).checks.find((c) => c.name === 'checksums').detail, 'SHA256SUMS.txt is missing');
-const toolsCheckBanner = fakeNodeEnv(goodFiles, { runs: { ...happyRuns, 'tools/check.js': { status: 1, stderr: 'check     fail  banner 4.57.0 != package 4.59.0\n' } }, lists: happyLists, memory: JSON.stringify(agent.memoryDefault()) });
+const toolsCheckBanner = fakeNodeEnv(goodFiles, { runs: { ...happyRuns, 'tools/check.js': { status: 1, stderr: 'check     fail  banner 4.57.0 != package 4.60.0\n' } }, lists: happyLists, memory: JSON.stringify(agent.memoryDefault()) });
 assert.ok(agent.decide(agent.observe({ env: toolsCheckBanner, ci: false, tests: false }), { env: toolsCheckBanner }).some((c) => c.kind === 'sync_version_pin' && c.context === 'src/00-header.js'));
-const toolsCheckVersion = fakeNodeEnv(goodFiles, { runs: { ...happyRuns, 'tools/check.js': { status: 1, stderr: 'check     fail  VERSION 4.57.0 != package 4.59.0\n' } }, lists: happyLists, memory: JSON.stringify(agent.memoryDefault()) });
+const toolsCheckVersion = fakeNodeEnv(goodFiles, { runs: { ...happyRuns, 'tools/check.js': { status: 1, stderr: 'check     fail  VERSION 4.57.0 != package 4.60.0\n' } }, lists: happyLists, memory: JSON.stringify(agent.memoryDefault()) });
 assert.ok(agent.decide(agent.observe({ env: toolsCheckVersion, ci: false, tests: false }), { env: toolsCheckVersion }).some((c) => c.kind === 'sync_version_pin' && c.context === 'src/10-setup.js'));
 const toolsCheckSync = fakeNodeEnv(goodFiles, { runs: { ...happyRuns, 'tools/check.js': { status: 1, stderr: 'check     fail  the artifact is out of sync with src/\n' } }, lists: happyLists, memory: JSON.stringify(agent.memoryDefault()) });
 assert.ok(agent.decide(agent.observe({ env: toolsCheckSync, ci: false, tests: false }), { env: toolsCheckSync }).some((c) => c.kind === 'rebuild_artifacts' && c.context === 'artifacts'));
@@ -538,9 +539,9 @@ assert.equal(agent.runTests(fakeNodeEnv(goodFiles, { lists: happyLists }), { tes
 
 // History losses show in observation errors and browser observation branches.
 const lossMemory = JSON.stringify({ version: 1, stats: { fix_english_copy: { wins: 0, losses: 2, tries: 2, last: 't' } }, blocked: [{ kind: 'fix_english_copy', context: 'README.md', failures: 2, since: 't' }], history: [{ ts: 't1', kind: 'fix_english_copy', context: 'README.md', score: 0.3, ok: false, detail: 'one' }, { ts: 't2', kind: 'fix_english_copy', context: 'README.md', score: 0.3, ok: false, detail: 'two' }] });
-const lossEnv = agent.browserEnv({ storage: makeStorage({ 'dqc-agent-memory': lossMemory }), version: '4.59.0' });
+const lossEnv = agent.browserEnv({ storage: makeStorage({ 'dqc-agent-memory': lossMemory }), version: '4.60.0' });
 const lossObs = agent.observe({ env: lossEnv });
-assert.equal(lossObs.version, '4.59.0');
+assert.equal(lossObs.version, '4.60.0');
 assert.equal(lossObs.tests.command, 'browser panel');
 assert.equal(lossObs.errors.length, 2);
 assert.ok(lossObs.errors[0].startsWith('last failure fix_english_copy'));
@@ -573,7 +574,7 @@ fs.mkdirSync(path.dirname(memoryFile), { recursive: true });
 fs.writeFileSync(memoryFile, JSON.stringify(agent.memoryDefault(), null, 2) + '\n');
 const setupFile = path.join(chainDir, 'src', '10-setup.js');
 const setupBefore = fs.readFileSync(setupFile, 'utf8');
-fs.writeFileSync(setupFile, setupBefore.replace("const VERSION = '4.59.0';", "const VERSION = '" + oldVersion + "';").replace('VIDEO_MIN_MS = 7000', 'VIDEO_MIN_MS = 7001'));
+fs.writeFileSync(setupFile, setupBefore.replace("const VERSION = '4.60.0';", "const VERSION = '" + oldVersion + "';").replace('VIDEO_MIN_MS = 7000', 'VIDEO_MIN_MS = 7001'));
 const memoryBefore = fs.readFileSync(memoryFile, 'utf8');
 const dryReport = agent.run_cycle({ root: chainDir, ci: false, tests: false, dryRun: true, ts: '2026-12-29T23:10:00Z' });
 assert.equal(dryReport.dry_run, true);
@@ -595,14 +596,14 @@ const cycle1 = agent.run_cycle({ root: chainDir, ci: false, tests: false, ts: '2
 assert.equal(cycle1.chosen.kind, 'sync_version_pin');
 assert.equal(cycle1.result.ok, true);
 assert.equal(cycle1.result.changed, true);
-assert.match(fs.readFileSync(setupFile, 'utf8'), /VERSION = '4\.59\.0'/);
+assert.match(fs.readFileSync(setupFile, 'utf8'), /VERSION = '4\.60\.0'/);
 assert.match(cycle1.report_line, /^agent: sync version pin in src\/10-setup\.js · hit rate 100% \(1\/1\) · 0 blocked$/);
 assert.equal(cycle1.memory.hit_rate, 1);
 assert.equal(cycle1.memory.tries, 1);
 const idemPin = agent.act(cycle1.chosen, { root: chainDir });
 assert.equal(idemPin.ok, true);
 assert.equal(idemPin.changed, false);
-assert.match(idemPin.detail, /already at 4\.59\.0/);
+assert.match(idemPin.detail, /already at 4\.60\.0/);
 
 // Real cycle 2: rebuild the stale artifacts.
 const cycle2 = agent.run_cycle({ root: chainDir, ci: false, tests: false, ts: '2026-12-29T23:12:00Z' });
@@ -610,7 +611,7 @@ assert.equal(cycle2.chosen.kind, 'rebuild_artifacts');
 assert.equal(cycle2.result.ok, true);
 assert.equal(cycle2.result.changed, true);
 assert.equal(cycle2.memory.tries, 2);
-assert.match(fs.readFileSync(path.join(chainDir, 'discord-quest-completer.js'), 'utf8'), /const VERSION = '4\.59\.0';/);
+assert.match(fs.readFileSync(path.join(chainDir, 'discord-quest-completer.js'), 'utf8'), /const VERSION = '4\.60\.0';/);
 const idemBuild = agent.act(cycle2.chosen, { root: chainDir });
 assert.equal(idemBuild.ok, true);
 assert.equal(idemBuild.changed, false);
@@ -670,15 +671,15 @@ const pinDir = copyRepo();
 cleanups.push(pinDir);
 const pinEnv = agent.nodeEnv({ root: pinDir });
 const lockPath = path.join(pinDir, 'package-lock.json');
-fs.writeFileSync(lockPath, fs.readFileSync(lockPath, 'utf8').replace(/"version": "4\.59\.0"/g, '"version": "4.57.0"'));
+fs.writeFileSync(lockPath, fs.readFileSync(lockPath, 'utf8').replace(/"version": "4\.60\.0"/g, '"version": "4.57.0"'));
 const headerPath = path.join(pinDir, 'src', '00-header.js');
-fs.writeFileSync(headerPath, fs.readFileSync(headerPath, 'utf8').replace('4.59.0', '4.57.0'));
+fs.writeFileSync(headerPath, fs.readFileSync(headerPath, 'utf8').replace('4.60.0', '4.57.0'));
 const pinSetup = path.join(pinDir, 'src', '10-setup.js');
-fs.writeFileSync(pinSetup, fs.readFileSync(pinSetup, 'utf8').replace("const VERSION = '4.59.0';", "const VERSION = '" + oldVersion + "';"));
+fs.writeFileSync(pinSetup, fs.readFileSync(pinSetup, 'utf8').replace("const VERSION = '4.60.0';", "const VERSION = '" + oldVersion + "';"));
 const pinReadme = path.join(pinDir, 'README.md');
-fs.writeFileSync(pinReadme, fs.readFileSync(pinReadme, 'utf8').replace('Download-v4.59.0', 'Download-v4.57.0').replace('releases/tag/v4.59.0', 'releases/tag/v4.57.0'));
+fs.writeFileSync(pinReadme, fs.readFileSync(pinReadme, 'utf8').replace('Download-v4.60.0', 'Download-v4.57.0').replace('releases/tag/v4.60.0', 'releases/tag/v4.57.0'));
 const pinRound = path.join(pinDir, 'tools', 'round457.test.js');
-fs.writeFileSync(pinRound, fs.readFileSync(pinRound, 'utf8').replace(/4\.59\.0/g, '4.57.0'));
+fs.writeFileSync(pinRound, fs.readFileSync(pinRound, 'utf8').replace(/4\.60\.0/g, '4.57.0'));
 for (const context of ['package-lock.json', 'src/00-header.js', 'src/10-setup.js', 'README.md', 'tools/round457.test.js']) {
   const fixed = agent.act({ kind: 'sync_version_pin', context }, { root: pinDir });
   assert.equal(fixed.ok, true, context + ' sync ok');
@@ -687,11 +688,11 @@ for (const context of ['package-lock.json', 'src/00-header.js', 'src/10-setup.js
   assert.equal(again.ok, true);
   assert.equal(again.changed, false, context + ' sync is idempotent');
 }
-assert.equal(JSON.parse(fs.readFileSync(lockPath, 'utf8')).version, '4.59.0');
-assert.equal(JSON.parse(fs.readFileSync(lockPath, 'utf8')).packages[''].version, '4.59.0');
-assert.match(fs.readFileSync(headerPath, 'utf8'), /4\.59\.0/);
-assert.match(fs.readFileSync(pinSetup, 'utf8'), /4\.59\.0/);
-assert.match(fs.readFileSync(pinReadme, 'utf8'), /Download-v4\.59\.0/);
+assert.equal(JSON.parse(fs.readFileSync(lockPath, 'utf8')).version, '4.60.0');
+assert.equal(JSON.parse(fs.readFileSync(lockPath, 'utf8')).packages[''].version, '4.60.0');
+assert.match(fs.readFileSync(headerPath, 'utf8'), /4\.60\.0/);
+assert.match(fs.readFileSync(pinSetup, 'utf8'), /4\.60\.0/);
+assert.match(fs.readFileSync(pinReadme, 'utf8'), /Download-v4\.60\.0/);
 assert.ok(!fs.readFileSync(pinRound, 'utf8').includes('4.57.0'));
 const pinObs = agent.observe({ root: pinDir, ci: false, tests: false });
 assert.equal(pinObs.checks.find((c) => c.name === 'version_sync').ok, true, pinObs.checks.find((c) => c.name === 'version_sync').detail);
@@ -701,10 +702,10 @@ assert.equal(unknownPin.detail, 'no version pin rule for package.json');
 const missingPin = agent.act({ kind: 'sync_version_pin', context: 'tools/round999.test.js' }, { root: pinDir });
 assert.equal(missingPin.ok, false);
 assert.equal(missingPin.detail, 'tools/round999.test.js is missing');
-const browserPin = agent.act({ kind: 'sync_version_pin', context: 'README.md' }, { env: agent.browserEnv({ storage: makeStorage(), version: '4.59.0' }) });
+const browserPin = agent.act({ kind: 'sync_version_pin', context: 'README.md' }, { env: agent.browserEnv({ storage: makeStorage(), version: '4.60.0' }) });
 assert.equal(browserPin.ok, false);
 assert.match(browserPin.detail, /CLI/);
-const pinFakeBase = { 'package.json': JSON.stringify({ version: '4.59.0' }), 'package-lock.json': '{bad', 'src/00-header.js': 'no banner', 'src/10-setup.js': 'no version', 'README.md': 'no badge', 'tools/round457.test.js': "assert.equal(version, '4.59.0');\n" };
+const pinFakeBase = { 'package.json': JSON.stringify({ version: '4.60.0' }), 'package-lock.json': '{bad', 'src/00-header.js': 'no banner', 'src/10-setup.js': 'no version', 'README.md': 'no badge', 'tools/round457.test.js': "assert.equal(version, '4.60.0');\n" };
 const pinFake = fakeNodeEnv(pinFakeBase);
 assert.match(agent.act({ kind: 'sync_version_pin', context: 'package-lock.json' }, { env: pinFake }).detail, /not valid JSON/);
 assert.match(agent.act({ kind: 'sync_version_pin', context: 'src/00-header.js' }, { env: pinFake }).detail, /banner version is missing/);
@@ -715,7 +716,7 @@ assert.equal(roundNoPin.ok, true);
 assert.equal(roundNoPin.changed, false);
 const noVersionPkg = fakeNodeEnv({ 'package.json': '{}' });
 assert.match(agent.act({ kind: 'sync_version_pin', context: 'README.md' }, { env: noVersionPkg }).detail, /version is missing/);
-const missingRead = fakeNodeEnv({ 'package.json': JSON.stringify({ version: '4.59.0' }) });
+const missingRead = fakeNodeEnv({ 'package.json': JSON.stringify({ version: '4.60.0' }) });
 assert.match(agent.act({ kind: 'sync_version_pin', context: 'README.md' }, { env: missingRead }).detail, /is missing/);
 const readmeDry = agent.act({ kind: 'sync_version_pin', context: 'README.md' }, { root: pinDir, dryRun: true });
 assert.equal(readmeDry.ok, true);
@@ -747,16 +748,16 @@ const mapBadFn = fakeNodeEnv({ 'docs/PANEL-MAP.md': '| `#x` | a | `missingFn()` 
 assert.match(agent.act({ kind: 'refresh_panel_map', context: 'docs/PANEL-MAP.md' }, { env: mapBadFn }).detail, /function missingFn\(\) not found in src\/a\.js/);
 const mapNoBudget = fakeNodeEnv({ 'docs/PANEL-MAP.md': '| `#x` | a | `foo()` | `src/a.js:1` | `b.js:1` |\n', 'src/a.js': 'function foo() {}\n', 'b.js': 'function foo() {}\n' });
 assert.equal(agent.act({ kind: 'refresh_panel_map', context: 'docs/PANEL-MAP.md' }, { env: mapNoBudget }).ok, true);
-assert.equal(agent.act({ kind: 'refresh_panel_map', context: 'docs/PANEL-MAP.md' }, { env: agent.browserEnv({ storage: makeStorage(), version: '4.59.0' }) }).ok, false);
+assert.equal(agent.act({ kind: 'refresh_panel_map', context: 'docs/PANEL-MAP.md' }, { env: agent.browserEnv({ storage: makeStorage(), version: '4.60.0' }) }).ok, false);
 
 const docsDir = copyRepo();
 cleanups.push(docsDir);
-assert.equal(agent.act({ kind: 'fix_docs_round', context: 'docs/ROUND89.md' }, { root: docsDir }).ok, true);
-fs.rmSync(path.join(docsDir, 'docs', 'ROUND89.md'));
-const docsBroken = agent.act({ kind: 'fix_docs_round', context: 'docs/ROUND89.md' }, { root: docsDir });
+assert.equal(agent.act({ kind: 'fix_docs_round', context: 'docs/ROUND90.md' }, { root: docsDir }).ok, true);
+fs.rmSync(path.join(docsDir, 'docs', 'ROUND90.md'));
+const docsBroken = agent.act({ kind: 'fix_docs_round', context: 'docs/ROUND90.md' }, { root: docsDir });
 assert.equal(docsBroken.ok, false);
-assert.match(docsBroken.detail, /add the missing docs section by hand: missing: docs\/ROUND89\.md/);
-const docsNoVersion = fakeNodeEnv({ 'package.json': '{}', 'docs/ROUND89.md': '# Round 89\n', 'CHANGELOG.md': 'x', 'docs/VERIFY.md': 'y' });
+assert.match(docsBroken.detail, /add the missing docs section by hand: missing: docs\/ROUND90\.md/);
+const docsNoVersion = fakeNodeEnv({ 'package.json': '{}', 'docs/ROUND90.md': '# Round 90\n', 'CHANGELOG.md': 'x', 'docs/VERIFY.md': 'y' });
 const docsNoVersionResult = agent.act({ kind: 'fix_docs_round', context: 'CHANGELOG.md' }, { env: docsNoVersion });
 assert.equal(docsNoVersionResult.ok, false);
 assert.match(docsNoVersionResult.detail, /CHANGELOG\.md/);
@@ -796,7 +797,7 @@ assert.match(memThrow.detail, /memory boom/);
 const readmeDir = copyRepo();
 cleanups.push(readmeDir);
 const readmePath = path.join(readmeDir, 'README.md');
-const readmeText = fs.readFileSync(readmePath, 'utf8').replace('releases/tag/v4.59.0', 'releases/tag/v4.57.0');
+const readmeText = fs.readFileSync(readmePath, 'utf8').replace('releases/tag/v4.60.0', 'releases/tag/v4.57.0');
 fs.writeFileSync(readmePath, readmeText);
 const readmeDryAct = agent.act({ kind: 'fix_readme_truth', context: 'README.md' }, { root: readmeDir, dryRun: true });
 assert.equal(readmeDryAct.ok, true);
@@ -805,8 +806,8 @@ assert.match(fs.readFileSync(readmePath, 'utf8'), /releases\/tag\/v4\.57\.0/);
 const readmeFixed = agent.act({ kind: 'fix_readme_truth', context: 'README.md' }, { root: readmeDir });
 assert.equal(readmeFixed.ok, true);
 assert.equal(readmeFixed.changed, true);
-assert.match(readmeFixed.detail, /synced README\.md to 4\.59\.0/);
-assert.match(fs.readFileSync(readmePath, 'utf8'), /releases\/tag\/v4\.59\.0/);
+assert.match(readmeFixed.detail, /synced README\.md to 4\.60\.0/);
+assert.match(fs.readFileSync(readmePath, 'utf8'), /releases\/tag\/v4\.60\.0/);
 assert.equal(agent.act({ kind: 'fix_readme_truth', context: 'README.md' }, { root: readmeDir }).ok, true);
 const readmeManualDir = copyRepo();
 cleanups.push(readmeManualDir);
@@ -817,9 +818,9 @@ assert.equal(readmeManual.ok, false);
 assert.match(readmeManual.detail, /manual README fix needed: README does not name the release asset/);
 const readmeMissing = agent.act({ kind: 'fix_readme_truth', context: 'README.md' }, { env: fakeNodeEnv({}) });
 assert.match(readmeMissing.detail, /readme\.test\.js is missing/);
-const readmeSecondFail = fakeNodeEnv({ 'package.json': JSON.stringify({ version: '4.59.0' }), 'README.md': 'badge Download-v4.59.0 link releases/tag/v4.59.0\n' }, { runs: { 'tools/readme.test.js': { status: 1, stderr: 'failed\n - README says 4.57.0, package.json says 4.59.0\n' } }, exists: ['tools/readme.test.js'] });
+const readmeSecondFail = fakeNodeEnv({ 'package.json': JSON.stringify({ version: '4.60.0' }), 'README.md': 'badge Download-v4.60.0 link releases/tag/v4.60.0\n' }, { runs: { 'tools/readme.test.js': { status: 1, stderr: 'failed\n - README says 4.57.0, package.json says 4.60.0\n' } }, exists: ['tools/readme.test.js'] });
 assert.equal(agent.act({ kind: 'fix_readme_truth', context: 'README.md' }, { env: readmeSecondFail }).ok, false);
-const readmeNoPkg = fakeNodeEnv({ 'README.md': 'x' }, { runs: { 'tools/readme.test.js': { status: 1, stderr: 'failed\n - README says 4.57.0, package.json says 4.59.0\n' } }, exists: ['tools/readme.test.js'] });
+const readmeNoPkg = fakeNodeEnv({ 'README.md': 'x' }, { runs: { 'tools/readme.test.js': { status: 1, stderr: 'failed\n - README says 4.57.0, package.json says 4.60.0\n' } }, exists: ['tools/readme.test.js'] });
 assert.equal(agent.act({ kind: 'fix_readme_truth', context: 'README.md' }, { env: readmeNoPkg }).ok, false);
 const readmeAlreadyOk = fakeNodeEnv({ 'README.md': 'x' }, { runs: { 'tools/readme.test.js': { status: 0, stdout: 'ok' } }, exists: ['tools/readme.test.js'] });
 assert.equal(agent.act({ kind: 'fix_readme_truth', context: 'README.md' }, { env: readmeAlreadyOk }).ok, true);
@@ -870,7 +871,7 @@ const sumMissingFile = copyRepo();
 cleanups.push(sumMissingFile);
 fs.rmSync(path.join(sumMissingFile, 'discord-quest-completer.user.js'));
 assert.match(agent.act({ kind: 'refresh_checksums', context: 'SHA256SUMS.txt' }, { root: sumMissingFile }).detail, /discord-quest-completer\.user\.js is missing/);
-assert.equal(agent.act({ kind: 'refresh_checksums', context: 'SHA256SUMS.txt' }, { env: agent.browserEnv({ storage: makeStorage(), version: '4.59.0' }) }).ok, false);
+assert.equal(agent.act({ kind: 'refresh_checksums', context: 'SHA256SUMS.txt' }, { env: agent.browserEnv({ storage: makeStorage(), version: '4.60.0' }) }).ok, false);
 
 const buildDir = copyRepo();
 cleanups.push(buildDir);
@@ -924,9 +925,9 @@ assert.match(testsFailAct.detail, /test failure: 1 of 2 failed/);
 assert.equal(agent.act({ kind: 'fix_failing_tests', context: 'x' }, { env: fakeNodeEnv({}) }).ok, false);
 assert.equal(agent.act({ kind: 'fix_failing_tests', context: 'x' }, { env: fakeNodeEnv({}, { node: false }) }).ok, false);
 
-const storageBrowser = agent.browserEnv({ storage: throwingStorage, version: '4.59.0' });
+const storageBrowser = agent.browserEnv({ storage: throwingStorage, version: '4.60.0' });
 assert.equal(agent.act({ kind: 'repair_storage', context: 'localStorage' }, { env: storageBrowser }).ok, false);
-assert.equal(agent.act({ kind: 'repair_storage', context: 'localStorage' }, { env: agent.browserEnv({ storage: makeStorage(), version: '4.59.0' }) }).ok, true);
+assert.equal(agent.act({ kind: 'repair_storage', context: 'localStorage' }, { env: agent.browserEnv({ storage: makeStorage(), version: '4.60.0' }) }).ok, true);
 
 // Act guard branches: no candidate, unknown kind and a thrown action.
 assert.equal(agent.act(null, { env: happyEnv }).ok, false);
@@ -941,7 +942,7 @@ const probeFailStorage = makeStorage();
 const probeSet = probeFailStorage.setItem, probeRemove = probeFailStorage.removeItem;
 probeFailStorage.setItem = (key, value) => { if (key === 'dqc-agent-probe') throw new Error('probe blocked'); probeSet(key, value); };
 probeFailStorage.removeItem = (key) => { if (key === 'dqc-agent-probe') throw new Error('probe blocked'); probeRemove(key); };
-const blockedBrowserEnv = agent.browserEnv({ storage: probeFailStorage, version: '4.59.0' });
+const blockedBrowserEnv = agent.browserEnv({ storage: probeFailStorage, version: '4.60.0' });
 const b1 = agent.run_cycle({ env: blockedBrowserEnv, ts: '2026-12-29T23:30:00Z' });
 assert.equal(b1.chosen.kind, 'repair_storage');
 assert.equal(b1.result.ok, false);
@@ -958,14 +959,14 @@ assert.equal(b3.report_line, 'agent: nothing to do · hit rate 0% (0/2) · 1 blo
 const b4 = agent.run_cycle({ env: blockedBrowserEnv, ts: '2026-12-29T23:33:00Z' });
 assert.equal(b4.chosen, null);
 assert.equal(b4.memory.tries, 2, 'a skipped cycle does not add a try');
-const deadStorage = agent.browserEnv({ storage: makeStorage({}, true), version: '4.59.0' });
+const deadStorage = agent.browserEnv({ storage: makeStorage({}, true), version: '4.60.0' });
 const dead = agent.run_cycle({ env: deadStorage, ts: '2026-12-29T23:34:00Z' });
 assert.equal(dead.chosen.kind, 'repair_storage');
 assert.equal(dead.result.ok, false);
 assert.equal(dead.memory.tries, 1, 'a blocked storage still reports the cycle outcome');
 
 const browserStorage = makeStorage();
-const browserCycleEnv = agent.browserEnv({ storage: browserStorage, version: '4.59.0' });
+const browserCycleEnv = agent.browserEnv({ storage: browserStorage, version: '4.60.0' });
 const bDry = agent.run_cycle({ env: browserCycleEnv, dryRun: true, ts: '2026-12-29T23:35:00Z' });
 assert.equal(bDry.chosen.kind, 'repair_memory');
 assert.equal(bDry.result.ok, true);
@@ -1053,12 +1054,12 @@ userPanel.context.__dqc.stop();
 
 // ---- real repo checks and the real run cycle ------------------------------
 const repoObs = agent.observe({ root, ci: false, tests: true, ts: '2026-12-29T23:40:00Z' });
-assert.equal(repoObs.version, '4.59.0');
+assert.equal(repoObs.version, '4.60.0');
 assert.ok(repoObs.tests.total >= 1, 'real tests ran');
 assert.equal(repoObs.tests.failed, 0);
 assert.equal(repoObs.tests.passed, repoObs.tests.total);
 assert.match(repoObs.tests.command, /panel-remount\.test\.js/);
-for (const name of ['version_sync', 'build_fresh', 'tools_check', 'english', 'readme_truth', 'checksums', 'docs', 'panel_map', 'memory']) {
+for (const name of ['version_sync', 'build_fresh', 'tools_check', 'english', 'readme_truth', 'checksums', 'docs', 'panel_map', 'check_tests', 'memory']) {
   const check = repoObs.checks.find((c) => c.name === name);
   assert.ok(check, 'real check ' + name + ' exists');
   assert.equal(check.ok, true, 'real check ' + name + ' passes: ' + check.detail);
@@ -1103,7 +1104,7 @@ assert.equal(cliDry.status, 0, cliDry.stderr);
 const dryJson = JSON.parse(cliDry.stdout);
 assert.equal(dryJson.dry_run, true);
 assert.equal(dryJson.chosen.kind, 'repair_memory');
-assert.equal(dryJson.observation.version, '4.59.0');
+assert.equal(dryJson.observation.version, '4.60.0');
 assert.ok(dryJson.observation.checks.length >= 9);
 assert.equal(fs.existsSync(path.join(cliDir, '.agent', 'memory.json')), false, 'CLI dry run writes no memory');
 const cliDryText = runNode([cli, 'run', '--dry-run'], { cwd: cliDir, env: cliEnv });
@@ -1172,7 +1173,7 @@ assert.match(cliBad.stderr, /unknown command "explode"/);
 
 // CLI real fix: break the setup version in the temp repo, run the CLI and see the pin fixed.
 const cliSetup = path.join(cliDir, 'src', '10-setup.js');
-fs.writeFileSync(cliSetup, fs.readFileSync(cliSetup, 'utf8').replace("const VERSION = '4.59.0';", "const VERSION = '" + oldVersion + "';"));
+fs.writeFileSync(cliSetup, fs.readFileSync(cliSetup, 'utf8').replace("const VERSION = '4.60.0';", "const VERSION = '" + oldVersion + "';"));
 const cliFix = runNode([cli, 'run', '--json'], { cwd: cliDir, env: cliEnv });
 assert.equal(cliFix.status, 0, cliFix.stderr);
 const fixJson = JSON.parse(cliFix.stdout);
@@ -1180,7 +1181,7 @@ assert.equal(fixJson.chosen.kind, 'sync_version_pin');
 assert.equal(fixJson.chosen.context, 'src/10-setup.js');
 assert.equal(fixJson.result.ok, true);
 assert.equal(fixJson.result.changed, true);
-assert.match(fs.readFileSync(cliSetup, 'utf8'), /VERSION = '4\.59\.0'/);
+assert.match(fs.readFileSync(cliSetup, 'utf8'), /VERSION = '4\.60\.0'/);
 const cliStatusAfter = runNode([cli, 'status', '--json'], { cwd: cliDir, env: cliEnv });
 assert.equal(JSON.parse(cliStatusAfter.stdout).per_kind.sync_version_pin.wins, 1);
 
@@ -1191,7 +1192,7 @@ fs.mkdirSync(path.join(cliBrokenDir, 'src'), { recursive: true });
 fs.mkdirSync(path.join(cliBrokenDir, 'tools'), { recursive: true });
 fs.copyFileSync(path.join(root, 'src', 'agent.js'), path.join(cliBrokenDir, 'src', 'agent.js'));
 fs.copyFileSync(path.join(root, 'tools', 'agent-cli.mjs'), path.join(cliBrokenDir, 'tools', 'agent-cli.mjs'));
-fs.writeFileSync(path.join(cliBrokenDir, 'package.json'), JSON.stringify({ version: '4.59.0' }));
+fs.writeFileSync(path.join(cliBrokenDir, 'package.json'), JSON.stringify({ version: '4.60.0' }));
 const cliBroken = runNode([path.join(cliBrokenDir, 'tools', 'agent-cli.mjs'), 'status', '--json'], { cwd: cliBrokenDir, env: cliEnv });
 assert.equal(cliBroken.status, 0, cliBroken.stderr);
 const brokenStatus = JSON.parse(cliBroken.stdout);

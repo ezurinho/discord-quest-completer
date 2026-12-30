@@ -1,3 +1,12 @@
+## Repo agent time decay, adaptive cooldown and check test sync (4.60.0)
+
+1. Run `node tools/agent-cli.mjs status`: the first line keeps `agent: ... · hit rate NN% (wins/tries) · N blocked`; each kind line still shows `rate`, `confidence` and `streak`, and a block shows its `retry after` time.
+2. Run `node tools/agent-cli.mjs run --dry-run --json`: the observation includes the new `check_tests` check with its `ms`, and every `tools/*.test.js` file is listed in `npm run check`. Nothing is written.
+3. Remove one test step from `package.json` `check`, run `node tools/agent-cli.mjs run`, and see `sync_check_tests` put the missing `node tools/<file>` steps back; run it again and the action reports no change.
+4. Make an action fail 3 times in a row: the block starts at 6 hours after the second failure, doubles to 12 hours on the third failure and caps at 24 hours; a success clears the block.
+5. Add history rows for one kind a week apart: `agent.recentRate()` gives the older outcome half the weight of the same-day positional weight.
+6. Run `npm run test:round460`, `npm run test:round459`, `npm run test:round458` and `npm run check`.
+
 ## Repo agent learning pass (4.59.0)
 
 1. Run `node tools/agent-cli.mjs status`: each kind line shows `rate`, `confidence` and `streak`; a block shows its `retry after` time. The first line keeps the shared format `agent: ... · hit rate NN% (wins/tries) · N blocked`.
