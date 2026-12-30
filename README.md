@@ -182,6 +182,8 @@ node tools/agent-cli.mjs status --json
 node tools/agent-cli.mjs reset-memory
 ```
 
+Add `--no-ci` to skip the GitHub CI read and `--no-tests` to skip the local test run.
+
 The CLI keeps its memory in `.agent/memory.json` (schema version 1: `stats`, `blocked`, `history` with the 200 newest outcomes). The panel keeps the same schema in local storage under `dqc-agent-memory` and shows one line in the footer; a click or Enter runs a browser cycle. The line looks like:
 
 ```text
