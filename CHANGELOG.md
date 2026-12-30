@@ -8,6 +8,7 @@
 - **Explore and report**: when the top candidate is blocked, the cycle picks the next open candidate and sets `explored: true` in the JSON report and in the CLI output.
 - **New check and action**: `round_scripts` checks that the newest `tools/roundNNN.test.js` has a `test:roundNNN` script and runs in `npm run check`; `sync_test_script` fixes `package.json` safely and is idempotent.
 - **Observation**: each check carries `ms`, the observation carries `duration_ms`, and when `tools/check.js` passes its own build check replaces the separate `tools/build.js --check` spawn.
+- **Check speed**: `npm run check` no longer runs the same smoke modes twice; `tools/smoke-modes.test.js` already runs all 15 with a result-line check, so the check job keeps headroom under its 10 minute limit.
 - **Docs and tests**: `docs/ROUND89.md`, README repo agent section, `docs/VERIFY.md` steps, new invariants in `tools/check.js`, version pins in round427–458 and `tools/round459.test.js`.
 
 ## 4.58.0 — 2026-12-29
