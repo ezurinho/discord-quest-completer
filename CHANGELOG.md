@@ -1,3 +1,10 @@
+## 4.62.0 — 2026-12-30
+
+- **Workflow pin check and action**: `workflow_pins` checks that every `uses:` action in `.github/workflows/*.yml` is pinned to a 40-character commit SHA and has a version label comment (`# v...`). Local `./` actions and `docker://` refs are skipped. New action `pin_workflow_actions` replaces a tag ref with a known pinned SHA from another workflow when the action and tag match, or adds a missing label from a known pin, supports `dryRun`, fails honestly with `manual pin needed` when no local pin exists, and is idempotent.
+- **Streak penalty**: the candidate score now multiplies by a streak factor: `1` for a kind with a failure streak of 0 or 1, and `1 / (1 + 0.25 * (streak - 1))` for a kind with 2 or more failures in a row. After a block cooldown ends, healthy open actions rank above the recovering kind; the plain `base * (0.25 + 0.75 * score_rate)` score is unchanged for kinds without a failure streak.
+- **Observation**: `workflow_pins` joins the timed checks and reports its own `ms`; observation now runs 13 checks. `docs/ROUND92.md` becomes the round doc the docs check expects.
+- **Docs and tests**: `docs/ROUND92.md`, README repo agent section, `docs/VERIFY.md` steps, new invariants in `tools/check.js`, version pins in round427–461 and `tools/round462.test.js`.
+
 # Changelog
 
 ## 4.61.0 — 2026-12-30
