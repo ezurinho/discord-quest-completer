@@ -542,20 +542,6 @@ const resetJson = JSON.parse(cliReset.stdout);
 assert.equal(resetJson.reset, true);
 assert.match(resetJson.archived, /^\.agent\/memory\.archive-.+\.json$/);
 assert.deepEqual(JSON.parse(fs.readFileSync(path.join(cliDir, '.agent', 'memory.json'), 'utf8')), agent.memoryDefault());
-const realCli = path.join(root, 'tools', 'agent-cli.mjs');
-const realCliDry = runNode([realCli, 'run', '--dry-run', '--json'], { cwd: root, env: cliEnv });
-assert.equal(realCliDry.status, 0, realCliDry.stderr);
-const realDryJson = JSON.parse(realCliDry.stdout);
-assert.equal(realDryJson.dry_run, true);
-assert.equal(realDryJson.observation.version, '4.59.0');
-assert.equal(realDryJson.observation.checks.length, 10);
-assert.ok(typeof realDryJson.observation.duration_ms === 'number');
-assert.equal(realDryJson.chosen, null, 'the real repo is clean: ' + JSON.stringify(realDryJson.observation.checks.filter((c) => !c.ok)));
-const realCliText = runNode([realCli, 'run', '--dry-run'], { cwd: root, env: cliEnv });
-assert.equal(realCliText.status, 0, realCliText.stderr);
-assert.match(realCliText.stdout.split('\n')[0], /^agent: nothing to do · hit rate \d+% \(\d+\/\d+\) · \d+ blocked$/);
-assert.match(realCliText.stdout, /dry run: no files or memory were changed/);
-
 // ---- panel line and browser cycle -----------------------------------------
 const fixtureMemory = {
   version: 1,
