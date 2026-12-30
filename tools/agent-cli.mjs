@@ -46,6 +46,7 @@ function printRun(report) {
   console.log(report.report_line);
   if (report.chosen) {
     console.log('chosen: ' + report.chosen.title + ' [' + report.chosen.kind + ' · ' + report.chosen.context + ']');
+    if (report.explored) console.log('explored: the top candidate is blocked, tried the next open one');
     if (report.result) console.log('result: ' + (report.result.ok ? 'ok' : 'failed') + ' · ' + report.result.detail);
   } else if (report.candidates.length) {
     console.log('skipped: ' + report.candidates.length + ' blocked candidate' + (report.candidates.length === 1 ? '' : 's'));
@@ -63,9 +64,9 @@ function printStatus(summary) {
   if (!kinds.length) console.log('no decisions yet · memory: ' + summary.memory);
   for (const kind of kinds) {
     const row = summary.per_kind[kind];
-    console.log('  ' + kind + ': ' + row.wins + ' wins, ' + row.losses + ' losses · rate ' + Math.round(row.rate * 100) + '%');
+    console.log('  ' + kind + ': ' + row.wins + ' wins, ' + row.losses + ' losses · rate ' + Math.round(row.rate * 100) + '% · confidence ' + Math.round(row.confidence * 100) + '% · streak ' + row.streak);
   }
-  for (const block of summary.blocked) console.log('  blocked: ' + block.kind + ' (' + block.context + ') · ' + block.failures + ' failures');
+  for (const block of summary.blocked) console.log('  blocked: ' + block.kind + ' (' + block.context + ') · ' + block.failures + ' failures' + (block.until ? ' · retry after ' + block.until : ''));
   if (summary.last) console.log('  last: ' + summary.last.kind + ' (' + summary.last.context + ') · ' + (summary.last.ok ? 'ok' : 'failed') + ' · ' + summary.last.detail);
 }
 

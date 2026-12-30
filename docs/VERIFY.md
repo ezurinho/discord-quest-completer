@@ -1,3 +1,11 @@
+## Repo agent learning pass (4.59.0)
+
+1. Run `node tools/agent-cli.mjs status`: each kind line shows `rate`, `confidence` and `streak`; a block shows its `retry after` time. The first line keeps the shared format `agent: ... · hit rate NN% (wins/tries) · N blocked`.
+2. Run `node tools/agent-cli.mjs run --dry-run --json`: the observation has `duration_ms` and each check has `ms`, including the new `round_scripts` check. Nothing is written.
+3. Remove `test:round459` or the round459 entry from `package.json` `check`, run `node tools/agent-cli.mjs run`, and see `sync_test_script` put both back; run it again and the action reports no change.
+4. Make an action fail twice (for example add a Spanish line to `README.md`): after two failures the entry is blocked with an `until` time 6 hours ahead, and later cycles skip it. After the cooldown the agent tries it again; a success clears the block and resets the kind streak to 0.
+5. Run `npm run test:round459`, `npm run test:round458` and `npm run check`.
+
 ## Repo agent (4.58.0)
 
 1. Run `node tools/agent-cli.mjs status` and check the line `agent: ... · hit rate NN% (wins/tries) · N blocked`. A fresh memory reads `agent: nothing to do · hit rate 0% (0/0) · 0 blocked`.

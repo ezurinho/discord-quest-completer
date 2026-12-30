@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.59.0 — 2026-12-29
+
+- **Repo agent learning**: the score now blends three rates with a prior weight of 4: the all-time Laplace rate for the kind, a recency-weighted rate over the last 8 outcomes of that kind (newest weight 1, then 1/2, 1/4, ...) and the Laplace rate for that exact kind and context. Recent wins and context wins lift a candidate faster; recent losses and context losses drop it faster.
+- **Failure streak**: each kind keeps a `streak` counter of consecutive failures that resets to 0 on a win. `status` and `status --json` show `rate`, `confidence` (`tries / (tries + 4)`) and `streak` for each kind.
+- **Block cooldown**: a blocked entry now carries an `until` time (6 hours by default). While the cooldown runs the candidate is skipped; after it the agent may try it again, a new failure moves the cooldown forward and a success clears the block.
+- **Explore and report**: when the top candidate is blocked, the cycle picks the next open candidate and sets `explored: true` in the JSON report and in the CLI output.
+- **New check and action**: `round_scripts` checks that the newest `tools/roundNNN.test.js` has a `test:roundNNN` script and runs in `npm run check`; `sync_test_script` fixes `package.json` safely and is idempotent.
+- **Observation**: each check carries `ms`, the observation carries `duration_ms`, and when `tools/check.js` passes its own build check replaces the separate `tools/build.js --check` spawn.
+- **Docs and tests**: `docs/ROUND89.md`, README repo agent section, `docs/VERIFY.md` steps, new invariants in `tools/check.js`, version pins in round427–458 and `tools/round459.test.js`.
+
 ## 4.58.0 — 2026-12-29
 
 - **Repo agent**: the repo now has one small agent with no LLM and no chat. The loop is OBSERVE (version pins, build freshness, checksums, `tools/check.js`, the English gate, README truth, docs, the panel map, tests, CI state, dependencies and memory health), DECIDE with rules, ACT with safe idempotent fixes, and LEARN from `.agent/memory.json`. The score is `base * (0.25 + 0.75 * rate(kind))`, where `rate` is the learned success rate with a Laplace prior of 0.5. An action that fails twice for the same kind and context is blocked and skipped; a success clears the block.

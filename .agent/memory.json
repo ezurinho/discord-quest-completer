@@ -5,24 +5,28 @@
       "wins": 1,
       "losses": 0,
       "tries": 1,
+      "streak": 0,
       "last": "2026-12-29T21:39:30.917Z"
     },
     "refresh_checksums": {
-      "wins": 3,
+      "wins": 7,
       "losses": 0,
-      "tries": 3,
-      "last": "2026-12-29T23:30:44.146Z"
+      "tries": 7,
+      "streak": 0,
+      "last": "2026-12-30T01:51:38.157Z"
     },
     "refresh_panel_map": {
       "wins": 1,
       "losses": 0,
       "tries": 1,
+      "streak": 0,
       "last": "2026-12-29T21:37:55.930Z"
     },
     "repair_memory": {
       "wins": 1,
       "losses": 0,
       "tries": 1,
+      "streak": 0,
       "last": "2026-12-29T21:37:35.406Z"
     }
   },
@@ -73,6 +77,38 @@
       "kind": "refresh_checksums",
       "context": "SHA256SUMS.txt",
       "score": 0.6825,
+      "ok": true,
+      "detail": "refreshed SHA256SUMS.txt"
+    },
+    {
+      "ts": "2026-12-30T01:11:40.192Z",
+      "kind": "refresh_checksums",
+      "context": "SHA256SUMS.txt",
+      "score": 0.7159920948616602,
+      "ok": true,
+      "detail": "refreshed SHA256SUMS.txt"
+    },
+    {
+      "ts": "2026-12-30T01:13:20.452Z",
+      "kind": "refresh_checksums",
+      "context": "SHA256SUMS.txt",
+      "score": 0.7342715078630897,
+      "ok": true,
+      "detail": "refreshed SHA256SUMS.txt"
+    },
+    {
+      "ts": "2026-12-30T01:27:08.166Z",
+      "kind": "refresh_checksums",
+      "context": "SHA256SUMS.txt",
+      "score": 0.7475005599104143,
+      "ok": true,
+      "detail": "refreshed SHA256SUMS.txt"
+    },
+    {
+      "ts": "2026-12-30T01:51:38.157Z",
+      "kind": "refresh_checksums",
+      "context": "SHA256SUMS.txt",
+      "score": 0.7576408239184348,
       "ok": true,
       "detail": "refreshed SHA256SUMS.txt"
     }

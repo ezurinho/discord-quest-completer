@@ -216,7 +216,12 @@ const invariants = [
   ['the panel shows the agent line', 'data-agent'],
   ['the agent line keeps the shared format', "'agent: ' + label + ' · hit rate '"],
   ['the panel runs an agent cycle on click', 'const report = run_cycle(); paintAgent(); log(report.report_line'],
-  ['the browser agent exposes its namespace', 'window.QuestCompleterAgent']
+  ['the browser agent exposes its namespace', 'window.QuestCompleterAgent'],
+  ['the repo agent scores with recency and context', 'function agentScoreRate('],
+  ['the repo agent tracks a failure streak', 'stat.streak = agentInt(stat.streak) + 1'],
+  ['the repo agent cools down a blocked action', 'blocked.until = until'],
+  ['the repo agent checks the round test scripts', "'round_scripts'"],
+  ['the repo agent syncs the newest round test script', 'sync_test_script']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);
