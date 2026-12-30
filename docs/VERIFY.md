@@ -1,3 +1,11 @@
+## Repo agent explore bonus and duplicate check cleanup (4.61.0)
+
+1. Run `node tools/agent-cli.mjs status`: the first line keeps `agent: ... · hit rate NN% (wins/tries) · N blocked`; each kind line still shows `rate`, `confidence` and `streak`, and a block shows its `retry after` time.
+2. Run `node tools/agent-cli.mjs run --dry-run --json`: the observation includes `check_tests`, `check_dupes` and the other checks with their `ms`, and nothing is written.
+3. Add a duplicate `node tools/check.js` step to `package.json` `check`, run `node tools/agent-cli.mjs run`, and see `dedupe_check_script` remove the duplicate; run it again and the action reports no change.
+4. Give memory a win for one kind and check that an untried kind gets the `0.02` exploration bonus on its score while tried kinds keep the plain score.
+5. Run `npm run test:round461`, `npm run test:round460`, `npm run test:round459` and `npm run check`.
+
 ## Repo agent time decay, adaptive cooldown and check test sync (4.60.0)
 
 1. Run `node tools/agent-cli.mjs status`: the first line keeps `agent: ... · hit rate NN% (wins/tries) · N blocked`; each kind line still shows `rate`, `confidence` and `streak`, and a block shows its `retry after` time.

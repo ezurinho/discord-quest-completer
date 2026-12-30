@@ -225,7 +225,10 @@ const invariants = [
   ['the repo agent decays old outcomes by day', 'AGENT_HALF_LIFE_DAYS'],
   ['the repo agent grows the cooldown after each failure', 'Math.min(4, Math.pow(2, Math.max(0, streak - 2)))'],
   ['the repo agent checks every test file runs in check', "'check_tests'"],
-  ['the repo agent syncs missing check tests', 'sync_check_tests']
+  ['the repo agent syncs missing check tests', 'sync_check_tests'],
+  ['the repo agent explores untried kinds', 'AGENT_EXPLORE_BONUS'],
+  ['the repo agent checks for duplicate check steps', "'check_dupes'"],
+  ['the repo agent removes duplicate check steps', 'dedupe_check_script']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

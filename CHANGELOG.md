@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.61.0 — 2026-12-30
+
+- **Explore bonus**: when memory already has tries, an action kind with zero tries gets a `0.02` exploration bonus on its score. The agent tries a new useful action before ignoring it; tried kinds keep the plain `base * (0.25 + 0.75 * score_rate)` score and a fresh memory scores the same as before.
+- **New check and action**: `check_dupes` checks that `package.json` `check` has no duplicate steps; `dedupe_check_script` removes duplicates while keeping the first occurrence, supports `dryRun` and is idempotent.
+- **Observation**: `check_dupes` joins the timed checks and reports its own `ms`; observation now runs 12 checks.
+- **Docs and tests**: `docs/ROUND91.md`, README repo agent section, `docs/VERIFY.md` steps, new invariants in `tools/check.js`, version pins in round427–460 and `tools/round461.test.js`. The `7 day half-life`, `recency-weighted` rate, `Block cooldown` and `sync_check_tests` behavior from 4.60.0 stays the same.
+
 ## 4.60.0 — 2026-12-30
 
 - **Time-aware recency**: the recency-weighted rate now fades outcomes by age in whole days relative to the newest outcome of that kind (7 day half-life). Several runs on one day keep the positional weights; an outcome a week older counts half and two weeks older counts a quarter. A stale win or loss fades toward the all-time rate instead of dominating the score.

@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.60.0: game data comes from /games?game_ids= first, because
+// 4.61.0: game data comes from /games?game_ids= first, because
 // /applications/public stopped carrying executables in December 2026. The game
 // icon reads icon_hash, and a game quest shows no ETA while it waits for a
 // lane slot.
@@ -43,7 +43,7 @@ function fakeMods(api) {
 }
 
 (async () => {
-  assert.equal(version, '4.60.0', 'the package carries the new version');
+  assert.equal(version, '4.61.0', 'the package carries the new version');
   const api = loadPanel([]).api;
 
   // ---- /games is asked first and its row is used ---------------------------
