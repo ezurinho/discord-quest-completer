@@ -231,7 +231,10 @@ const invariants = [
   ['the repo agent removes duplicate check steps', 'dedupe_check_script'],
   ['the repo agent checks workflow action pins', "'workflow_pins'"],
   ['the repo agent pins workflow actions', 'pin_workflow_actions'],
-  ['the repo agent penalizes a failure streak', 'AGENT_STREAK_PENALTY']
+  ['the repo agent penalizes a failure streak', 'AGENT_STREAK_PENALTY'],
+  ['the repo agent checks package-lock metadata', "'lock_meta'"],
+  ['the repo agent syncs package-lock metadata', 'sync_lock_meta'],
+  ['the repo agent checks the context streak factor', 'function agentStreakFactor(memory, kind, context']
 ];
 for (const [name, needle] of invariants) {
   if (source.indexOf(needle) < 0) failures.push('regression: ' + name);

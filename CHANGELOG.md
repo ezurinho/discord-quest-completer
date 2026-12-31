@@ -1,11 +1,18 @@
+# Changelog
+
+## 4.63.0 — 2026-12-31
+
+- **New check `lock_meta`**: checks that `package.json` has a name and version, `package-lock.json` is valid JSON with `packages[""]`, and the lock top-level `name` and `version` plus `packages[""].name` and `packages[""].version` match `package.json`. Missing or invalid files report a clear detail; a mismatch reports `mismatch: name (...), version (...), packages name (...), packages version (...)`; the check reports its own `ms`, and observation now runs 14 checks.
+- **New action `sync_lock_meta`**: copies `name` and `version` from `package.json` into the lock top-level fields and the root package entry, keeps the rest of `package-lock.json` intact, supports `dryRun`, returns honest messages for missing or invalid files, is idempotent, and returns the browser message in the panel.
+- **Context streak penalty**: `agentStreakFactor(memory, kind, context)` now also counts the trailing run of failures for that exact kind and context in memory history. The score uses the larger of the kind failure streak and the context failure run, so a context that keeps failing ranks lower even after another context succeeds or a block cooldown ends. A kind or context with a streak of 0 or 1 keeps the plain score; a streak of 2 or more uses `1 / (1 + 0.25 * (streak - 1))`.
+- **Docs and tests**: `docs/ROUND93.md`, README repo agent section, `docs/VERIFY.md` steps, new invariants in `tools/check.js`, version pins in round427–462 and `tools/round463.test.js`.
+
 ## 4.62.0 — 2026-12-30
 
 - **Workflow pin check and action**: `workflow_pins` checks that every `uses:` action in `.github/workflows/*.yml` is pinned to a 40-character commit SHA and has a version label comment (`# v...`). Local `./` actions and `docker://` refs are skipped. New action `pin_workflow_actions` replaces a tag ref with a known pinned SHA from another workflow when the action and tag match, or adds a missing label from a known pin, supports `dryRun`, fails honestly with `manual pin needed` when no local pin exists, and is idempotent.
 - **Streak penalty**: the candidate score now multiplies by a streak factor: `1` for a kind with a failure streak of 0 or 1, and `1 / (1 + 0.25 * (streak - 1))` for a kind with 2 or more failures in a row. After a block cooldown ends, healthy open actions rank above the recovering kind; the plain `base * (0.25 + 0.75 * score_rate)` score is unchanged for kinds without a failure streak.
 - **Observation**: `workflow_pins` joins the timed checks and reports its own `ms`; observation now runs 13 checks. `docs/ROUND92.md` becomes the round doc the docs check expects.
 - **Docs and tests**: `docs/ROUND92.md`, README repo agent section, `docs/VERIFY.md` steps, new invariants in `tools/check.js`, version pins in round427–461 and `tools/round462.test.js`.
-
-# Changelog
 
 ## 4.61.0 — 2026-12-30
 
@@ -1544,4 +1551,3 @@ First release.
 - Video quests advance `/quests/<id>/video-progress` by 5 s every 900 ms.
 - Game quests dispatch `RUNNING_GAMES_CHANGE` every 15 s.
 - Enrollment for quests that were never accepted.
-

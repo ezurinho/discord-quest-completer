@@ -1,3 +1,11 @@
+## Repo agent lock metadata and context streak penalty (4.63.0)
+
+1. Run `node tools/agent-cli.mjs status`: the first line keeps `agent: ... · hit rate NN% (wins/tries) · N blocked`; each kind line still shows `rate`, `confidence` and `streak`, and a block shows its `retry after` time.
+2. Run `node tools/agent-cli.mjs run --dry-run --json`: the observation includes `lock_meta` and the other checks with their `ms`, and nothing is written.
+3. Change the `name` or `version` in `package-lock.json`, run `node tools/agent-cli.mjs run`, and see `sync_lock_meta` copy the values from `package.json`; run it again and the action reports no change.
+4. Give one kind and context two failures in history and check that `agent.streakFactor(memory, kind, context)` returns `0.8` while another context returns `1`.
+5. Run `npm run test:round463`, `npm run test:round462`, `npm run test:round461` and `npm run check`.
+
 ## Repo agent workflow pins and streak penalty (4.62.0)
 
 1. Run `node tools/agent-cli.mjs status`: the first line keeps `agent: ... · hit rate NN% (wins/tries) · N blocked`; each kind line still shows `rate`, `confidence` and `streak`, and a block shows its `retry after` time.
