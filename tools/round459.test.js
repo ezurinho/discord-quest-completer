@@ -458,7 +458,7 @@ cleanups.push(chainDir);
 writeMemory(chainDir);
 const chainPkg = fs.readFileSync(path.join(chainDir, 'package.json'), 'utf8');
 const chainBroken = JSON.parse(chainPkg);
-delete chainBroken.scripts['test:round463'];
+delete chainBroken.scripts['test:round464'];
 fs.writeFileSync(path.join(chainDir, 'package.json'), JSON.stringify(chainBroken, null, 2) + '\n');
 const chainCycle = agent.run_cycle({ root: chainDir, ci: false, tests: false, ts: '2026-12-30T01:00:00Z' });
 assert.equal(chainCycle.chosen.kind, 'sync_test_script');
@@ -481,7 +481,7 @@ for (const name of ['version_sync', 'tools_check', 'build_fresh', 'english', 're
   assert.equal(check.ok, true, 'real check ' + name + ' passes: ' + check.detail);
   assert.ok(typeof check.ms === 'number' && check.ms >= 0, name + ' reports ms');
 }
-assert.equal(repoObs.checks.find((c) => c.name === 'round_scripts').detail, 'round463.test.js has its script and runs in check');
+assert.equal(repoObs.checks.find((c) => c.name === 'round_scripts').detail, 'round464.test.js has its script and runs in check');
 assert.ok(typeof repoObs.duration_ms === 'number' && repoObs.duration_ms >= 0);
 assert.ok(repoObs.tests.total >= 1, 'real tests ran');
 assert.equal(repoObs.tests.failed, 0);
