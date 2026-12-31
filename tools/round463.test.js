@@ -1,6 +1,6 @@
 'use strict';
 
-// 4.63.0: repo agent package-lock metadata check and action, context streak
+// 4.64.0: repo agent package-lock metadata check and action, context streak
 // penalty, real cycle and docs pins.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -33,21 +33,21 @@ function fakeNodeEnv(files = {}, opts = {}) {
   };
 }
 
-const V = '4.63.0';
+const V = '4.64.0';
 const NAME = 'discord-quest-completer';
 const goodLock = JSON.stringify({ name: NAME, version: V, lockfileVersion: 3, requires: true, packages: { '': { name: NAME, version: V, license: 'MIT' }, 'node_modules/a': { version: '1.0.0' } } }, null, 2) + '\n';
 const goodFiles = {
   'package.json': JSON.stringify({ name: NAME, version: V, scripts: { check: 'node tools/alpha.test.js && node tools/beta.test.js', 'test:round459': 'node tools/round459.test.js' } }),
   'package-lock.json': goodLock,
-  'src/00-header.js': '/* Discord Quest Completer 4.63.0 — paste */\n',
-  'src/10-setup.js': "const VERSION = '4.63.0';\n",
-  'README.md': 'badge Download-v4.63.0 link releases/tag/v4.63.0\n',
+  'src/00-header.js': '/* Discord Quest Completer 4.64.0 — paste */\n',
+  'src/10-setup.js': "const VERSION = '4.64.0';\n",
+  'README.md': 'badge Download-v4.64.0 link releases/tag/v4.64.0\n',
   'SHA256SUMS.txt': agent.sha256('js') + '  discord-quest-completer.js\n' + agent.sha256('user') + '  discord-quest-completer.user.js\n',
   'discord-quest-completer.js': 'js',
   'discord-quest-completer.user.js': 'user',
-  'CHANGELOG.md': '## 4.63.0 — 2026-12-31\n',
-  'docs/VERIFY.md': '## Repo agent (4.63.0)\n',
-  'docs/ROUND93.md': '# Round 93 — repo agent\n',
+  'CHANGELOG.md': '## 4.64.0 — 2026-12-31\n',
+  'docs/VERIFY.md': '## Repo agent (4.64.0)\n',
+  'docs/ROUND94.md': '# Round 94 — repo agent\n',
   '.github/workflows/check.yml': 'steps:\n  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n',
   'tools/build.js': '', 'tools/build-userscript.js': '', 'tools/check.js': '', 'tools/check-english.js': '', 'tools/english-comments.test.js': '', 'tools/readme.test.js': '', 'tools/panel-map.test.js': '', 'tools/panel-remount.test.js': ''
 };
@@ -56,22 +56,22 @@ const makeStorage = () => { const map = new Map(); return { getItem: (key) => (m
 const lockOf = (patch) => { const lock = JSON.parse(goodLock); patch(lock); return JSON.stringify(lock, null, 2) + '\n'; };
 
 // ---- version pins, docs and the build budget ------------------------------
-assert.equal(version, '4.63.0', 'the package carries the new version');
-assert.match(read('src/00-header.js'), /Discord Quest Completer 4\.63\.0/);
-assert.match(read('src/10-setup.js'), /const VERSION = '4\.63\.0'/);
-assert.match(read('README.md'), /Download-v4\.63\.0/);
-assert.match(read('README.md'), /releases\/tag\/v4\.63\.0/);
+assert.equal(version, '4.64.0', 'the package carries the new version');
+assert.match(read('src/00-header.js'), /Discord Quest Completer 4.64.0/);
+assert.match(read('src/10-setup.js'), /const VERSION = '4.64.0'/);
+assert.match(read('README.md'), /Download-v4.64.0/);
+assert.match(read('README.md'), /releases\/tag\/v4.64.0/);
 assert.match(read('README.md'), /lock_meta/);
 assert.match(read('README.md'), /sync_lock_meta/);
 assert.match(read('README.md'), /context streak/i);
-assert.match(read('CHANGELOG.md'), /## 4\.63\.0/);
+assert.match(read('CHANGELOG.md'), /## 4.64.0/);
 assert.match(read('CHANGELOG.md'), /lock_meta/);
 assert.match(read('CHANGELOG.md'), /context streak/i);
-assert.match(read('docs/VERIFY.md'), /\(4\.63\.0\)/);
+assert.match(read('docs/VERIFY.md'), /\(4.64.0\)/);
 assert.match(read('docs/VERIFY.md'), /sync_lock_meta/);
-assert.match(read('docs/ROUND93.md'), /Round 93/);
-assert.match(read('docs/ROUND93.md'), /score_rate/);
-assert.match(read('docs/ROUND93.md'), /lock_meta/);
+assert.match(read('docs/ROUND94.md'), /Round 94/);
+assert.match(read('docs/ROUND94.md'), /score_rate/);
+assert.match(read('docs/ROUND94.md'), /lock_meta/);
 assert.match(read('package.json'), /tools\/round463\.test\.js/);
 assert.match(read('package.json'), /"test:round463"/);
 assert.match(read('src/README.md'), /lock metadata sync/);
@@ -82,7 +82,7 @@ assert.ok(oldRounds.length >= 36, 'the old round tests are present');
 for (const name of oldRounds) {
   const text = read('tools/' + name);
   assert.ok(!text.includes('4.62.0'), name + ' no longer pins 4.62.0');
-  assert.ok(text.includes('4.63.0'), name + ' pins 4.63.0');
+  assert.ok(text.includes('4.64.0'), name + ' pins 4.64.0');
 }
 const built = read('discord-quest-completer.js');
 const builtLines = built.split('\n').length - 1;
@@ -122,7 +122,7 @@ assert.ok(Math.abs(otherCands[0].score - 0.55 * (0.25 + 0.75 * agent.scoreRate(c
 // ---- lock_meta check and sync_lock_meta action ----------------------------
 const healthyEnv = fakeNodeEnv(goodFiles, { lists: happyLists, memory: JSON.stringify(agent.memoryDefault()) });
 const healthyObs = agent.observe({ env: healthyEnv, ci: false, tests: false });
-assert.equal(healthyObs.checks.length, 14);
+assert.equal(healthyObs.checks.length, 15);
 assert.ok(healthyObs.checks.every((c) => c.ok), 'the fake repo is healthy: ' + JSON.stringify(healthyObs.checks.filter((c) => !c.ok)));
 assert.equal(healthyObs.checks.find((c) => c.name === 'lock_meta').detail, 'package-lock metadata matches package.json');
 assert.ok(!agent.decide(healthyObs, { env: healthyEnv }).some((c) => c.kind === 'sync_lock_meta'));
@@ -207,16 +207,16 @@ assert.equal(cycle2.report_line, 'agent: nothing to do · hit rate 100% (1/1) ·
 
 // ---- real repo observation and real cycle on a copy -----------------------
 const repoObs = agent.observe({ root, ci: false, tests: false, ts: '2026-12-31T00:10:00Z' });
-assert.equal(repoObs.version, '4.63.0');
-assert.equal(repoObs.checks.length, 14);
-for (const name of ['version_sync', 'tools_check', 'build_fresh', 'english', 'readme_truth', 'checksums', 'docs', 'panel_map', 'round_scripts', 'check_tests', 'check_dupes', 'workflow_pins', 'lock_meta', 'memory']) {
+assert.equal(repoObs.version, '4.64.0');
+assert.equal(repoObs.checks.length, 15);
+for (const name of ['version_sync', 'tools_check', 'build_fresh', 'english', 'readme_truth', 'checksums', 'docs', 'panel_map', 'round_scripts', 'check_tests', 'check_dupes', 'workflow_pins', 'lock_meta', 'lock_deps', 'memory']) {
   const check = repoObs.checks.find((c) => c.name === name);
   assert.ok(check, 'real check ' + name + ' exists');
   assert.equal(check.ok, true, 'real check ' + name + ' passes: ' + check.detail);
   assert.ok(typeof check.ms === 'number' && check.ms >= 0, name + ' reports ms');
 }
 assert.equal(repoObs.checks.find((c) => c.name === 'lock_meta').detail, 'package-lock metadata matches package.json');
-assert.equal(repoObs.checks.find((c) => c.name === 'docs').detail, 'round doc, changelog and verify name v4.63.0');
+assert.equal(repoObs.checks.find((c) => c.name === 'docs').detail, 'round doc, changelog and verify name v4.64.0');
 assert.ok(typeof repoObs.duration_ms === 'number' && repoObs.duration_ms >= 0);
 assert.deepEqual(repoObs.errors, []);
 

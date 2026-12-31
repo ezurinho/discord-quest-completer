@@ -1,3 +1,11 @@
+## Repo agent lock dependencies and streak decay (4.64.0)
+
+1. Run `node tools/agent-cli.mjs status`: the first line keeps `agent: ... · hit rate NN% (wins/tries) · N blocked`; each kind line still shows `rate`, `confidence` and `streak`, and a block shows its `retry after` time.
+2. Run `node tools/agent-cli.mjs run --dry-run --json`: the observation includes `lock_deps` and `lock_meta` with their `ms`, and nothing is written.
+3. Change a dependency range in `package-lock.json` root `packages[""]` (for example `devDependencies.playwright`), run `node tools/agent-cli.mjs run`, and see `sync_lock_deps` copy the range from `package.json`; run it again and the action reports no change.
+4. Give a kind two failures 7 days before the observation time and check that `agent.streakFactor(memory, kind, context, now)` returns `8/9` instead of `0.8`; a fresh streak still returns `0.8`.
+5. Run `npm run test:round464`, `npm run test:round463`, `npm run test:round462` and `npm run check`.
+
 ## Repo agent lock metadata and context streak penalty (4.63.0)
 
 1. Run `node tools/agent-cli.mjs status`: the first line keeps `agent: ... · hit rate NN% (wins/tries) · N blocked`; each kind line still shows `rate`, `confidence` and `streak`, and a block shows its `retry after` time.

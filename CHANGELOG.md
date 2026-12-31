@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.64.0 — 2026-12-31
+
+- **New check `lock_deps`**: compares `package.json` `dependencies` and `devDependencies` with the root package entry (`packages[""]`) in `package-lock.json`. Missing, extra or changed ranges report `mismatch: dependencies (...), devDependencies (...)`; invalid package dependency maps report `package.json dependencies are invalid`; observation now runs 15 checks.
+- **New action `sync_lock_deps`**: copies the dependency maps from `package.json` into the `package-lock.json` root entry, removes empty root fields, keeps the rest of the lock file intact, supports `dryRun`, returns honest missing, invalid and browser messages, and is idempotent.
+- **Streak decay**: `agentStreakFactor(memory, kind, context, now)` now fades a failure streak with age. A fresh streak keeps the full factor; a streak is halved after 7 days without a new failure and decays toward 1 using the same 7 day half-life. `decide` passes the observation timestamp, so old failure streaks stop pulling a score down forever.
+- **Docs and tests**: `docs/ROUND94.md`, README repo agent section, `docs/VERIFY.md` steps, new invariants in `tools/check.js`, version pins in round427–463 and `tools/round464.test.js`.
+
 ## 4.63.0 — 2026-12-31
 
 - **New check `lock_meta`**: checks that `package.json` has a name and version, `package-lock.json` is valid JSON with `packages[""]`, and the lock top-level `name` and `version` plus `packages[""].name` and `packages[""].version` match `package.json`. Missing or invalid files report a clear detail; a mismatch reports `mismatch: name (...), version (...), packages name (...), packages version (...)`; the check reports its own `ms`, and observation now runs 14 checks.

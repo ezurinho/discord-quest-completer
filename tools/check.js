@@ -234,6 +234,9 @@ const invariants = [
   ['the repo agent penalizes a failure streak', 'AGENT_STREAK_PENALTY'],
   ['the repo agent checks package-lock metadata', "'lock_meta'"],
   ['the repo agent syncs package-lock metadata', 'sync_lock_meta'],
+  ['the repo agent checks package-lock dependencies', "'lock_deps'"],
+  ['the repo agent syncs package-lock dependencies', 'sync_lock_deps'],
+  ['the repo agent decays old failure streaks', 'agentStreakFactor(memory, item.kind, item.context, obs.timestamp)'],
   ['the repo agent checks the context streak factor', 'function agentStreakFactor(memory, kind, context']
 ];
 for (const [name, needle] of invariants) {
